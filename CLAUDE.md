@@ -8,25 +8,23 @@ Høydespor jaktlogg: privat jaktlogg i 3D (GPX/TCX-spor, rypetreff, vær, dronev
 
 `python3 -m http.server 8000` og åpne http://localhost:8000. Ingen byggesteg. Krever internett (biblioteker fra CDN, kart, terreng, vær).
 
-`npm run check` kjører alle sjekker i `scripts/check.sh` (prosjektregler, ESLint, gitleaks, npm audit, Playwright) og stopper ved første feil. CI (`.github/workflows/check.yml`) kjører samme kommando. Enkeltvis: `npm run lint`, `npx playwright test -g "<navn>"`. Krever `brew install gitleaks` lokalt. Skript, hooks og `/ship` skal virke både på macOS (bash 3.2) og i GitHub Actions: ingen `timeout` (bruk `scripts/vent.sh <sekunder> <kommando>`) eller andre GNU-kommandoer. `tests/tools/vent.spec.js` sjekker det.
+`npm run check` kjører alle sjekker i `scripts/check.sh` (prosjektregler, ESLint, gitleaks, npm audit, Playwright) og stopper ved første feil. CI (`.github/workflows/check.yml`) kjører samme kommando og er fasiten. Enkeltvis: `npm run lint`, `npx playwright test -g "<navn>"`. Gitleaks må installeres lokalt (`brew install gitleaks`). Skript skal virke både på macOS (bash 3.2) og i GitHub Actions, så ingen GNU-kommandoer som `timeout`.
 
-På hver PR kjører CI også `node scripts/pr-sjekk.js` (jobben `pr-sjekk`): en spec-PR får bare endre `docs/specs/`, en PR med akseptansetester krever at specen ligger på `main` og at første commit er «Lås akseptansetester: <funksjon>» med bare testfila, og en PR uten spec får ikke treffe tilgang, database eller nøkler. Kjør den lokalt før du åpner PR.
+På hver PR kjører CI også `node scripts/pr-sjekk.js` (jobben `pr-sjekk`), med reglene i `scripts/diff-regler.js`. Kjør den lokalt før du åpner PR. Den eneste hooken i `.claude/settings.json` er `lint-file.sh`, som linter hver fil etter Edit og Write.
 
-Hooks i `.claude/settings.json`: `lint-file.sh` linter hver fil etter Edit/Write, `verify-before-stop.sh` hindrer avslutning til `npm run check` er grønn, `protect-paths.js` spør Martin før noe skrives til, flyttes inn i eller slettes fra `docs/specs/`, `tests/acceptance/` og `.claude/` (lesing og kjøring av tester og skript der er fritt), og `guard-merge.js` tillater bare `gh pr merge --auto` og sperrer endring av GitHub-innstillinger. Begge vaktene tolker kommandoen med `shell-lex.js`, så tekst i søk og PR-beskrivelser ikke gir alarm. Etter tre røde forsøk skrives `ESCALATION.md` (ikke i git). `ship-start.sh` merker økten når `/ship` starter, og Stop-vakten varsler da Martin hver gang Claude stopper: med utfallet fra `scripts/ship-utfall.sh`, ellers «venter». «Venter» sendes ikke mens en bakgrunnsjobb (agent eller Bash) fra økten kjører (`bakgrunn.js` leser transkriptet). `ship-venter.sh` (Notification, `permission_prompt`) varsler når Claude venter på et ja under `/ship`.
+`deploy`-jobben i `check.yml` publiserer appen fra `main` bare når sjekkene er grønne. Merge publiserer altså appen. Jobben `varsel` sender push til Martin via ntfy når `main` er rød eller publiseringen feiler. Emnet ligger i secret `NTFY_TOPIC`, aldri i en fil som committes.
 
-Rutinen: Martin godkjenner specen (`Status: godkjent`) og kjører `/ship docs/specs/<funksjon>.md` direkte, uten å committe først. `/ship` committer specen sammen med akseptansetestene i låse-commiten på sin egen branch. Annet som ikke er committet stopper `/ship` (`scripts/ship-klar.sh`).
+## Slik jobber vi
 
-`/ship docs/specs/<funksjon>.md` låser akseptansetestene, implementerer, kaller `reviewer` (Sonnet, maks tre runder), kjører `scripts/escalation-check.js` mot diffen, åpner PR og slår på auto-merge. GitHub merger når CI er grønn, og Pages publiseres fra `main` bare etter grønne sjekker (`deploy`-jobben i `check.yml`). `scripts/ntfy.sh` varsler Martin; emnet ligger i `.ntfy-topic` (i `.gitignore`) og i secret `NTFY_TOPIC`, aldri i en fil som committes.
+Arbeidet gjøres i tråder i Claude-prosjektet Jaktlogg. Hver oppgave får egen branch og PR. **Bare Martin merger**, eller en tråd etter Martins uttrykkelige ja, fordi merge publiserer appen. Hvorfor reglene under finnes, står i `docs/agent-loop.md`. Tråden foreslår spor i første melding ut fra sjekklista under, og Martin kan overstyre.
 
-## Tre spor
+| Spor | Når | Akseptansekriterier | PR-er |
+| --- | --- | --- | --- |
+| Direkte | Tekst, CSS, dokumentasjon, små feil der eksisterende tester fortsatt beskriver riktig oppførsel | Ingen | Én |
+| Lett spec | Ny eller endret oppførsel uten treff på sjekklista | 2 til 4 AK øverst i PR-beskrivelsen, og minst én test i `tests/e2e/` som feiler før og består etter | Én |
+| Full spec | Ett ja på sjekklista | Spec i `docs/specs/<funksjon>.md`, låste tester i `tests/acceptance/<funksjon>.spec.js` | To: spec-PR, så implementasjons-PR |
 
-Hver oppgave går på ett av tre spor:
-
-- **Direkte**: endringen gjøres rett på en egen branch.
-- **Mini-spec**: før koden skrives, står det kort hva som skal gjøres og hvordan vi ser at det er ferdig.
-- **Full loop**: Martin godkjenner en spec i `docs/specs/`, og `/ship` kjører resten.
-
-Sjekkliste for full loop. Ett ja betyr full loop.
+Sjekkliste for full spec. Ett ja betyr full spec.
 
 - Endringen rører SQL, RLS, innlogging, secrets eller Edge-funksjoner.
 - Andres data kan bli synlige, eller egne data kan forsvinne.
@@ -35,9 +33,21 @@ Sjekkliste for full loop. Ett ja betyr full loop.
 - `git revert` er ikke nok til å angre endringen.
 - Hva «ferdig» betyr, kan ikke sies i to-tre setninger.
 
-Får du en oppgave på direkte- eller mini-sporet, og den viser seg å treffe sjekklista, skal du stoppe og si fra før du endrer noe.
+Får du en oppgave på direkte sporet eller lett spec, og den viser seg å treffe sjekklista, skal du stoppe og si fra før du endrer noe.
 
-Minimum på alle spor: egen branch, grønn `npm run check` og PR med grønn CI.
+Full spec går slik:
+
+1. **Spec-PR.** Tråden intervjuer Martin med ett spørsmål om gangen og skriver specen fra `docs/specs/_template.md` på branchen `spec/<funksjon>`. PR-en endrer bare `docs/specs/`. «Åpne spørsmål» er tomt og «Manuelle steg» står i riktig rekkefølge før PR-en er klar.
+2. **Godkjenning.** Martin merger spec-PR-en. En spec på `main` er godkjent. Specen endres bare gjennom en ny spec-PR.
+3. **Låse-commit.** Implementasjons-PR-en starter med én commit, «Lås akseptansetester: <funksjon>», som bare legger til `tests/acceptance/<funksjon>.spec.js`: minst én Playwright-test per AK, med nummeret først i navnet (`test('AK1: ...')`). Testene skal feile på den commiten, unntatt AK merket «(virker som før)». Består en annen test allerede, tester den ikke kriteriet og skrives om før låsing.
+4. **Martins ja til testene.** Tråden pusher låse-commiten, poster hvilke tester som dekker hvilke AK, og venter på Martins ja før den skriver kode.
+5. **Implementasjon.** Testfila røres ikke etter låse-commiten. Er en test feil, er det en sak for Martin, ikke noe tråden retter.
+6. **Uavhengig review** i en egen tråd, med `docs/review.md` som instruks. Høye og middels funn rettes. Lave funn står i PR-beskrivelsen.
+7. **PR klar.** Beskrivelsen følger `.github/pull_request_template.md`. Martin merger.
+
+Specene i `docs/specs/` fra oktober 2026 ble levert med den gamle agent-loopen. Linjene `Status` og `Godkjent av` og notatene om `/ship`, auto-merge og eskalering der er historikk, ikke instrukser.
+
+Minimum på alle spor: egen branch, grønn `npm run check`, grønn CI (også `pr-sjekk`) og en PR-beskrivelse etter malen.
 
 ## Arkitektur
 
@@ -72,12 +82,9 @@ Minimum på alle spor: egen branch, grønn `npm run check` og PR med grønn CI.
 - RLS: alle i tabellen `lag` leser alt, bare eier endrer og sletter. Mediefiler ligger under `<user_id>/...`.
 - Brukeren kjører SQL selv i Supabase SQL Editor.
 
-## Plan
+## Tekst og UI-elementer
 
-`docs/agent-loop.md` bygges fase for fase. Ikke start en fase før brukeren ber om det.
-
-   ## Tekst og UI-elementer
-   - Ingen eyebrow-etiketter over overskrifter med mindre de bærer informasjon brukeren trenger.
-   - Ingen dekorativ tekst: ingen taglines, undertekster eller hjelpetekst som gjentar det overskriften eller elementet allerede sier.
-   - Før du legger til et element: kan det fjernes uten at brukeren mister noe? Da fjernes det.
-   - Skriv hele, naturlige setninger. Aldri staccato-fragmenter som "Raskt. Enkelt. Trygt."
+- Ingen eyebrow-etiketter over overskrifter med mindre de bærer informasjon brukeren trenger.
+- Ingen dekorativ tekst: ingen taglines, undertekster eller hjelpetekst som gjentar det overskriften eller elementet allerede sier.
+- Før du legger til et element: kan det fjernes uten at brukeren mister noe? Da fjernes det.
+- Skriv hele, naturlige setninger. Aldri staccato-fragmenter som "Raskt. Enkelt. Trygt."
