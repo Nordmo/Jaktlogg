@@ -36,6 +36,11 @@ jobs:
           tar -xzf gitleaks.tar.gz -C /usr/local/bin gitleaks
           rm gitleaks.tar.gz
 
+      # Containeren kjører som en annen bruker enn den som sjekket ut koden. Uten dette avviser git repoet,
+      # og gitleaks går gjennom 0 commits uten å feile.
+      - name: Godta repoet for git
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
       - run: npm ci
       - run: npm run check
 
