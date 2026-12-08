@@ -39,6 +39,22 @@ jobs:
       - run: npm ci
       - run: npm run check
 
+  # Harde regler for PR-en: spec-PR, låste akseptansetester, svekkede tester og treff på sjekklista for full spec.
+  # Ingen avhengigheter utover node og git. Leser PR-ens egne commits, ikke merge-commiten GitHub lager.
+  pr-sjekk:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: PR-sjekk
+        env:
+          BASE: origin/${{ github.base_ref }}
+        run: node scripts/pr-sjekk.js "$BASE"
+
   # Publiserer bare når check er grønn, og bare fra main. Krever at Pages-kilden er "GitHub Actions".
   deploy:
     needs: check
