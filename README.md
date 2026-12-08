@@ -64,8 +64,8 @@ Bruker appen et eget domene (`CNAME`), må domenet legges til i listen øverst i
 
 Dataene slettes ikke av Supabase så lenge prosjektet finnes. To ting er likevel verdt å vite:
 
-- **Dvale mellom sesongene.** Gratisprosjekter settes på pause etter en uke uten aktivitet, så prosjektet vil sove fra vinteren til neste høst. Supabase sender e-post før det skjer, og prosjektet kan vekkes med ett klikk (Resume project) i inntil ett år. Ingen data går tapt ved pause.
-- **Hold det våkent hvis du vil slippe dette.** Lag en gratis jobb på [cron-job.org](https://cron-job.org) som kjører hver tredje dag: metode `POST`, adresse `https://xxxx.supabase.co/rest/v1/rpc/ping`, og headeren `apikey` med publishable-nøkkelen. Funksjonen `ping` følger med i SQL-fila (eller `supabase-oppdatering-2.sql`) og gir ingen tilgang til data.
+- **Dvale mellom sesongene.** Gratisprosjekter settes på pause etter en uke uten aktivitet. Uten pingen under ville prosjektet sovet fra vinteren til neste høst. Supabase sender e-post før det skjer, og prosjektet kan vekkes med ett klikk (Resume project) i inntil ett år. Ingen data går tapt ved pause.
+- **Holdes våkent automatisk.** GitHub Actions (`.github/workflows/supabase-ping.yml`) kaller funksjonen `ping` hver dag med publishable-nøkkelen fra `CONFIG`. Funksjonen følger med i SQL-fila (eller `supabase-oppdatering-2.sql`) og gir ingen tilgang til data. Feiler pingen, kommer det et ntfy-varsel. Kjøringene vises under **Actions → Hold Supabase våkent**, og kan startes for hånd der.
 - **Sikkerhetskopi.** Gratisnivået har ingen automatisk sikkerhetskopi du kan hente ut. Trykk på kontoknappen og **Last ned sikkerhetskopi** etter hver sesong. Fila inneholder alle turer, spor, vær og observasjoner, men ikke bilder og videoer, så ta vare på originalene. **Gjenopprett fra sikkerhetskopi** legger turene inn igjen, også i et nytt prosjekt.
 
 Plassbehov: en jakttur fra Garmin er typisk 0,5 til 3 MB som GPX, og databasen komprimerer tekst automatisk. Med 15 til 20 turer i året holder 500 MB i mange tiår. Det som fyller opp er bilder og dronevideoer (1 GB totalt på gratisnivået).
