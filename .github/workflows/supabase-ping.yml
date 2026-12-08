@@ -1,0 +1,64 @@
+name: Hold Supabase våkent
+
+# Supabase pauser gratisprosjekter etter en uke med lite databaseaktivitet.
+# Jobben kaller funksjonen ping() (select 1) hver dag med publishable-nøkkelen, som er offentlig
+# og står i CONFIG i index.html. ping() gir ingen tilgang til data (supabase-oppdatering-2.sql).
+on:
+  schedule:
+    - cron: '17 5 * * *' # hver dag 05:17 UTC; GitHub kan forsinke eller hoppe over kjøringer, derfor daglig
+  workflow_dispatch:
+  # Kjører også i PR-er som endrer denne fila, så en endring er prøvd mot Supabase før merge.
+  pull_request:
+    paths: ['.github/workflows/supabase-ping.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: write # for å holde tidsplanen aktiv, se siste steg
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Ping Supabase
+        run: |
+          # Leser URL og nøkkel fra CONFIG, så de bare står ett sted.
+          URL=$(grep -o "supabaseUrl:'[^']*'" index.html | cut -d"'" -f2)
+          KEY=$(grep -o "supabaseAnonKey:'[^']*'" index.html | cut -d"'" -f2)
+          [ -n "$URL" ] && [ -n "$KEY" ] || { echo "Fant ikke supabaseUrl/supabaseAnonKey i CONFIG i index.html"; exit 1; }
+          for i in 1 2 3; do
+            SVAR=$(curl -sS -m 30 -X POST "$URL/rest/v1/rpc/ping" -H "apikey: $KEY" -H 'Content-Type: application/json' -d '{}') && [ "$SVAR" = "1" ] && { echo "Supabase svarte $SVAR"; exit 0; }
+            echo "Forsøk $i: uventet svar: ${SVAR:-ingen}"
+            sleep 20
+          done
+          echo "Supabase svarte ikke på ping. Er prosjektet satt på pause, eller mangler ping() (supabase-oppdatering-2.sql)?"
+          exit 1
+
+      # GitHub slår av tidsplaner i offentlige repoer etter 60 dager uten aktivitet i repoet.
+      # Å slå workflowen på igjen via API-et er ufarlig når den allerede er på, og holder den i gang uten commits.
+      - name: Hold tidsplanen aktiv
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/supabase-ping.yml/enable"
+
+  # Push til telefonen hvis pingen feiler i tidsplanen. Emnet ligger i secret NTFY_TOPIC.
+  varsel:
+    needs: ping
+    if: failure() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Send ntfy
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          [ -n "$NTFY_TOPIC" ] || { echo "Secret NTFY_TOPIC mangler"; exit 0; }
+          jq -n --arg t "$NTFY_TOPIC" --arg c "$URL" \
+            '{topic: $t, title: "Jaktlogg: Supabase-ping feilet", message: "Sjekk at prosjektet ikke er satt på pause i Supabase.", priority: 4, tags: ["warning"], click: $c}' \
+            | curl -fsS -m 10 -o /dev/null -H 'Content-Type: application/json' -d @- https://ntfy.sh/
