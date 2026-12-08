@@ -72,7 +72,8 @@ export function regler(files, { innhold = CODE } = {}) {
     { id: 'tester', title: 'Slettede, skippede eller svekkede tester', box: null,
       hits: () => [...files].filter(([p]) => /^tests\//.test(p) && !/^tests\/vendor\//.test(p)).flatMap(([p, f]) => [
         ...(f.status === 'D' && !medKoden(p) ? [`${p}: slettet`] : []),
-        ...f.add.filter(l => /\.(skip|fixme|only|fail)\s*\(|testIgnore|grepInvert/.test(l)).map(l => show(p, l)),
+        // Bare kall som starter linjen (test.skip(, test.describe.only( osv.), så tekst i strenger ikke gir alarm.
+        ...f.add.filter(l => /^\s*(test|it|describe)(\.\w+)*\.(skip|fixme|only|fail)\s*\(|testIgnore|grepInvert/.test(l)).map(l => show(p, l)),
         ...(f.status === 'M' && count(f.del, EXPECT) > count(f.add, EXPECT) ? [`${p}: færre expect() enn før`] : []),
         ...(f.status === 'M' && count(f.del, /\btest\s*\(/) > count(f.add, /\btest\s*\(/) ? [`${p}: færre test() enn før`] : []),
       ]) },
