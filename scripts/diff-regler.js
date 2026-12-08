@@ -1,4 +1,4 @@
-// Felles for escalation-check.js og pr-sjekk.js: leser diffen og de harde reglene som sjekker den.
+// Leser diffen og de harde reglene som sjekker den. Brukes av pr-sjekk.js.
 import { execFileSync } from 'node:child_process';
 import { basename } from 'node:path';
 

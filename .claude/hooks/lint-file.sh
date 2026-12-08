@@ -1,5 +1,5 @@
 #!/bin/bash
-# Rask lint av filen Claude nettopp endret. Hele suiten venter til Stop.
+# Rask lint av filen Claude nettopp endret. Hele suiten kjøres med `npm run check` og i CI.
 file=$(jq -r '.tool_input.file_path // empty')
 cd "${CLAUDE_PROJECT_DIR:-$(dirname "$0")/../..}" || exit 0
 case "$file" in *.html|*.js) ;; *) exit 0 ;; esac
