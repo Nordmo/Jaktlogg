@@ -1,0 +1,57 @@
+name: Vakt for Supabase-ping
+
+# Varsler når det har gått mer enn 48 timer uten en vellykket Supabase-ping, også når pingen aldri starter
+# (docs/specs/supabase-ping-vakt.md). Egen tidsplan tolv timer etter pingen, så samme utfall ikke rammer begge.
+on:
+  schedule:
+    - cron: '47 17 * * *' # hver dag 17:47 UTC, tolv timer etter pingen (05:17 UTC)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  vakt:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: write # for å holde begge tidsplanene aktive, se siste steg
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false # tokenet har actions: write og trengs ikke i .git/config
+
+      # Feiler steget (også om API-kallet feiler), går varselet. En vakt som ikke får sjekket, skal ikke tie.
+      - name: Sjekk siste vellykkede ping
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api "repos/$GITHUB_REPOSITORY/actions/workflows/supabase-ping.yml/runs?status=success&per_page=1" | node scripts/ping-vakt.js
+
+      # GitHub slår av tidsplaner etter 60 dager uten aktivitet i repoet. Vakten og pingen slår på hverandre,
+      # så én som fortsatt kjører, holder begge i gang.
+      - name: Hold tidsplanene aktive
+        if: always() && github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/supabase-ping-vakt.yml/enable"
+          gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/supabase-ping.yml/enable"
+
+  # Push til telefonen når vakten feiler, også ved manuell start. Emnet ligger i secret NTFY_TOPIC.
+  varsel:
+    needs: vakt
+    if: failure()
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Send ntfy
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          URL: ${{ github.server_url }}/${{ github.repository }}/actions/workflows/supabase-ping.yml
+          KJORING: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          [ -n "$NTFY_TOPIC" ] || { echo "Secret NTFY_TOPIC mangler"; exit 1; }
+          jq -n --arg t "$NTFY_TOPIC" --arg c "$URL" --arg k "$KJORING" \
+            '{topic: $t, title: "Jaktlogg: vakten for Supabase-pingen slo alarm", message: ("Enten har pingen ikke lyktes på over 48 timer, eller vakten fikk ikke sjekket. Se vakten: " + $k), priority: 4, tags: ["warning"], click: $c}' \
+            | curl -fsS -m 10 -o /dev/null -H 'Content-Type: application/json' -d @- https://ntfy.sh/
