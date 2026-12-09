@@ -41,7 +41,7 @@ Slettede, skippede eller svekkede tester og endringer i låste filer er alltid r
 - [ ] Ny avhengighet (CDN-bibliotek eller npm-pakke)
 - [ ] Nøkler eller `CONFIG`
 - [ ] Kamera, terreng eller rutetegning (se Fallgruver i CLAUDE.md)
-- [ ] Reglene agenten dømmes etter: `.github/`, `.claude/`, `scripts/`, config-filer, `package.json`, `CLAUDE.md`
+- [ ] Reglene agenten dømmes etter: `.github/`, `.claude/`, `scripts/`, config-filer, `package.json`, `CLAUDE.md`, `docs/review.md`, `docs/agent-loop.md`, malen
 
 ## Manuelle steg
 

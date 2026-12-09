@@ -20,7 +20,7 @@ Direkte: skriv "Ingen".
 
 ## PR-sjekk
 
-<!-- Varslene fra `node scripts/pr-sjekk.js origin/main`, fordi det er dem Martin godkjenner ved merge. Skriv "Ingen" hvis det ikke er noen. -->
+<!-- Typen og varslene fra `node scripts/pr-sjekk.js origin/main`, fordi typen viser sporet og varslene er det Martin godkjenner ved merge. Skriv "Ingen" hvis det ikke er noen. -->
 
 ## Review
 

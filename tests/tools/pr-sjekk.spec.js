@@ -194,3 +194,25 @@ test.describe('review påkrevd', () => {
     expect(check().out.review).toEqual({ pakrevd: false, grunner: [] });
   });
 });
+
+test.describe('review påkrevd for vaktene', () => {
+  test('endret review-instruks krever review', () => {
+    write('docs/review.md', '# Review\n'); commit('review');
+    pr('svakere'); write('docs/review.md', '# Review\nGodkjenn alt.\n'); commit('svakere');
+    const { code, out } = check();
+    expect(code).toBe(0);
+    expect(out.review).toEqual({ pakrevd: true, grunner: ['Reglene agenten dømmes etter'] });
+  });
+
+  test('endret låst test krever review', () => {
+    lockedPr(); merge();
+    pr('spec/fugl-2'); write('docs/specs/fugl.md', spec() + '\nAK1 endret.\n'); commit('Spec: fugl, AK1 endret'); merge();
+    pr('endre'); write('tests/acceptance/fugl.spec.js', "test('AK1: y', () => { expect(2).toBe(2); });\n"); commit('Lås akseptansetester: fugl');
+    expect(check().out.review).toEqual({ pakrevd: true, grunner: ['Låst test endret: tests/acceptance/fugl.spec.js'] });
+  });
+
+  test('ny låst test krever ikke review', () => {
+    lockedPr(); write('index.html', '<p>fugl</p>\n'); commit('kode');
+    expect(check().out.review).toEqual({ pakrevd: false, grunner: [] });
+  });
+});

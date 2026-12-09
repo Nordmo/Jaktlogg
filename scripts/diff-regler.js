@@ -67,7 +67,7 @@ export function regler(files, { innhold = CODE } = {}) {
     { id: 'kamera', title: 'Kamera, terreng og rutetegning', box: /Kamera|terreng|rutetegning/i,
       hits: () => lines(/_elevationFreeze|jumpTo|easeTo|flyTo|FreeCamera|setTerrain|terrain|route-done|route-head|poi-mk|maplibregl-marker|requestAnimationFrame|function tick\b/, /^index\.html$/) },
     { id: 'regler', title: 'Reglene agenten dømmes etter', box: /workflows|\.claude/i,
-      hits: () => paths(/^\.github\/|^\.claude\/|^scripts\/|^(eslint|playwright)\.config\.|^package\.json$|^CLAUDE\.md$|^\.gitignore$|^CNAME$/).map(p => `${p}: ${files.get(p).status === 'D' ? 'slettet' : 'endret'}`) },
+      hits: () => paths(/^\.github\/|^\.claude\/|^scripts\/|^docs\/(review|agent-loop)\.md$|^docs\/specs\/_template\.md$|^(eslint|playwright)\.config\.|^package\.json$|^CLAUDE\.md$|^\.gitignore$|^CNAME$/).map(p => `${p}: ${files.get(p).status === 'D' ? 'slettet' : 'endret'}`) },
     // tests/vendor/ er kopiert inn (minifisert MapLibre) og er ikke våre tester.
     { id: 'tester', title: 'Slettede, skippede eller svekkede tester', box: null,
       hits: () => [...files].filter(([p]) => /^tests\//.test(p) && !/^tests\/vendor\//.test(p)).flatMap(([p, f]) => [

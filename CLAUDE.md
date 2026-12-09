@@ -37,7 +37,7 @@ Full spec går slik. Rekkefølgen er poenget: kriteriene godkjennes før testene
 
 1. **Spec-PR.** Tråden skriver specen fra `docs/specs/_template.md` sammen med Martin, i en PR som bare endrer `docs/specs/`. PR-en er klar når «Åpne spørsmål» er tomt og «Manuelle steg» står i riktig rekkefølge. Kode hører ikke hjemme her, fordi merge av spec-PR-en er Martins godkjenning av kriteriene alene.
 2. **Godkjenning.** Martin merger spec-PR-en. En spec på `main` er godkjent. Specen endres bare gjennom en ny spec-PR, ellers kan kriteriene flyttes til der koden havnet.
-3. **Låse-commit.** Implementasjons-PR-en starter med én commit, «Lås akseptansetester: <funksjon>», som bare legger til `tests/acceptance/<funksjon>.spec.js`: minst én Playwright-test per AK, med nummeret først i navnet (`test('AK1: ...')`). Testene skal feile på den commiten, unntatt AK merket «(virker som før)». En test som består før koden finnes, tester ikke kriteriet og skrives om før låsing. `pr-sjekk` håndhever låsen, og det er den som viser at testene ikke er skrevet etter koden.
+3. **Låse-commit.** Implementasjons-PR-en starter med én commit, «Lås akseptansetester: <funksjon>», som bare legger til `tests/acceptance/<funksjon>.spec.js`: minst én Playwright-test per AK, med nummeret først i navnet (`test('AK1: ...')`). Testene skal feile på den commiten, unntatt AK merket «(virker som før)». En test som består før koden finnes, tester ikke kriteriet og skrives om før låsing. `pr-sjekk` håndhever låsen, og den viser at testene kom før koden og ikke er endret etter låsen.
 4. **Martins ja til testene.** Tråden pusher låse-commiten, poster hvilke tester som dekker hvilke AK, og venter på Martins ja før den skriver kode. Etter låsen kan tråden ikke rette testene, så dette er siste sjanse til å fange en test som ikke måler det kriteriet sier.
 5. **Implementasjon.** Testfila røres ikke etter låse-commiten. Er en test feil, er det en sak for Martin, ikke noe tråden retter, fordi den raskeste veien til grønt ellers er å svekke testen.
 6. **Review** etter reglene under.
@@ -45,10 +45,10 @@ Full spec går slik. Rekkefølgen er poenget: kriteriene godkjennes før testene
 
 Uavhengig review i en egen tråd, med `docs/review.md` som instruks, er påkrevd på alle spor når minst én av disse gjelder, og valgfri ellers:
 
-- `pr-sjekk` melder treff på tilgang, database, nøkler, ny avhengighet eller reglene agenten dømmes etter (`.github/`, `.claude/`, `scripts/`, config-filer, `package.json`, `CLAUDE.md`). Linja «Review påkrevd» i oppsummeringen sier hvilke.
-- Specen svarer ja på at andres data kan bli synlige eller egne data kan forsvinne.
+- `pr-sjekk` melder treff på tilgang, database, nøkler, ny avhengighet, endret låst test eller reglene agenten dømmes etter (`.github/`, `.claude/`, `scripts/`, config-filer, `package.json`, `CLAUDE.md`, `docs/review.md`, `docs/agent-loop.md`, `docs/specs/_template.md`). Linja «Review påkrevd» i oppsummeringen sier hvilke.
+- Specen svarer ja på et punkt i sjekklista for full spec, unntatt det siste. En spec som bare skyldes størrelse, trenger ikke review.
 
-Grunnen er at repoet er offentlig, og at feil i disse områdene enten lekker data eller svekker vaktene selv. Der er frisk kontekst verdt kostnaden. Høye og middels funn rettes, og lave funn står i PR-beskrivelsen.
+Grunnen er at repoet er offentlig, og at feil i disse områdene enten lekker data, ikke kan angres eller svekker vaktene selv. Der er frisk kontekst verdt kostnaden. Høye og middels funn rettes, og lave funn står i PR-beskrivelsen.
 
 Specene i `docs/specs/` fra oktober 2026 ble levert med den gamle agent-loopen. Linjene `Status` og `Godkjent av` og notatene om `/ship`, auto-merge og eskalering der er historikk, ikke instrukser.
 

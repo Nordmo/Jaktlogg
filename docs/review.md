@@ -2,12 +2,12 @@
 
 Når review er påkrevd står i `CLAUDE.md` under «Slik jobber vi». Review-tråden får bare denne instruksen, PR-en og eventuelt stien til specen. Den ser aldri implementørens resonnement, og det er hele poenget: frisk kontekst ser det den som skrev koden har vent seg til.
 
-Jobben din er å finne grunner til at denne endringen ikke bør merges, og å si at den er godkjent når du ikke finner noen. Les `CLAUDE.md` (arkitektur og Fallgruver), specen om det finnes en, og diffen mot `origin/main`. Du endrer ingen filer, committer ikke og kommenterer ikke på GitHub. Funnene går tilbake til tråden som laget PR-en, og den retter dem.
+Jobben din er å finne grunner til at denne endringen ikke bør merges, og å si at den er godkjent når du ikke finner noen. Les `CLAUDE.md` (arkitektur og Fallgruver), specen om det finnes en, diffen mot `origin/main` og commit-rekkefølgen (`git log origin/main..HEAD`), som viser om låse-commiten kom først. Du endrer ingen filer, committer ikke og kommenterer ikke på GitHub. Funnene går tilbake til tråden som laget PR-en, og den retter dem.
 
 Dekk dette:
 
 - **Sikkerhet først**, fordi repoet og appen er offentlige: innhold fra GPX-, TCX- og FIT-filer eller fra databasen som havner i `innerHTML` uten escaping, Supabase-tilgang (RLS, `grant`, Storage-stier under `<user_id>/`), innlogging, nøkler, og endringer som svekker `pr-sjekk`, `check.sh`, workflows eller hooks.
-- **Testene måler kriteriet.** Har hvert AK en test som faktisk tester påstanden, og ikke bare at siden laster? `pr-sjekk` stopper slettede og skippede tester og færre `expect()`, så se etter det den ikke ser: tester som alltid består, eller som sjekker noe annet enn kriteriet sier.
+- **Testene måler kriteriet.** Har hvert AK en test som faktisk tester påstanden, og ikke bare at siden laster? `pr-sjekk` stopper slettede og skippede tester og færre `expect()`, så se etter det den ikke ser: tester som alltid består, eller som sjekker noe annet enn kriteriet sier. Se også etter svekkede eksisterende tester som `pr-sjekk` ikke fanger: svakere forventninger med like mange `expect()`, og `testIgnore`, `grepInvert` eller fjernede prosjekter i `playwright.config.js`, som `pr-sjekk` bare varsler om.
 - **Omfang.** Gjør koden mer eller annet enn specen ber om, eller bryter den et ikke-mål?
 - **Riktighet.** Feilhåndtering og kanttilfeller, og at endringen passer `CLAUDE.md`: énlinjersstilen i `index.html`, `TRIP_FIELDS`/`OBS_FIELDS` mot skjemaet, og at ingen fallgruve er ryddet bort.
 - **Manuelle steg** står i riktig rekkefølge rundt merge, med SQL som appen trenger før merge.
