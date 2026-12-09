@@ -40,11 +40,14 @@ jobs:
 
       # GitHub slår av tidsplaner i offentlige repoer etter 60 dager uten aktivitet i repoet.
       # Å slå workflowen på igjen via API-et er ufarlig når den allerede er på, og holder den i gang uten commits.
+      # Pingen slår også på vakten (supabase-ping-vakt.yml), og vakten slår på pingen.
       - name: Hold tidsplanen aktiv
         if: github.event_name == 'schedule'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/supabase-ping.yml/enable"
+        run: |
+          gh api -X PUT "repos/${{ github.repository }}/actions/workflows/supabase-ping.yml/enable"
+          gh api -X PUT "repos/${{ github.repository }}/actions/workflows/supabase-ping-vakt.yml/enable"
 
   # Push til telefonen hvis pingen feiler i tidsplanen. Emnet ligger i secret NTFY_TOPIC.
   varsel:
