@@ -12,19 +12,16 @@ Specen er godkjent når Martin har merget spec-PR-en. Slett kommentarene når sp
 
 ## Ikke-mål
 
-<!-- Hva denne endringen bevisst IKKE skal gjøre. Review avviser kode som gjør mer enn specen ber om. -->
+<!-- Hva denne endringen bevisst IKKE skal gjøre. Kode som gjør mer enn specen ber om, er et funn i review. -->
 
 - 
 
 ## Akseptansekriterier
 
 <!--
-Nummererte, testbare påstander på formen "Gitt X, når Y, så Z".
-Hvert kriterium får minst én test i tests/acceptance/<funksjon>.spec.js
-med kriteriets nummer først i testnavnet, f.eks. test('AK1: ...').
-Testene legges til i låse-commiten «Lås akseptansetester: <funksjon>» før all kode, og skal feile der.
+Nummererte, testbare påstander, gjerne på formen "Gitt X, når Y, så Z".
+Hvert kriterium får minst én låst test. Hvordan låsingen gjøres, står i CLAUDE.md under «Slik jobber vi».
 Et kriterium som beskriver noe som allerede virker og skal fortsette å virke, merkes «(virker som før)».
-Det skal bestå også i låse-commiten.
 -->
 
 1. **AK1:** Gitt <utgangspunkt>, når <handling>, så <synlig resultat>.
@@ -44,13 +41,13 @@ Slettede, skippede eller svekkede tester og endringer i låste filer er alltid r
 - [ ] Ny avhengighet (CDN-bibliotek eller npm-pakke)
 - [ ] Nøkler eller `CONFIG`
 - [ ] Kamera, terreng eller rutetegning (se Fallgruver i CLAUDE.md)
-- [ ] Reglene agenten dømmes etter: `.github/`, `.claude/`, `scripts/`, config-filer, `package.json`, `CLAUDE.md`
+- [ ] Reglene agenten dømmes etter: `.github/`, `.claude/`, `scripts/`, config-filer, `package.json`, `CLAUDE.md`, `docs/review.md`, `docs/agent-loop.md`, malen
 
 ## Manuelle steg
 
 <!--
 Det Martin må gjøre selv, i rekkefølge rundt merge. Merge publiserer appen, så SQL som appen trenger
-kjøres FØR merge. Skriv "Ingen" hvis det ikke finnes noen.
+kjøres før merge. Skriv "Ingen" hvis det ikke finnes noen.
 -->
 
 1. Før merge: 

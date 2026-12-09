@@ -18,6 +18,8 @@ const feil = [], varsler = [];
 const SPEC = /^docs\/specs\/(?!_template\.md$)([^/]+)\.md$/;
 const ACC = /^tests\/acceptance\/([^/]+)\.spec\.js$/;
 const FULL = ['tilgang', 'database', 'nokler'];
+// Treff her krever uavhengig review uansett spor, fordi feil lekker data eller svekker vaktene (CLAUDE.md, «Slik jobber vi»).
+const REVIEW = [...FULL, 'avhengighet', 'regler'];
 // Linjereglene leser bare appen og databasen. Skript og CI fanges av regelen «regler».
 const APP = /^(index\.html|[^/]+\.sql|supabase\/.+)$/;
 
@@ -32,6 +34,7 @@ const onBase = p => ok('cat-file', '-e', `${base}:${p}`);
 const lastOnBase = p => tryGit('log', '-1', '--format=%H', base, '--', p);
 
 let checked = [];
+const reviewGrunner = [];
 
 if (type === 'spec') {
   for (const p of changed.filter(p => !p.startsWith('docs/specs/'))) {
@@ -53,6 +56,7 @@ if (type === 'implementasjon') {
 
     // En låst test kan bare endres når akseptansekriteriene er endret på base etter at testen sist ble endret.
     if (onBase(testPath)) {
+      reviewGrunner.push(`Låst test endret: ${testPath}`);
       const specSha = lastOnBase(specPath), testSha = lastOnBase(testPath);
       const specNyere = specSha !== testSha && ok('merge-base', '--is-ancestor', testSha, specSha);
       if (!specNyere) feil.push(`${testPath}: låst test endret uten at akseptansekriteriene i ${specPath} er endret først (egen spec-PR).`);
@@ -81,12 +85,14 @@ for (const r of treff) {
   else varsler.push(linje);
 }
 
-const report = { ok: feil.length === 0, base, type, feil, varsler, avkrysset: checked };
+const grunner = [...treff.filter(r => REVIEW.includes(r.id)).map(r => r.title), ...reviewGrunner];
+const review = { pakrevd: grunner.length > 0, grunner };
+const report = { ok: feil.length === 0, base, type, feil, varsler, avkrysset: checked, review };
 console.log(JSON.stringify(report, null, 2));
 
 if (process.env.GITHUB_STEP_SUMMARY) {
   const list = a => a.length ? a.map(l => `- ${l}`).join('\n') : '- Ingen';
   appendFileSync(process.env.GITHUB_STEP_SUMMARY,
-    `## PR-sjekk: ${report.ok ? 'ingen brudd' : 'brudd'}\n\nType: ${type}\n\n### Brudd\n\n${list(feil)}\n\n### Varsler (godkjennes ved merge)\n\n${list(varsler)}\n`);
+    `## PR-sjekk: ${report.ok ? 'ingen brudd' : 'brudd'}\n\nType: ${type}\n\nReview påkrevd: ${review.pakrevd ? `ja (${grunner.join(', ')})` : 'nei, med mindre specen sier at andres data kan bli synlige eller egne data forsvinne'}\n\n### Brudd\n\n${list(feil)}\n\n### Varsler (godkjennes ved merge)\n\n${list(varsler)}\n`);
 }
 process.exit(report.ok ? 0 : 1);

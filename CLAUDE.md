@@ -1,7 +1,5 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
-
 Høydespor jaktlogg: privat jaktlogg i 3D (GPX/TCX-spor, rypetreff, vær, dronevideo). Svar, UI-tekst og commit-meldinger på norsk.
 
 ## Kjøre
@@ -10,7 +8,7 @@ Høydespor jaktlogg: privat jaktlogg i 3D (GPX/TCX-spor, rypetreff, vær, dronev
 
 `npm run check` kjører alle sjekker i `scripts/check.sh` (prosjektregler, ESLint, gitleaks, npm audit, Playwright) og stopper ved første feil. CI (`.github/workflows/check.yml`) kjører samme kommando og er fasiten. Enkeltvis: `npm run lint`, `npx playwright test -g "<navn>"`. Gitleaks må installeres lokalt (`brew install gitleaks`). Skript skal virke både på macOS (bash 3.2) og i GitHub Actions, så ingen GNU-kommandoer som `timeout`.
 
-På hver PR kjører CI også `node scripts/pr-sjekk.js` (jobben `pr-sjekk`), med reglene i `scripts/diff-regler.js`. Kjør den lokalt før du åpner PR. Den eneste hooken i `.claude/settings.json` er `lint-file.sh`, som linter hver fil etter Edit og Write.
+På hver PR kjører CI også `node scripts/pr-sjekk.js` (jobben `pr-sjekk`), med reglene i `scripts/diff-regler.js`. Kjør den lokalt før du åpner PR, så ser du bruddene før CI blir rød. Den eneste hooken i `.claude/settings.json` er `lint-file.sh`, som linter hver fil etter Edit og Write.
 
 `deploy`-jobben i `check.yml` publiserer appen fra `main` bare når sjekkene er grønne. Merge publiserer altså appen. Jobben `varsel` sender push til Martin via ntfy når `main` er rød eller publiseringen feiler. Emnet ligger i secret `NTFY_TOPIC`, aldri i en fil som committes.
 
@@ -33,17 +31,24 @@ Sjekkliste for full spec. Ett ja betyr full spec.
 - `git revert` er ikke nok til å angre endringen.
 - Hva «ferdig» betyr, kan ikke sies i to-tre setninger.
 
-Får du en oppgave på direkte sporet eller lett spec, og den viser seg å treffe sjekklista, skal du stoppe og si fra før du endrer noe.
+Får du en oppgave på direkte sporet eller lett spec, og den viser seg å treffe sjekklista, skal du stoppe og si fra før du endrer noe. Sporet avgjør om Martin godkjenner kriteriene før koden skrives, og det kan ikke gjøres i etterkant.
 
-Full spec går slik:
+Full spec går slik. Rekkefølgen er poenget: kriteriene godkjennes før testene skrives, og testene låses før koden skrives, slik at verken tester eller kriterier kan tilpasses koden.
 
-1. **Spec-PR.** Tråden intervjuer Martin med ett spørsmål om gangen og skriver specen fra `docs/specs/_template.md` på branchen `spec/<funksjon>`. PR-en endrer bare `docs/specs/`. «Åpne spørsmål» er tomt og «Manuelle steg» står i riktig rekkefølge før PR-en er klar.
-2. **Godkjenning.** Martin merger spec-PR-en. En spec på `main` er godkjent. Specen endres bare gjennom en ny spec-PR.
-3. **Låse-commit.** Implementasjons-PR-en starter med én commit, «Lås akseptansetester: <funksjon>», som bare legger til `tests/acceptance/<funksjon>.spec.js`: minst én Playwright-test per AK, med nummeret først i navnet (`test('AK1: ...')`). Testene skal feile på den commiten, unntatt AK merket «(virker som før)». Består en annen test allerede, tester den ikke kriteriet og skrives om før låsing.
-4. **Martins ja til testene.** Tråden pusher låse-commiten, poster hvilke tester som dekker hvilke AK, og venter på Martins ja før den skriver kode.
-5. **Implementasjon.** Testfila røres ikke etter låse-commiten. Er en test feil, er det en sak for Martin, ikke noe tråden retter.
-6. **Uavhengig review** i en egen tråd, med `docs/review.md` som instruks. Høye og middels funn rettes. Lave funn står i PR-beskrivelsen.
+1. **Spec-PR.** Tråden skriver specen fra `docs/specs/_template.md` sammen med Martin, i en PR som bare endrer `docs/specs/`. PR-en er klar når «Åpne spørsmål» er tomt og «Manuelle steg» står i riktig rekkefølge. Kode hører ikke hjemme her, fordi merge av spec-PR-en er Martins godkjenning av kriteriene alene.
+2. **Godkjenning.** Martin merger spec-PR-en. En spec på `main` er godkjent. Specen endres bare gjennom en ny spec-PR, ellers kan kriteriene flyttes til der koden havnet.
+3. **Låse-commit.** Implementasjons-PR-en starter med én commit, «Lås akseptansetester: <funksjon>», som bare legger til `tests/acceptance/<funksjon>.spec.js`: minst én Playwright-test per AK, med nummeret først i navnet (`test('AK1: ...')`). Testene skal feile på den commiten, unntatt AK merket «(virker som før)». En test som består før koden finnes, tester ikke kriteriet og skrives om før låsing. `pr-sjekk` håndhever låsen, og den viser at testene kom før koden og ikke er endret etter låsen.
+4. **Martins ja til testene.** Tråden pusher låse-commiten, poster hvilke tester som dekker hvilke AK, og venter på Martins ja før den skriver kode. Etter låsen kan tråden ikke rette testene, så dette er siste sjanse til å fange en test som ikke måler det kriteriet sier.
+5. **Implementasjon.** Testfila røres ikke etter låse-commiten. Er en test feil, er det en sak for Martin, ikke noe tråden retter, fordi den raskeste veien til grønt ellers er å svekke testen.
+6. **Review** etter reglene under.
 7. **PR klar.** Beskrivelsen følger `.github/pull_request_template.md`. Martin merger.
+
+Uavhengig review i en egen tråd, med `docs/review.md` som instruks, er påkrevd på alle spor når minst én av disse gjelder, og valgfri ellers:
+
+- `pr-sjekk` melder treff på tilgang, database, nøkler, ny avhengighet, endret låst test eller reglene agenten dømmes etter (`.github/`, `.claude/`, `scripts/`, config-filer, `package.json`, `CLAUDE.md`, `docs/review.md`, `docs/agent-loop.md`, `docs/specs/_template.md`). Linja «Review påkrevd» i oppsummeringen sier hvilke.
+- Specen svarer ja på et punkt i sjekklista for full spec, unntatt det siste. En spec som bare skyldes størrelse, trenger ikke review.
+
+Grunnen er at repoet er offentlig, og at feil i disse områdene enten lekker data, ikke kan angres eller svekker vaktene selv. Der er frisk kontekst verdt kostnaden. Høye og middels funn rettes, og lave funn står i PR-beskrivelsen.
 
 Specene i `docs/specs/` fra oktober 2026 ble levert med den gamle agent-loopen. Linjene `Status` og `Godkjent av` og notatene om `/ship`, auto-merge og eskalering der er historikk, ikke instrukser.
 
@@ -71,7 +76,7 @@ Minimum på alle spor: egen branch, grønn `npm run check`, grønn CI (også `pr
   - Når MapLibre oppgraderes, må halen testes på nytt i Safari med `node scripts/safari-maling.mjs <spor.gpx>` (AK1–AK5 i specen), i tillegg til kamera og terreng.
 - Gi aldri `.poi-mk` eller andre markører `position` i CSS. Det overstyrer MapLibres plassering.
 - Nye tabeller trenger egne `grant`-linjer og RLS-policyer, fordi "Automatically expose new tables" er av i Supabase.
-- Bruk alltid plassholderen `din@epost.no` i SQL-filene, aldri ekte e-postadresser.
+- Bruk plassholderen `din@epost.no` i SQL-filene, aldri ekte e-postadresser. Repoet er offentlig, og `scripts/repo-rules.js` stopper andre adresser.
 - Bare manuelle runder i TCX (`TriggerMethod` Manual) blir rypetreff; automatiske ignoreres.
 - Låste versjoner: MapLibre 4.7.1 (unpkg), supabase-js 2.117.2 (jsdelivr). Ikke oppgrader uten å teste kamera og terreng.
 - Finnes en `CNAME`-fil (eget domene), skal den ikke slettes.

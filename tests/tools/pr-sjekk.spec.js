@@ -172,3 +172,47 @@ test.describe('implementasjons-PR', () => {
     expect(check()).toMatchObject({ code: 0, out: { feil: [] } });
   });
 });
+
+test.describe('review påkrevd', () => {
+  test('endrede skript krever review', () => {
+    pr('skript'); write('scripts/ny.js', 'const x = 1;\n'); commit('skript');
+    expect(check().out.review).toEqual({ pakrevd: true, grunner: ['Reglene agenten dømmes etter'] });
+  });
+
+  test('ny avhengighet krever review', () => {
+    pr('dep'); write('index.html', '<p>hei</p>\n<script src="https://unpkg.com/fugl@1.0.0/fugl.js"></script>\n'); commit('dep');
+    expect(check().out.review).toMatchObject({ pakrevd: true, grunner: ['Ny avhengighet'] });
+  });
+
+  test('vanlig tekstendring krever ikke review', () => {
+    pr('tekst'); write('index.html', '<p>hei og hå</p>\n'); commit('tekst');
+    expect(check().out.review).toEqual({ pakrevd: false, grunner: [] });
+  });
+
+  test('kamera og terreng krever ikke review', () => {
+    pr('kamera'); write('index.html', '<p>hei</p>\n<script>map.jumpTo({})</script>\n'); commit('kamera');
+    expect(check().out.review).toEqual({ pakrevd: false, grunner: [] });
+  });
+});
+
+test.describe('review påkrevd for vaktene', () => {
+  test('endret review-instruks krever review', () => {
+    write('docs/review.md', '# Review\n'); commit('review');
+    pr('svakere'); write('docs/review.md', '# Review\nGodkjenn alt.\n'); commit('svakere');
+    const { code, out } = check();
+    expect(code).toBe(0);
+    expect(out.review).toEqual({ pakrevd: true, grunner: ['Reglene agenten dømmes etter'] });
+  });
+
+  test('endret låst test krever review', () => {
+    lockedPr(); merge();
+    pr('spec/fugl-2'); write('docs/specs/fugl.md', spec() + '\nAK1 endret.\n'); commit('Spec: fugl, AK1 endret'); merge();
+    pr('endre'); write('tests/acceptance/fugl.spec.js', "test('AK1: y', () => { expect(2).toBe(2); });\n"); commit('Lås akseptansetester: fugl');
+    expect(check().out.review).toEqual({ pakrevd: true, grunner: ['Låst test endret: tests/acceptance/fugl.spec.js'] });
+  });
+
+  test('ny låst test krever ikke review', () => {
+    lockedPr(); write('index.html', '<p>fugl</p>\n'); commit('kode');
+    expect(check().out.review).toEqual({ pakrevd: false, grunner: [] });
+  });
+});
