@@ -172,3 +172,25 @@ test.describe('implementasjons-PR', () => {
     expect(check()).toMatchObject({ code: 0, out: { feil: [] } });
   });
 });
+
+test.describe('review påkrevd', () => {
+  test('endrede skript krever review', () => {
+    pr('skript'); write('scripts/ny.js', 'const x = 1;\n'); commit('skript');
+    expect(check().out.review).toEqual({ pakrevd: true, grunner: ['Reglene agenten dømmes etter'] });
+  });
+
+  test('ny avhengighet krever review', () => {
+    pr('dep'); write('index.html', '<p>hei</p>\n<script src="https://unpkg.com/fugl@1.0.0/fugl.js"></script>\n'); commit('dep');
+    expect(check().out.review).toMatchObject({ pakrevd: true, grunner: ['Ny avhengighet'] });
+  });
+
+  test('vanlig tekstendring krever ikke review', () => {
+    pr('tekst'); write('index.html', '<p>hei og hå</p>\n'); commit('tekst');
+    expect(check().out.review).toEqual({ pakrevd: false, grunner: [] });
+  });
+
+  test('kamera og terreng krever ikke review', () => {
+    pr('kamera'); write('index.html', '<p>hei</p>\n<script>map.jumpTo({})</script>\n'); commit('kamera');
+    expect(check().out.review).toEqual({ pakrevd: false, grunner: [] });
+  });
+});
