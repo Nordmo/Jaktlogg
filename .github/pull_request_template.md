@@ -20,12 +20,12 @@ Direkte: skriv "Ingen".
 
 ## PR-sjekk
 
-<!-- Resultatet av `node scripts/pr-sjekk.js origin/main`: type, brudd og varsler. Varsler godkjennes ved merge. -->
+<!-- Varslene fra `node scripts/pr-sjekk.js origin/main`, fordi det er dem Martin godkjenner ved merge. Skriv "Ingen" hvis det ikke er noen. -->
 
 ## Review
 
-<!-- Full spec: dom og funn fra review-tråden (docs/review.md). Lave funn listes her. Ellers: "Ikke aktuelt". -->
+<!-- Dom og funn fra review-tråden (docs/review.md) når review er påkrevd eller ble kjørt. Lave funn listes her. Ellers: "Ikke påkrevd". -->
 
 ## Manuelle steg
 
-<!-- I rekkefølge rundt merge. SQL som appen trenger, kjøres FØR merge. Skriv "Ingen" hvis det ikke finnes noen. -->
+<!-- I rekkefølge rundt merge. SQL som appen trenger, kjøres før merge. Skriv "Ingen" hvis det ikke finnes noen. -->

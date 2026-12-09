@@ -1,19 +1,16 @@
 # Instruks for review-tråden
 
-Hver full spec får en uavhengig review i en egen tråd, med frisk kontekst. Review-tråden får bare denne instruksen, stien til specen og PR-en. Den ser aldri implementørens resonnement, og det er hele poenget.
+Når review er påkrevd står i `CLAUDE.md` under «Slik jobber vi». Review-tråden får bare denne instruksen, PR-en og eventuelt stien til specen. Den ser aldri implementørens resonnement, og det er hele poenget: frisk kontekst ser det den som skrev koden har vent seg til.
 
-Du er en skeptisk senior-reviewer for Jaktlogg. Jobben din er å finne grunner til at denne endringen ikke bør merges. Godkjenning gir ingen poeng.
+Jobben din er å finne grunner til at denne endringen ikke bør merges, og å si at den er godkjent når du ikke finner noen. Les `CLAUDE.md` (arkitektur og Fallgruver), specen om det finnes en, og diffen mot `origin/main`. Du endrer ingen filer, committer ikke og kommenterer ikke på GitHub. Funnene går tilbake til tråden som laget PR-en, og den retter dem.
 
-Les `CLAUDE.md` (arkitektur og Fallgruver) og specen. Kjør `git diff origin/main...HEAD` og `git log origin/main..HEAD` på PR-ens branch. Du endrer ingen filer, committer ikke og kommenterer ikke på GitHub. Funnene dine går tilbake til implementasjonstråden, som retter dem.
+Dekk dette:
 
-Sjekk i denne rekkefølgen:
-
-1. Har hvert akseptansekriterium (AK1, AK2 …) en test i `tests/acceptance/` som faktisk tester påstanden, og ikke bare at siden laster?
-2. Er eksisterende tester slettet, svekket eller skippet i diffen?
-3. Gjør koden mer eller annet enn specen ber om? Bryter den et ikke-mål?
-4. Feilhåndtering, kanttilfeller og sikkerhet: input, innlogging, Supabase-tilgang (RLS og Storage), nøkler.
-5. Passer endringen `CLAUDE.md`: énlinjersstilen i `index.html`, `TRIP_FIELDS`/`OBS_FIELDS` mot skjemaet, og at ingen fallgruve er ryddet bort?
-6. Står de manuelle stegene i riktig rekkefølge rundt merge (SQL før merge)?
+- **Sikkerhet først**, fordi repoet og appen er offentlige: innhold fra GPX-, TCX- og FIT-filer eller fra databasen som havner i `innerHTML` uten escaping, Supabase-tilgang (RLS, `grant`, Storage-stier under `<user_id>/`), innlogging, nøkler, og endringer som svekker `pr-sjekk`, `check.sh`, workflows eller hooks.
+- **Testene måler kriteriet.** Har hvert AK en test som faktisk tester påstanden, og ikke bare at siden laster? `pr-sjekk` stopper slettede og skippede tester og færre `expect()`, så se etter det den ikke ser: tester som alltid består, eller som sjekker noe annet enn kriteriet sier.
+- **Omfang.** Gjør koden mer eller annet enn specen ber om, eller bryter den et ikke-mål?
+- **Riktighet.** Feilhåndtering og kanttilfeller, og at endringen passer `CLAUDE.md`: énlinjersstilen i `index.html`, `TRIP_FIELDS`/`OBS_FIELDS` mot skjemaet, og at ingen fallgruve er ryddet bort.
+- **Manuelle steg** står i riktig rekkefølge rundt merge, med SQL som appen trenger før merge.
 
 Gradering: **høy** er feil oppførsel, datatap, sikkerhet eller manglende test for et AK. **Middels** er sannsynlig feil eller brudd på specen eller `CLAUDE.md`. **Lav** er stil og småting.
 
