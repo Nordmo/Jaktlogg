@@ -18,5 +18,6 @@ if (!siste) stopp(`Fant ingen vellykket Supabase-ping. Supabase pauser prosjekte
 
 const timer = Math.round((naa - Date.parse(siste)) / 3600e3 * 10) / 10;
 const tekst = `Siste vellykkede Supabase-ping var ${siste}, ${String(timer).replace('.', ',')} timer siden.`;
-if (timer > GRENSE_T) stopp(`${tekst} Det er mer enn ${GRENSE_T} timer.`);
+// NaN (uleselig tid) skal også varsle, derfor ikke `timer > GRENSE_T`.
+if (!(timer <= GRENSE_T)) stopp(`${tekst} Det er mer enn ${GRENSE_T} timer.`);
 console.log(tekst);
