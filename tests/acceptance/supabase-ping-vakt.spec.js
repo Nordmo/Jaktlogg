@@ -1,7 +1,8 @@
 import { test, expect } from '../helpers/oppstart.js';
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { existsSync, readFileSync, writeFileSync, mkdtempSync, chmodSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 
 // Akseptansetester for docs/specs/supabase-ping-vakt.md. Starter ingen side: skriptet kjøres med laget
 // API-svar på stdin og et fast «nå» i NAA, og workflow-filene leses som tekst.
@@ -86,9 +87,40 @@ test('AK5: vakten og pingen slår på hverandres tidsplan', () => {
   expect(les(PING)).toMatch(/-X PUT [^\n]*supabase-ping-vakt\.yml\/enable/);
 });
 
-test('AK6 (virker som før): pingen har samme tidsplan, kaller rpc/ping og varsler ved feil i tidsplanen', () => {
-  const yml = les(PING);
-  expect(crons(yml)).toEqual(['17 5 * * *']);
-  expect(yml).toContain('/rest/v1/rpc/ping');
-  expect(jobb(yml, 'varsel')).toMatch(/if:\s*failure\(\) && github\.event_name == 'schedule'/);
+test('AK6: pingen går daglig 05:17 UTC og ellers hver tredje time', () => {
+  expect(crons(les(PING))).toEqual(['17 5 * * *', '17 2,8,11,14,17,20,23 * * *']);
+});
+
+// Kjører steget «Ping Supabase» fra workflow-fila med falsk curl og sleep først i PATH.
+const pingSteg = svarFraSupabase => {
+  const m = les(PING).match(/- name: Ping Supabase\n\s*run: \|\n([\s\S]*?)(?=\n\s*\n|\n\s*- (?:name|uses):)/);
+  expect(m, 'steget «Ping Supabase» med run: | finnes').not.toBeNull();
+  const linjer = m[1].split('\n');
+  const innrykk = linjer[0].match(/^\s*/)[0].length;
+  const dir = mkdtempSync(join(tmpdir(), 'ping-'));
+  const logg = join(dir, 'kall.log');
+  writeFileSync(join(dir, 'steg.sh'), linjer.map(l => l.slice(innrykk)).join('\n'));
+  writeFileSync(join(dir, 'curl'), '#!/bin/sh\necho "$*" >> "$LOGG"\nprintf %s "$SVAR"\n');
+  writeFileSync(join(dir, 'sleep'), '#!/bin/sh\nexit 0\n');
+  for (const f of ['curl', 'sleep']) chmodSync(join(dir, f), 0o755);
+  const r = spawnSync('bash', ['-e', join(dir, 'steg.sh')], { encoding: 'utf8', timeout: 20000,
+    env: { ...process.env, PATH: `${dir}:${process.env.PATH}`, LOGG: logg, SVAR: svarFraSupabase } });
+  const kall = existsSync(logg) ? readFileSync(logg, 'utf8').split('\n').filter(l => l.includes('/rest/v1/rpc/ping')) : [];
+  return { code: r.status, kall: kall.length, out: `${r.stdout}\n${r.stderr}` };
+};
+
+test('AK7: steget kaller rpc/ping minst tre ganger og feiler når Supabase ikke svarer 1', () => {
+  const ok = pingSteg('1');
+  expect(ok.code, ok.out).toBe(0);
+  expect(ok.kall, ok.out).toBeGreaterThanOrEqual(3);
+
+  const feil = pingSteg('{"message":"paused"}');
+  expect(feil.code, feil.out).toBe(1);
+  expect(feil.kall).toBeGreaterThanOrEqual(1);
+});
+
+test('AK8: varselet går bare når den daglige kjøringen feiler', () => {
+  const varsel = jobb(les(PING), 'varsel');
+  expect(varsel, 'jobben varsel finnes').not.toBe('');
+  expect(varsel).toMatch(/if:\s*failure\(\) && github\.event_name == 'schedule' && github\.event\.schedule == '17 5 \* \* \*'/);
 });
