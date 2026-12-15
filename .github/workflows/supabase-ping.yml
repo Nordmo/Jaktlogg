@@ -1,11 +1,13 @@
 name: Hold Supabase våkent
 
-# Supabase pauser gratisprosjekter etter en uke med lite databaseaktivitet.
-# Jobben kaller funksjonen ping() (select 1) hver dag med publishable-nøkkelen, som er offentlig
+# Supabase pauser gratisprosjekter etter en uke med lite databaseaktivitet. Ett kall i døgnet var for lite
+# (varsel om pause 15.12.2026, docs/specs/supabase-ping-vakt.md). Jobben kaller derfor funksjonen ping() (select 1)
+# tre ganger, åtte ganger i døgnet, med publishable-nøkkelen, som er offentlig
 # og står i CONFIG i index.html. ping() gir ingen tilgang til data (supabase-oppdatering-2.sql).
 on:
   schedule:
-    - cron: '17 5 * * *' # hver dag 05:17 UTC; GitHub kan forsinke eller hoppe over kjøringer, derfor daglig
+    - cron: '17 5 * * *' # den daglige, 05:17 UTC; bare den varsler ved feil
+    - cron: '17 2,8,11,14,17,20,23 * * *' # resten av døgnet, hver tredje time
   workflow_dispatch:
   # Kjører også i PR-er som endrer denne fila, så en endring er prøvd mot Supabase før merge.
   pull_request:
@@ -30,12 +32,20 @@ jobs:
           URL=$(grep -o "supabaseUrl:'[^']*'" index.html | cut -d"'" -f2)
           KEY=$(grep -o "supabaseAnonKey:'[^']*'" index.html | cut -d"'" -f2)
           [ -n "$URL" ] && [ -n "$KEY" ] || { echo "Fant ikke supabaseUrl/supabaseAnonKey i CONFIG i index.html"; exit 1; }
-          for i in 1 2 3; do
-            SVAR=$(curl -sS -m 30 -X POST "$URL/rest/v1/rpc/ping" -H "apikey: $KEY" -H 'Content-Type: application/json' -d '{}') && [ "$SVAR" = "1" ] && { echo "Supabase svarte $SVAR"; exit 0; }
-            echo "Forsøk $i: uventet svar: ${SVAR:-ingen}"
-            sleep 20
+          # Tre vellykkede kall per kjøring, med opptil seks forsøk.
+          OK=0
+          for i in 1 2 3 4 5 6; do
+            SVAR=$(curl -sS -m 30 -X POST "$URL/rest/v1/rpc/ping" -H "apikey: $KEY" -H 'Content-Type: application/json' -d '{}') || SVAR=""
+            if [ "$SVAR" = "1" ]; then
+              OK=$((OK + 1)); echo "Forsøk $i: Supabase svarte 1 ($OK av 3)"
+              [ "$OK" -ge 3 ] && exit 0
+              sleep 5
+            else
+              echo "Forsøk $i: uventet svar: ${SVAR:-ingen}"
+              sleep 20
+            fi
           done
-          echo "Supabase svarte ikke på ping. Er prosjektet satt på pause, eller mangler ping() (supabase-oppdatering-2.sql)?"
+          echo "Supabase svarte bare $OK av 3 ganger. Er prosjektet satt på pause, eller mangler ping() (supabase-oppdatering-2.sql)?"
           exit 1
 
       # GitHub slår av tidsplaner i offentlige repoer etter 60 dager uten aktivitet i repoet.
@@ -49,10 +59,10 @@ jobs:
           gh api -X PUT "repos/${{ github.repository }}/actions/workflows/supabase-ping.yml/enable"
           gh api -X PUT "repos/${{ github.repository }}/actions/workflows/supabase-ping-vakt.yml/enable"
 
-  # Push til telefonen hvis pingen feiler i tidsplanen. Emnet ligger i secret NTFY_TOPIC.
+  # Push til telefonen hvis den daglige pingen feiler, så det kommer høyst ett varsel i døgnet. Emnet ligger i secret NTFY_TOPIC.
   varsel:
     needs: ping
-    if: failure() && github.event_name == 'schedule'
+    if: failure() && github.event_name == 'schedule' && github.event.schedule == '17 5 * * *'
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
