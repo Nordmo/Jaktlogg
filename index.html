@@ -442,6 +442,8 @@ textarea.inp{min-height:76px;resize:vertical}
   .eyebrow,.chip,.fact span,.stat span,.poi-row span,.badge,.trip .when,.wx span,.ro span,.scrub .lbls span,.field > span,.sumrow span,.ana-filters .lbl,.kpis span,.acard .foot,.poi-mk i,.cam kbd,.maplibregl-ctrl-attrib{font-size:12px}
   .acard svg .sn{font-size:12px}
   .ro{gap:4px}.ro span{line-height:1.3}
+  /* uskarpheten bak knappene over kartet regnes ut på nytt i hvert bilde. Flatene er nesten tette, så den synes knapt. */
+  .rail,.seg,.iconbtn,.legend,.hint,.card,.present .tl,.maplibregl-ctrl-group{--glass:rgba(12,18,26,.93);-webkit-backdrop-filter:none;backdrop-filter:none}
 }
 </style>
 </head>
@@ -751,9 +753,12 @@ const fmtKm=m=>(m<10000?nf2:nf1).format(m/1000);
 const fmtDur=s=>{if(!isFinite(s))return '–';s=Math.max(0,Math.round(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return h?`${h}:${String(m).padStart(2,'0')}:${String(x).padStart(2,'0')}`:`${m}:${String(x).padStart(2,'0')}`;};
 const fmtHM=s=>{if(!isFinite(s))return '–';const h=Math.floor(s/3600),m=Math.round(s%3600/60);return h?`${h} t ${m} min`:`${m} min`;};
 const fmtPace=mps=>{if(!(mps>0.2))return '–';const s=1000/mps;return `${Math.floor(s/60)}:${String(Math.round(s%60)).padStart(2,'0')}`;};
-const fmtClock=ms=>new Date(ms).toLocaleTimeString('nb-NO',{hour:'2-digit',minute:'2-digit'});
-const fmtDate=ms=>new Date(ms).toLocaleDateString('nb-NO',{day:'numeric',month:'long',year:'numeric'});
-const fmtDateShort=ms=>new Date(ms).toLocaleDateString('nb-NO',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+/* formaterne lages én gang: toLocaleTimeString slår opp språket på nytt i hvert kall, og klokka vises i hvert bilde */
+const dtClock=new Intl.DateTimeFormat('nb-NO',{hour:'2-digit',minute:'2-digit'}),dtDate=new Intl.DateTimeFormat('nb-NO',{day:'numeric',month:'long',year:'numeric'}),dtDateShort=new Intl.DateTimeFormat('nb-NO',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+const fmtDT=(f,ms)=>{const d=new Date(ms);return isNaN(d)?'Invalid Date':f.format(d);};
+const fmtClock=ms=>fmtDT(dtClock,ms);
+const fmtDate=ms=>fmtDT(dtDate,ms);
+const fmtDateShort=ms=>fmtDT(dtDateShort,ms);
 const seasonOf=ms=>{const d=new Date(ms),y=d.getFullYear(),s=d.getMonth()>=6?y:y-1;return `${s}/${String((s+1)%100).padStart(2,'0')}`;};
 function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
 let toastTimer;
@@ -1183,6 +1188,9 @@ function initMap(){
     map.on('touchstart',e=>{lpStop();touching=true;if(state.view!=='trip'||!e.points||e.points.length!==1)return;const ll=e.lngLat;lp=setTimeout(()=>{lp=null;wizardAt(ll);},650);});
     for(const ev of ['touchmove','touchend','touchcancel','movestart'])map.on(ev,lpStop);
     for(const ev of ['touchend','touchcancel'])map.on(ev,()=>{touching=false;});
+    /* MapLibre lager en hendelse med posisjon for hver touchmove, og i 3D koster det to readPixels (ventetid på grafikkbrikken)
+       mens fingeren drar kartet. Appen trenger bare å vite at fingeren er flyttet. */
+    const me=map.handlers&&map.handlers._handlersById&&map.handlers._handlersById.mapEvent;if(me)me.touchmove=()=>lpStop();
     /* iPhone kan ta fra kartet WebGL-konteksten når appen ligger i bakgrunnen. MapLibre setter opp sine egne lag igjen,
        men ikke custom layers, så route-tail lager programmet og bufferet på nytt. */
     map.on('webglcontextrestored',()=>{TAIL.ok=false;TAIL.onAdd(map,map.painter.context.gl);});
@@ -1308,35 +1316,39 @@ const TAIL={id:'route-tail',type:'custom',renderingMode:'3d',
     if(!this.ok||!T||state.exporting||state.view!=='trip'||!$('#routeToggle').checked||this.skjul||!o||!o.modelViewProjectionMatrix)return;
     const d=clamp(state.progress,0,1)*T.total;if(d<=0)return;
     const [a,b,f]=locate(T,d),i0=RP.shown;if(i0>a)return;
-    const pts=[],ix=[];for(let i=i0;i<=a;i++){pts.push(T.pts[i]);ix.push(i);}
-    if(f>0&&b>a){pts.push(posAt(T,d));ix.push(a);}
-    if(pts.length<2)return;
+    const end=f>0&&b>a,np=a-i0+1+(end?1:0);if(np<2)return;
     const tr=map.transform,ws=tr.worldSize,ter=map.terrain,step=segStep(T),orange=[244/255,177/255,62/255];
-    const mc=pts.map(p=>maplibregl.MercatorCoordinate.fromLngLat([p.lon,p.lat])),ox=mc[0].x*ws,oy=mc[0].y*ws;
-    const xy=mc.map(c=>[c.x*ws-ox,c.y*ws-oy]);
+    /* sporpunktene i mercator regnes ut én gang per tur, og bare markøren i hvert bilde */
+    const MC=T.merc||(T.merc=T.pts.map(p=>maplibregl.MercatorCoordinate.fromLngLat([p.lon,p.lat])));
+    const mc=MC.slice(i0,a+1);if(end){const p=posAt(T,d);mc.push(maplibregl.MercatorCoordinate.fromLngLat([p.lon,p.lat]));}
+    const ox=mc[0].x*ws,oy=mc[0].y*ws,xy=mc.map(c=>[c.x*ws-ox,c.y*ws-oy]);
     /* høyden i hvert punkt (verdenspiksler) slik terrengnettet faktisk er tegnet der: flisen som tegnes, ruter på 1/meshSize
        av flisen, delt langs diagonalen fra (x,y) til (x+1,y+1) og lineært i hver trekant. Fjerne fliser har grovt nett som
-       glatter ut toppene; med DEM-høyden ville halen sveve over ryggen der og ikke bli skjult. */
-    const tt=ter?ter.sourceCache.getRenderableTiles():[],ext=8192;
-    const hoyde=(wx,wy)=>{if(!ter)return 0;const mx=wx/ws,my=wy/ws;let best=null;
-      for(const t of tt){const c=t.tileID.canonical,n=2**c.z,x=mx*n-c.x,y=my*n-c.y;if(x>=0&&x<1&&y>=0&&y<1&&(!best||c.z>best.z))best={id:t.tileID,z:c.z,x,y};}
+       glatter ut toppene; med DEM-høyden ville halen sveve over ryggen der og ikke bli skjult.
+       Flisene er sortert med de mest detaljerte først. Høyden i hvert hjørne av nettet (H) huskes innenfor bildet, fordi
+       mange punkter ligger i samme rute. Den kan ikke huskes lenger, for terrenget lastes og byttes mellom bildene. */
+    const tt=ter?ter.sourceCache.getRenderableTiles().map(t=>{const c=t.tileID.canonical;return {id:t.tileID,z:c.z,n:2**c.z,cx:c.x,cy:c.y,H:new Map()};}).sort((p,q)=>q.z-p.z):[],ext=8192;
+    const hoyde=(wx,wy)=>{if(!ter)return 0;const mx=wx/ws,my=wy/ws;let best=null,bx=0,by=0;
+      for(const t of tt){const x=mx*t.n-t.cx,y=my*t.n-t.cy;if(x>=0&&x<1&&y>=0&&y<1){best=t;bx=x;by=y;break;}}
       try{if(!best)return ter.getElevationForLngLatZoom(new maplibregl.MercatorCoordinate(mx,my).toLngLat(),tr.tileZoom)+TAIL_LIFT;
-        const n=ter.meshSize,fx=best.x*n,fy=best.y*n,cx=Math.floor(fx),cy=Math.floor(fy),u=fx-cx,v=fy-cy,E=(gx,gy)=>ter.getElevation(best.id,Math.min(gx/n*ext,ext-1e-3),Math.min(gy/n*ext,ext-1e-3),ext);
+        const n=ter.meshSize,fx=bx*n,fy=by*n,cx=Math.floor(fx),cy=Math.floor(fy),u=fx-cx,v=fy-cy;
+        const E=(gx,gy)=>{const k=gy*(n+2)+gx;let h=best.H.get(k);if(h===undefined){h=ter.getElevation(best.id,Math.min(gx/n*ext,ext-1e-3),Math.min(gy/n*ext,ext-1e-3),ext);best.H.set(k,h);}return h;};
         const h00=E(cx,cy),h11=E(cx+1,cy+1),h=u>=v?h00+(E(cx+1,cy)-h00)*u+(h11-E(cx+1,cy))*v:h00+(E(cx,cy+1)-h00)*v+(h11-E(cx,cy+1))*u;
         return h+TAIL_LIFT;}catch(e){return 0;}};
-    const rgb={},segCol=k=>{if(!metric)return orange;const c=segColor(T,Math.floor(ix[Math.min(k,ix.length-2)]/step)*step);return rgb[c]||(rgb[c]=rgb01(c));};
+    const rgb={},grp={},segCol=k=>{if(!metric)return orange;const g=Math.floor((i0+Math.min(k,a-i0,np-2))/step)*step;if(!grp[g]){const c=segColor(T,g);grp[g]=rgb[c]||(rgb[c]=rgb01(c));}return grp[g];};
     /* trekantstripe; der fargegruppen skifter, legges punktet inn to ganger så fargen skifter brått som i route-done */
     const strip=(half,farget)=>{
-      const v=[];
-      for(let k=0;k<pts.length;k++){
-        const p0=xy[Math.max(0,k-1)],p1=xy[Math.min(pts.length-1,k+1)],dx=p1[0]-p0[0],dy=p1[1]-p0[1],L=Math.hypot(dx,dy)||1,nx=-dy/L*half,ny=dx/L*half;
-        const cs=!farget?[orange]:k===0?[segCol(0)]:[segCol(k-1),segCol(k)];
+      if(!this.data||this.data.length<np*28)this.data=new Float32Array(np*42);
+      const v=this.data;let j=0;
+      for(let k=0;k<np;k++){
+        const p0=xy[Math.max(0,k-1)],p1=xy[Math.min(np-1,k+1)],dx=p1[0]-p0[0],dy=p1[1]-p0[1],L=Math.hypot(dx,dy)||1,nx=-dy/L*half,ny=dx/L*half,x=xy[k][0],y=xy[k][1];
         /* hvert hjørne på nettets høyde, så stripa ligger på skråningen på tvers og ikke stikker over en rygg (også gløden:
            med høyden i midten stakk den over ryggene, målt i Safari) */
-        const zl=hoyde(xy[k][0]+nx+ox,xy[k][1]+ny+oy),zr=hoyde(xy[k][0]-nx+ox,xy[k][1]-ny+oy);
-        for(const c of (cs.length>1&&cs[0]===cs[1]?[cs[0]]:cs))v.push(xy[k][0]+nx,xy[k][1]+ny,zl,1,c[0],c[1],c[2],xy[k][0]-nx,xy[k][1]-ny,zr,-1,c[0],c[1],c[2]);
+        const zl=hoyde(x+nx+ox,y+ny+oy),zr=hoyde(x-nx+ox,y-ny+oy);
+        const put=c=>{v[j++]=x+nx;v[j++]=y+ny;v[j++]=zl;v[j++]=1;v[j++]=c[0];v[j++]=c[1];v[j++]=c[2];v[j++]=x-nx;v[j++]=y-ny;v[j++]=zr;v[j++]=-1;v[j++]=c[0];v[j++]=c[1];v[j++]=c[2];};
+        const c1=farget?segCol(k?k-1:0):orange,c2=farget&&k?segCol(k):c1;put(c1);if(c2!==c1)put(c2);
       }
-      return new Float32Array(v);
+      return v.subarray(0,j);
     };
     const M=o.modelViewProjectionMatrix,m=new Float32Array(16);
     for(let r=0;r<4;r++){for(let c=0;c<4;c++)m[c*4+r]=M[c*4+r];m[12+r]=M[r]*ox+M[4+r]*oy+M[12+r];}
@@ -1459,6 +1471,7 @@ function valuesAt(d){
   if(state.trip&&state.trip.weather&&o.time!=null)o.wx=wxAt(state.trip.weather,o.time);
   return o;
 }
+const RO={keys:null,val:[]};
 function updateReadout(){
   const T=state.T,v=valuesAt(state.progress*T.total);
   const items=[['Distanse',`${fmtKm(v.d)}<small> / ${fmtKm(T.total)} km</small>`],['Høyde',`${nf0.format(v.ele)}<small> moh</small>`]];
@@ -1468,7 +1481,10 @@ function updateReadout(){
   if(v.hr!=null)items.push(['Puls',`${nf0.format(v.hr)}<small> bpm</small>`]);
   if(state.pois.some(p=>p.kind==='rype'))items.splice(2,0,['Ryper',`${state.birdsShown||0}<small> sett</small>`,performance.now()-(state.birdPopAt||0)<900]);
   items.push(['Stigning',`${nf0.format(v.grade)}<small> %</small>`]);
-  $('#readout').innerHTML=items.map(([k,val,hot])=>`<div class="ro${hot?' hot':''}"><span>${k}</span><b>${val}</b></div>`).join('');
+  /* kjøres i hvert bilde under avspilling: bare feltene som er endret, skrives til DOM-en */
+  const box=$('#readout'),keys=items.map(i=>i[0]).join('|');
+  if(RO.keys!==keys){RO.keys=keys;RO.val=[];box.innerHTML=items.map(([k])=>`<div class="ro"><span>${k}</span><b></b></div>`).join('');}
+  items.forEach(([,val,hot],i)=>{const el=box.children[i];el.classList.toggle('hot',!!hot);if(RO.val[i]!==val){RO.val[i]=val;el.lastElementChild.innerHTML=val;}});
 }
 function updateScrub(){const pc=(state.progress*100).toFixed(3)+'%';$('#scrubFill').style.width=pc;$('#scrubThumb').style.left=pc;$('#scrub').setAttribute('aria-valuenow',Math.round(state.progress*100));}
 /* etikettene under spolelinja: skjul de som ville ligget oppå naboen (smal skjerm). Første og siste står alltid. */
@@ -1554,6 +1570,24 @@ function nearestOnTrack(lat,lon,earliest=false){
   if(earliest){for(let i=0;i<bi;i++)if(ds[i]<=best+20){bi=i;break;}}
   return {i:bi,d:T.cum[bi],dist:ds[bi]};
 }
+/* Merker bak fjell tones ned. MapLibre sjekker det selv, men med én til to readPixels per merke, og jumpTo i avspillingen
+   gir moveend i hvert bilde, så sperren på 0,1 s gjelder ikke. Hver readPixels får nettleseren til å vente på grafikkbrikken.
+   Her leses dybdeteksturen én gang for alle merkene, høyst hvert MK_MS, og én gang etter siste bevegelse.
+   _updateOpacity, depthAtPoint og getFramebuffer er interne deler av MapLibre 4.7.1 og må testes på nytt ved oppgradering. */
+const MK_MS=250,MK={timer:0,at:0,buf:null};
+function lightMarker(mk){mk._updateOpacity=planMarkerOpacity;return mk;}
+function planMarkerOpacity(){if(MK.timer)return;MK.timer=setTimeout(()=>{MK.timer=0;MK.at=performance.now();updateMarkerOpacity();},Math.max(0,MK.at+MK_MS-performance.now()));}
+function updateMarkerOpacity(){
+  const mks=[...poiMarkers,posMarker].filter(m=>m&&m._map),ter=map.terrain,own=maplibregl.Marker.prototype._updateOpacity;if(!mks.length||state.exporting)return;
+  if(ter){
+    /* teksturen har pikseltettheten pixelRatio/devicePixelRatio per CSS-piksel (2/3 på en telefon med 3), som MapLibres depthAtPoint ikke regner med */
+    const pt=map.painter,cx=pt.context,gl=cx.gl,w=Math.floor(pt.width/devicePixelRatio),h=Math.floor(pt.height/devicePixelRatio),k=pt.pixelRatio/devicePixelRatio;
+    if(!MK.buf||MK.buf.length!==w*h*4)MK.buf=new Uint8Array(w*h*4);
+    cx.bindFramebuffer.set(ter.getFramebuffer('depth').framebuffer);gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,MK.buf);cx.bindFramebuffer.set(null);
+    ter.depthAtPoint=q=>{const x=Math.trunc(q.x*k),y=Math.trunc(h-q.y*k-1),i=(y*w+x)*4,b=MK.buf;return x<0||y<0||x>=w||y>=h?0:(b[i]/16777216+b[i+1]/65536+b[i+2]/256+b[i+3])/256;};
+  }
+  try{for(const m of mks)own.call(m,true);}finally{if(ter)delete ter.depthAtPoint;}
+}
 const mediaURLs=new Map();
 function mediaURL(p){if(!p.media)return null;let u=mediaURLs.get(p.id);if(u&&u.blob===p.media)return u.url;if(u)URL.revokeObjectURL(u.url);const url=URL.createObjectURL(p.media);mediaURLs.set(p.id,{blob:p.media,url});return url;}
 const hasMedia=p=>!!(p.media||p.media_path);
@@ -1569,10 +1603,9 @@ function renderPoiMarkers(){
     el.innerHTML=`<div class="tag" style="--k:${col}"><span class="ic">${ICON[k.icon]}</span><b>${esc(obsName(p))}</b>${e!=null?`<i>${nf0.format(e)} moh</i>`:''}${hasMedia(p)?'<span class="media" title="Har bilde eller video"></span>':''}</div><div class="stem"></div>`;
     el.insertAdjacentHTML('beforeend','<div class="burst"></div>');
     el.addEventListener('click',ev=>{ev.stopPropagation();openPoi(p.id);});
-    const mk=new maplibregl.Marker({element:el,anchor:'bottom',opacityWhenCovered:'0.35'}).setLngLat([p.lon,p.lat]).addTo(map);
+    const mk=lightMarker(new maplibregl.Marker({element:el,anchor:'bottom',opacityWhenCovered:'0.35'})).setLngLat([p.lon,p.lat]).addTo(map);
     mk._poi=p;mk._rp=revealP(p);mk._vis=undefined;poiMarkers.push(mk);
   }
-  state.pace=state.T?buildPace(state.T,state.pois):null;
   updateReveal(false);
 }
 function updateReveal(animate){
@@ -1942,7 +1975,7 @@ async function klokkeAct(id,act,btn){
 
 /* ---------- hunt log ---------- */
 async function loadLog(fit=true){
-  try{state.trips=await store.listTrips();state.allObs=await store.listAllObs();}
+  try{[state.trips,state.allObs]=await Promise.all([store.listTrips(),store.listAllObs()]);}
   catch(err){state.trips=[];state.allObs=[];toast(errText(err),7000);}
   renderLog();updateTrackSource();updateObsSource();
   if(fit&&state.view==='log')fitLog();
@@ -2057,18 +2090,20 @@ function showLog(){
 async function openTrip(id){
   setPlaying(false);closePoi();stopAdd();busy('Åpner turen');
   let trip,T;
+  /* observasjonene hentes samtidig med turen. Feilen tas vare på og vises først når turen er lest. */
+  const obs=store.listObs(id).then(v=>({v}),err=>({err}));
   try{trip=await store.getTrip(id);T=buildTrack(parseGPX(trip.gpx));}catch(err){busy(null);toast(errText(err),6000);return;}
-  let pois=[];try{pois=await store.listObs(id);}catch(err){toast(errText(err));}
+  const {v:pois=[],err:obsErr}=await obs;if(obsErr)toast(errText(obsErr));
   state.trip=trip;state.T=T;state.pois=pois;state.eleFromTerrain=false;
   setView('trip');
   $('#crumbTrip').textContent=trip.name;$('#eTitle').value=trip.name;
   map.getSource('route').setData(routeGeoJSON(T));buildMetricExpr();resetRoutePaint();state.progress=1;paintRoute(1,true);
-  if(!posMarker){const el=document.createElement('div');el.className='pos-mk';posMarker=new maplibregl.Marker({element:el,opacityWhenCovered:'0.9'});}
+  if(!posMarker){const el=document.createElement('div');el.className='pos-mk';posMarker=lightMarker(new maplibregl.Marker({element:el,opacityWhenCovered:'0.9'}));}
   const p0=posAt(T,T.total);posMarker.setLngLat([p0.lon,p0.lat]).addTo(map);
   await sleep(40);
   setCamMode('overview',{quiet:true});map.flyTo({...overviewCam(),duration:1800,essential:true});
   busy(null);
-  renderTripPanel();refreshPois();buildCharts();setProgress(1);
+  refreshPois();buildCharts();setProgress(1);
   (async()=>{
     if(!T.hasEle||trip.sample)await refineElevation();
     if(state.T!==T)return;
@@ -2082,7 +2117,7 @@ async function refineElevation(){
   if(state.T!==T){busy(null);return;}
   const ok=fillEleFromTerrain(T);busy(null);
   if(ok){state.eleFromTerrain=true;computeDerived(T);}
-  buildMetricExpr();renderTripPanel();refreshPois();buildCharts();updateReadout();paintRoute(state.progress,true);
+  buildMetricExpr();refreshPois();buildCharts();updateReadout();paintRoute(state.progress,true);
 }
 function fillEleFromTerrain(T){
   if(!map.terrain)return false;const ex=map.terrain.exaggeration||1;const vals=[];let good=0;
