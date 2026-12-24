@@ -1189,7 +1189,8 @@ function initMap(){
     for(const ev of ['touchmove','touchend','touchcancel','movestart'])map.on(ev,lpStop);
     for(const ev of ['touchend','touchcancel'])map.on(ev,()=>{touching=false;});
     /* MapLibre lager en hendelse med posisjon for hver touchmove, og i 3D koster det to readPixels (ventetid på grafikkbrikken)
-       mens fingeren drar kartet. Appen trenger bare å vite at fingeren er flyttet. */
+       mens fingeren drar kartet. Appen trenger bare å vite at fingeren er flyttet.
+       Finnes ikke den interne delen, virker lytteren på touchmove over som før. */
     const me=map.handlers&&map.handlers._handlersById&&map.handlers._handlersById.mapEvent;if(me)me.touchmove=()=>lpStop();
     /* iPhone kan ta fra kartet WebGL-konteksten når appen ligger i bakgrunnen. MapLibre setter opp sine egne lag igjen,
        men ikke custom layers, så route-tail lager programmet og bufferet på nytt. */
@@ -1607,6 +1608,8 @@ function renderPoiMarkers(){
     mk._poi=p;mk._rp=revealP(p);mk._vis=undefined;poiMarkers.push(mk);
   }
   updateReveal(false);
+  /* nye merker skal ikke stå utonet til neste lesing */
+  clearTimeout(MK.timer);MK.timer=0;MK.at=0;planMarkerOpacity();
 }
 function updateReveal(animate){
   let birds=0;
