@@ -3,7 +3,7 @@
 Status: godkjent
 Godkjent av: Martin, 28.10.2026 (rettingene i akseptansetesten, fordelingen på mobilprosjektene og delingen av vinduene: Martin, 28.10.2026; AK12, AK4 i to tester, testene for mus og zoom bare i Chromium og skuffen i AK4: Martin, 29.10.2026; AK18–AK21 og sjekkliste 13–17 etter testing på iPhone, og forslag B for topplinja (AK22): Martin, 29.10.2026)
 
-Endret 25.12.2026 etter forhåndsvisningen av nytt mobildesign (https://claude.ai/artifact/Nxe6H1MMwKR5cDRbFruWX9). Skuffen, veiviseren i steg og fanene i skuffen går ut, og AK23 til AK27 er nye. Endringen er godkjent når Martin merger PR-en. Der eldre notater nedenfor sier noe annet, gjelder kriteriene.
+Endret 25.12.2026 etter forhåndsvisningen av nytt mobildesign (https://claude.ai/artifact/Nxe6H1MMwKR5cDRbFruWX9). Skuffen, veiviseren i steg og fanene i skuffen går ut, og AK23 til AK28 er nye. Endringen er godkjent når Martin merger PR-en. Der eldre notater nedenfor sier noe annet, gjelder kriteriene.
 
 ## Mål
 
@@ -11,7 +11,7 @@ Jaktloggen kan brukes med tommelen på telefon, stående og liggende. Turene syn
 
 ## Ikke-mål
 
-- Ingen ny funksjonalitet, utover måleverktøyet bak `?fps` (AK4), flytting av rypetreff (AK24) og ryper som letter (AK23).
+- Ingen ny funksjonalitet, utover måleverktøyet bak `?fps` (AK4), flytting av rypetreff (AK24), ryper som letter (AK23) og roligere avspilling ved treff (AK28).
 - Ikke Friends & family.
 - Ingen endring i databasen eller i innloggingen. Innloggingsskjermen får bare nytt oppsett på telefon.
 - Ingen oppgradering av MapLibre.
@@ -26,7 +26,7 @@ Jaktloggen kan brukes med tommelen på telefon, stående og liggende. Turene syn
 
 **Telefonoppsettet** gjelder når vinduet er under 820 px bredt eller under 500 px høyt. **Arket** er panelet nederst i en åpnet tur, og til venstre når telefonen ligger. **Kartvalgene** er panelet som åpnes med knappen «Kart» i en åpnet tur.
 
-AK1–AK3, AK5–AK15 og AK18–AK27 testes i Playwright i `tests/acceptance/mobil.spec.js`, i to nye prosjekter i `playwright.config.js`: `mobil-chromium` og `mobil-webkit`, med `isMobile`, `hasTouch` og `deviceScaleFactor: 3`. Testene kjører i 2D som resten (`startLocal`, `startCloud`). Det vanlige prosjektet hopper over `mobil.spec.js`, og mobilprosjektene kjører bare den. `workers: 2` står som før. AK3, AK4, AK8, AK11–AK14, «Oppsett», testen med mus (AK6, AK7 og AK12 på PC) og AK7 om zoom kjører bare i `mobil-chromium` (`grepInvert` i `mobil-webkit`), fordi de ikke tester noe som er forskjellig mellom nettleserne. Vinduene er 390×844 og 360×800 stående, og 844×390 og 800×360 liggende. De er delt mellom nettleserne: 390×844 og 844×390 kjører i `mobil-webkit`, og 360×800 og 800×360 i `mobil-chromium`. Testene som bare kjører i `mobil-chromium`, og AK15, kjører der i alle sine vinduer. AK5 går gjennom vinduene til sin nettleser. Hver AK kjører fortsatt stående og liggende i minst én nettleser der den gjorde det før delingen. Flytene kjøres i 390×844 og 360×800. AK4 testes i Playwright der det går, men selve målingen gjør Martin på telefonen (AK16). AK16 og AK17 gjøres av Martin før merge.
+AK1–AK3, AK5–AK15 og AK18–AK28 testes i Playwright i `tests/acceptance/mobil.spec.js`, i to nye prosjekter i `playwright.config.js`: `mobil-chromium` og `mobil-webkit`, med `isMobile`, `hasTouch` og `deviceScaleFactor: 3`. Testene kjører i 2D som resten (`startLocal`, `startCloud`). Det vanlige prosjektet hopper over `mobil.spec.js`, og mobilprosjektene kjører bare den. `workers: 2` står som før. AK3, AK4, AK8, AK11–AK14, «Oppsett», testen med mus (AK6, AK7 og AK12 på PC) og AK7 om zoom kjører bare i `mobil-chromium` (`grepInvert` i `mobil-webkit`), fordi de ikke tester noe som er forskjellig mellom nettleserne. Vinduene er 390×844 og 360×800 stående, og 844×390 og 800×360 liggende. De er delt mellom nettleserne: 390×844 og 844×390 kjører i `mobil-webkit`, og 360×800 og 800×360 i `mobil-chromium`. Testene som bare kjører i `mobil-chromium`, og AK15, kjører der i alle sine vinduer. AK5 går gjennom vinduene til sin nettleser. Hver AK kjører fortsatt stående og liggende i minst én nettleser der den gjorde det før delingen. Flytene kjøres i 390×844 og 360×800. AK4 testes i Playwright der det går, men selve målingen gjør Martin på telefonen (AK16). AK16 og AK17 gjøres av Martin før merge.
 
 «Trykkflate» måles slik: for hvert synlig element som kan trykkes på, sjekkes `document.elementFromPoint` i hjørnene og midten av en boks på 44×44 px sentrert på elementet. Alle ni punktene skal treffe elementet selv eller noe inni det. Da teller usynlige kanter med, og to knapper som står for tett, feiler.
 
@@ -55,11 +55,12 @@ Ingen JavaScript-feil (`pageerror`) i noen av testene.
 20. **AK20 (Analyse):** Trykk på «Analyse» viser analysen i hele skjermen over menyen. Turlista er skjult.
 21. **AK21 (plassere på kartet):** Når et treff flyttes eller et annet punkt plasseres, står et sikte i ro midt i den synlige delen av kartet, og brukeren drar kartet under det. Instruksjonen er tekst uten ramme, «Bruk stedet» og «Avbryt» er tydelige knapper, ingen tekst går over mer enn to linjer (360×800 og 390×844), og panelet dekker ingen andre knapper.
 22. **AK22 (over kartet):** I telefonoppsettet ligger bare tilbakeknappen med navnet på turen, «Kart» og «Rypetreff» over kartet, alle med tekst. «Rypetreff» står nederst til høyre, rett over arket. Med arket lukket er minst 65 % av vinduet kart i 390×844. «Annet punkt» i arket starter plasseringen (AK21).
-23. **AK23 (ryper som letter):** Når avspillingen passerer et rypetreff, og når et nytt eller ufullstendig treff lagres, letter ryper fra stedet i kartet: én per fugl, høyst seks. Er fugler felt, faller det fjær i stedet for at de letter. Alt er borte fra siden innen fire sekunder. Animasjonen flyttes bare med `transform` og `opacity`. Med «Reduser bevegelse» på telefonen vises ingenting. Et treff uten detaljer gir ingen animasjon.
+23. **AK23 (ryper som letter):** Når avspillingen passerer et rypetreff, og når et nytt eller ufullstendig treff lagres, letter ryper fra stedet i kartet: én per fugl, høyst ti. Er fugler felt, faller det fjær i stedet for at de letter. Lirype er brun og fjellrype grå, begge med hvite vinger. Animasjonen tegnes på et eget lite lerret over kartet, og alt er borte fra siden innen fire sekunder. Med «Reduser bevegelse» på telefonen vises ingenting. Et treff uten detaljer gir ingen animasjon.
 24. **AK24 (flytte et rypetreff):** Fra et valgt rypetreff og fra skjemaet starter «Flytt» plasseringen (AK21). «Bruk stedet» lagrer det nye stedet, og treffet står der også etter at turen er åpnet på nytt. «Avbryt» endrer ingenting. Tidspunktet for treffet endres ikke. Andre felter endres heller ikke.
 25. **AK25 (Analyse på telefon):** Analysen viser ett diagram om gangen, valgt med knapper, og svaret står som overskrift. Tekst og tall i diagrammet er minst 14 px. Er det under 50 treff i utvalget, står det at forskjellene kan være tilfeldige. Filtrene for sesong, art og hund virker som før.
 26. **AK26 (designet):** I alle visningene i AK6 brukes bare Barlow i vekt 400 og 700, og høyst fire skriftstørrelser: 14, 16, 20 og 28 px. Kildehenvisningen i kartet, videoeksporten og presentasjonen er unntatt. Lirype er en mørk sirkel, fjellrype en hvit rombe og usikker en grå firkant, med antall fugler i, både i kartet og i arket. Et treff som mangler detaljer, er rødt med spørsmålstegn.
 27. **AK27 (lyst og mørkt):** Utseendet følger telefonens innstilling. Tekst har minst 4,5:1 i kontrast mot flaten den står på, i begge.
+28. **AK28 (roligere før et treff):** Avspillingen bremser mykt det siste sekundet før et rypetreff, er nede i 30 % av farten ved treffet og er tilbake i full fart et halvt sekund etter, regnet i vanlig avspillingstid. Farten avhenger bare av stedet på ruten og valgt avspillingstid. Langt fra treff er den som i dag. En tur med sju treff tar dermed rundt ni sekunder lenger enn valgt avspillingstid. Videoeksporten endres ikke (AK3).
 
 ## Berører
 
@@ -81,7 +82,7 @@ Ingen JavaScript-feil (`pageerror`) i noen av testene.
 
 ### Avgjort av Martin 25.12.2026
 
-- Designet i forhåndsvisningen skal bygges, med animasjon ved rypetreff («som en fugl som letter eller fjær»). Skuffen fra 28.10.2026 går dermed ut på telefon.
+- Designet i forhåndsvisningen skal bygges, med animasjon ved rypetreff («som en fugl som letter eller fjær»). Turen skal også slakke av rett før treffet. Skuffen fra 28.10.2026 går dermed ut på telefon.
 - Tester skrives først og leses av Martin. Én frisk gjennomgang til slutt, og få runder underveis.
 - Designreglene ligger i `docs/DESIGN.md`, som kommer med det felles grunnlaget for telefon og PC.
 
