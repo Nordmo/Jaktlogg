@@ -18,11 +18,11 @@ const ver = pkg => {
 const CRC = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
 const crc32 = b => { let c = 0xffffffff; for (const x of b) c = CRC[(c ^ x) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
 const chunk = (type, data) => { const t = Buffer.from(type), len = Buffer.alloc(4), crc = Buffer.alloc(4); len.writeUInt32BE(data.length); crc.writeUInt32BE(crc32(Buffer.concat([t, data]))); return Buffer.concat([len, t, data, crc]); };
-function solidPng([r, g, b, a], size = 256) {
-  const row = Buffer.alloc(1 + size * 4);
-  for (let x = 0; x < size; x++) row.set([r, g, b, a], 1 + x * 4);
+// farge er [r, g, b, a] for hele flisen, eller en funksjon som gir fargen i rad y.
+export function solidPng(farge, size = 256) {
+  const rad = y => { const row = Buffer.alloc(1 + size * 4), f = typeof farge === 'function' ? farge(y) : farge; for (let x = 0; x < size; x++) row.set(f, 1 + x * 4); return row; };
   const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(size, 0); ihdr.writeUInt32BE(size, 4); ihdr.set([8, 6, 0, 0, 0], 8);
-  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', deflateSync(Buffer.concat(Array(size).fill(row)))), chunk('IEND', Buffer.alloc(0))]);
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', deflateSync(Buffer.concat(Array.from({ length: size }, (_, y) => rad(y))))), chunk('IEND', Buffer.alloc(0))]);
 }
 const BLANK = solidPng([0, 0, 0, 0]);
 // Terrarium: høyde = R·256 + G + B/256 − 32768. (129, 244, 0) gir 500 m. Ikke 0 m: appen tolker 0 som «mangler data».
