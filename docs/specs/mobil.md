@@ -3,41 +3,46 @@
 Status: godkjent
 Godkjent av: Martin, 28.10.2026 (rettingene i akseptansetesten, fordelingen på mobilprosjektene og delingen av vinduene: Martin, 28.10.2026; AK12, AK4 i to tester, testene for mus og zoom bare i Chromium og skuffen i AK4: Martin, 29.10.2026; AK18–AK21 og sjekkliste 13–17 etter testing på iPhone, og forslag B for topplinja (AK22): Martin, 29.10.2026)
 
+Endret 25.12.2026 etter forhåndsvisningen av nytt mobildesign (https://claude.ai/artifact/Nxe6H1MMwKR5cDRbFruWX9). Skuffen, veiviseren i steg og fanene i skuffen går ut, og AK23 til AK27 er nye. Endringen er godkjent når Martin merger PR-en. Der eldre notater nedenfor sier noe annet, gjelder kriteriene.
+
 ## Mål
 
-Jaktloggen kan brukes med tommelen på telefon, stående og liggende. Turene synes når appen åpnes, og en tur kan åpnes og spilles av. Rypetreff kan registreres med knappen eller med langt trykk i kartet, og en GPX-, TCX- eller FIT-fil kan lastes opp fra telefonen. Knappene er store nok til fingeren, siden kan ikke scrolles sidelengs, zoom er ikke sperret, og kartet tegnes med høyst dobbel pikseltetthet.
+Jaktloggen kan brukes med tommelen på telefon, stående og liggende. Turene synes når appen åpnes, og en tur kan åpnes og spilles av med kartet i nesten hele skjermen. Et rypetreff registreres på én skjerm, med knappen eller med langt trykk i kartet, og kan flyttes til der fuglen satt. En GPX-, TCX- eller FIT-fil kan lastes opp fra telefonen. Knappene er store nok til fingeren, siden kan ikke scrolles sidelengs, zoom er ikke sperret, og kartet tegnes med høyst dobbel pikseltetthet.
 
 ## Ikke-mål
 
-- Ingen ny funksjonalitet, utover måleverktøyet bak `?fps` (AK4).
+- Ingen ny funksjonalitet, utover måleverktøyet bak `?fps` (AK4), flytting av rypetreff (AK24) og ryper som letter (AK23).
 - Ikke Friends & family.
 - Ingen endring i databasen eller i innloggingen. Innloggingsskjermen får bare nytt oppsett på telefon.
 - Ingen oppgradering av MapLibre.
 - Videoeksporten testes ikke på mobil. «Lag video» flyttes på smal skjerm (AK13), men `runExport` og `drawFrame` endres ikke.
 - `preserveDrawingBuffer` endres ikke (se Notater).
 - Ingen automatisk overgang til 2D på svake telefoner. 2D-knappen er løsningen, og den skal være lett å nå.
-- PC-en (mus, bredere enn 980 px) skal se ut og virke som i dag.
-- Ingen låste tester endres. Må en låst test endres, stopper arbeidet, og Martin spørres.
+- PC-visningen styres ikke av denne specen. Utseendet der følger `docs/DESIGN.md`.
+- Ingen endring i hva som lagres om et rypetreff.
+- Pikseltettheten senkes ikke under 2× (AK3). Det avgjøres etter en måling på Martins iPhone uten strømsparing.
 
 ## Akseptansekriterier
 
-AK1–AK3, AK5–AK15 og AK18–AK22 testes i Playwright i `tests/acceptance/mobil.spec.js`, i to nye prosjekter i `playwright.config.js`: `mobil-chromium` og `mobil-webkit`, med `isMobile`, `hasTouch` og `deviceScaleFactor: 3`. Testene kjører i 2D som resten (`startLocal`, `startCloud`). Det vanlige prosjektet hopper over `mobil.spec.js`, og mobilprosjektene kjører bare den. `workers: 2` står som før. AK3, AK4, AK8, AK11–AK14, «Oppsett», testen med mus (AK6, AK7 og AK12 på PC) og AK7 om zoom kjører bare i `mobil-chromium` (`grepInvert` i `mobil-webkit`), fordi de ikke tester noe som er forskjellig mellom nettleserne. Vinduene er 390×844 og 360×800 stående, og 844×390 og 800×360 liggende. De er delt mellom nettleserne: 390×844 og 844×390 kjører i `mobil-webkit`, og 360×800 og 800×360 i `mobil-chromium`. Testene som bare kjører i `mobil-chromium`, og AK15, kjører der i alle sine vinduer. AK5 går gjennom vinduene til sin nettleser. Hver AK kjører fortsatt stående og liggende i minst én nettleser der den gjorde det før delingen. Flytene kjøres i 390×844 og 360×800. AK4 testes i Playwright der det går, men selve målingen gjør Martin på telefonen (AK16). AK16 og AK17 gjøres av Martin før merge.
+**Telefonoppsettet** gjelder når vinduet er under 820 px bredt eller under 500 px høyt. **Arket** er panelet nederst i en åpnet tur, og til venstre når telefonen ligger. **Kartvalgene** er panelet som åpnes med knappen «Kart» i en åpnet tur.
+
+AK1–AK3, AK5–AK15 og AK18–AK27 testes i Playwright i `tests/acceptance/mobil.spec.js`, i to nye prosjekter i `playwright.config.js`: `mobil-chromium` og `mobil-webkit`, med `isMobile`, `hasTouch` og `deviceScaleFactor: 3`. Testene kjører i 2D som resten (`startLocal`, `startCloud`). Det vanlige prosjektet hopper over `mobil.spec.js`, og mobilprosjektene kjører bare den. `workers: 2` står som før. AK3, AK4, AK8, AK11–AK14, «Oppsett», testen med mus (AK6, AK7 og AK12 på PC) og AK7 om zoom kjører bare i `mobil-chromium` (`grepInvert` i `mobil-webkit`), fordi de ikke tester noe som er forskjellig mellom nettleserne. Vinduene er 390×844 og 360×800 stående, og 844×390 og 800×360 liggende. De er delt mellom nettleserne: 390×844 og 844×390 kjører i `mobil-webkit`, og 360×800 og 800×360 i `mobil-chromium`. Testene som bare kjører i `mobil-chromium`, og AK15, kjører der i alle sine vinduer. AK5 går gjennom vinduene til sin nettleser. Hver AK kjører fortsatt stående og liggende i minst én nettleser der den gjorde det før delingen. Flytene kjøres i 390×844 og 360×800. AK4 testes i Playwright der det går, men selve målingen gjør Martin på telefonen (AK16). AK16 og AK17 gjøres av Martin før merge.
 
 «Trykkflate» måles slik: for hvert synlig element som kan trykkes på, sjekkes `document.elementFromPoint` i hjørnene og midten av en boks på 44×44 px sentrert på elementet. Alle ni punktene skal treffe elementet selv eller noe inni det. Da teller usynlige kanter med, og to knapper som står for tett, feiler.
 
-1. **AK1 (stående):** I 390×844 og 360×800 er turene synlige når jaktloggen åpnes (skuffen er åpen, og første tur ligger innenfor vinduet). Trykk på en tur åpner den og lukker skuffen. Avspillingsknappen er synlig, kan trykkes uten `force`, og `state.playing` blir `true`. ☰ åpner og lukker skuffen, og tilbake til jaktloggen åpner den igjen. (På `main`: turlista ligger utenfor skjermen, og i 390×844 dekker skuffen avspillingsknappen.)
-2. **AK2 (liggende):** I 844×390 og 800×360 gjelder det samme som i AK1. I tillegg er høydeprofilen (`#charts`) skjult når vinduet er under 500 px høyt, og kartet (`#stage`) er minst halve vindushøyden. Fra 500 px og opp vises profilen som i dag. (På `main`: kartet er 108 px i 844×390 og 78 px i 800×360.)
+1. **AK1 (stående):** I 390×844 og 360×800 fyller turlista skjermen når jaktloggen åpnes, og første tur ligger innenfor vinduet. Nederst står Turer, Kart og Analyse, og trykk på hver av dem viser riktig side. Trykk på en tur åpner den med kartet og arket. Avspillingsknappen er synlig, kan trykkes uten `force`, og `state.playing` blir `true`. Håndtaket øverst på arket åpner og lukker detaljene med trykk, og arket kan også dras. Tilbakeknappen fører til turlista.
+2. **AK2 (liggende):** I 844×390 og 800×360 gjelder det samme som i AK1, bortsett fra at arket står til venstre og alltid viser detaljene. Kartet er minst halve vinduets bredde og hele høyden. I begge retninger er høydeprofilen også spolelinja: trykk og drag i den flytter markøren.
 3. **AK3 (pikseltetthet):** Når kartet vises, er `map.getPixelRatio()` høyst 2: 2 med `deviceScaleFactor` 3, 2 med 2, og 1 med 1. Kartlerretet er `clientWidth × getPixelRatio()` piksler bredt. `runExport` og `drawFrame` har samme sha256 som i dag. Eksporten setter selv 1 eller 2 og setter grensen tilbake etterpå.
 4. **AK4 (teller for bilder per sekund):** Uten `?fps` i adressen finnes ingen teller (`#fps` finnes ikke i DOM-en) og ingen lytter på kartets `render`. Med `?fps` står en liten teller øverst til venstre i kartet med antall bilder kartet har tegnet det siste sekundet og pikseltettheten, for eksempel «58 bilder/s · 2×». Med `?fps&pr=3` brukes 3 i stedet for grensen, så Martin kan sammenligne. Telleren dekker ingen knapper og tar ikke imot trykk (`pointer-events: none`). I Playwright viser den over 0 under avspilling, og 0 når turen står stille (kartet tegner ikke da, se målingen fra PR #8).
-5. **AK5 (ingen sidescrolling, ingenting utenfor):** I alle fire vinduene, i jaktloggen, på innloggingsskjermen og i en åpnet tur, med skuffen åpen og lukket, er `document.documentElement.scrollWidth` høyst `innerWidth`. Ingen synlige knapper i toppraden og tidslinja overlapper hverandre, og alle ligger innenfor vinduet. (På `main`: 373–390 px bredt i 360×800, «Rypetreff» ligger oppå «Jaktlogg».)
-6. **AK6 (trykkflater):** På berøringsskjerm (`pointer: coarse`) har alle synlige knapper, lenker, felt, nedtrekkslister, brytere, valg (`.chips`), faner, spolelinja (`#scrub`), høydeforsterkningen (`#exag`), kartets zoom- og kompassknapper og observasjonsmerkene (`.poi-mk`) en trykkflate på minst 44×44 px. Det sjekkes i jaktloggen, i en åpnet tur, i alle tre fanene i skuffen, i hvert steg i veiviseren, i turdialogen, i observasjonsdialogen og på innloggingsskjermen. Kravet om at alle ni punktene treffer elementet selv, gjelder ikke observasjonsmerkene seg imellom, fordi rypetreff ofte ligger tett. For `.poi-mk` sjekkes trykkflaten på et merke som ligger alene, og overlapp mot knapper og andre elementer sjekkes som før. Merkene flyttes ikke for å bestå testen. Et trykk i kartet 18 px fra midten av et observasjonspunkt åpner det, og 18 px fra ruten flytter markøren dit (i dag ±6 px). Med mus (1280×720, uten `hasTouch`) er `.btn` 34 px høy og `.play` 38 px, og kartet bruker ±6 px som i dag.
-7. **AK7 (tekst og zoom):** På berøringsskjerm er all synlig tekst minst 12 px, og `input`, `select` og `textarea` minst 16 px (ellers zoomer iPhone inn når man trykker i et felt), i de samme visningene som AK6. Med mus er `.ro span` 10 px som i dag. Viewport-taggen har ikke `maximum-scale`, `minimum-scale` eller `user-scalable`, og `touch-action` på `html` og `body` er `auto` eller `manipulation`.
-8. **AK8 (logge inn):** Med falske svar fra Supabase (`page.route`, som `startCloud`) fyller testen inn e-post og passord med trykk og trykker «Logg inn». Jaktloggen vises med skuffen åpen.
-9. **AK9 (rypetreff med knappen):** I en åpnet tur trykker testen «Rypetreff» og deretter på ruten i kartet. Veiviseren åpnes. Testen går gjennom alle stegene med trykk og lagrer. «Neste», «Tilbake» og «Lagre rypetreff» ligger innenfor vinduet i hvert steg. Treffet står i Observasjoner-fanen etterpå.
-10. **AK10 (langt trykk):** I Chromium (CDP `Input.dispatchTouchEvent`) åpner en finger holdt i ro på kartet i 800 ms veiviseren nøyaktig én gang, også om nettleseren sender `contextmenu` under trykket (Android gjør det). Holdt i 300 ms, eller flyttet under trykket, åpner den ikke. I begge nettleserne har kartet `user-select: none` og `-webkit-touch-callout: none`, så iPhone ikke viser kopier-meny eller markerer tekst.
-11. **AK11 (bytte fane):** I skuffen åpner trykk på Tur, Observasjoner og Kart og lys riktig fane. I hver fane kan testen scrolle til det siste elementet, og det ligger innenfor vinduet.
-12. **AK12 (laste opp fil):** I jaktloggen trykker testen «Ny tur». Filvelgeren åpnes (`filechooser`), og testen gir den en GPX-fil. Turdialogen vises med «Lagre tur» innenfor vinduet, og etter lagring står turen i lista. På berøringsskjerm har `#gpxInput` ingen `accept`, så iPhone ikke gjør .fit-, .tcx- og .gpx-filer grå i Filer-appen. Med mus er `accept` som i dag. En fil som ikke er GPX, TCX eller FIT gir en feilmelding, ikke en JavaScript-feil.
-13. **AK13 (Presenter og video):** Under 560 px bredde står «Presenter» og «Lag video» ikke i toppraden, men øverst i Tur-fanen i skuffen, og trykk åpner presentasjonen og eksportdialogen. Fra 560 px og opp står de i toppraden som i dag.
+5. **AK5 (ingen sidescrolling, ingenting utenfor):** I alle fire vinduene, i jaktloggen, på innloggingsskjermen og i en åpnet tur, med arket åpent og lukket, er `document.documentElement.scrollWidth` høyst `innerWidth`. Ingen synlige knapper i toppraden og tidslinja overlapper hverandre, og alle ligger innenfor vinduet. (På `main`: 373–390 px bredt i 360×800, «Rypetreff» ligger oppå «Jaktlogg».)
+6. **AK6 (trykkflater):** På berøringsskjerm (`pointer: coarse`) har alle synlige knapper, lenker, felt, nedtrekkslister, brytere, valg (`.chips`), menyen nederst, spolelinja (`#scrub`), høydeforsterkningen (`#exag`), kartets zoom- og kompassknapper og observasjonsmerkene (`.poi-mk`) en trykkflate på minst 44×44 px. Det sjekkes i jaktloggen, i en åpnet tur, i arket, i kartvalgene, i rypetreffskjemaet, i turdialogen, i observasjonsdialogen og på innloggingsskjermen. Kravet om at alle ni punktene treffer elementet selv, gjelder ikke observasjonsmerkene seg imellom, fordi rypetreff ofte ligger tett. For `.poi-mk` sjekkes trykkflaten på et merke som ligger alene, og overlapp mot knapper og andre elementer sjekkes som før. Merkene flyttes ikke for å bestå testen. Et trykk i kartet 18 px fra midten av et observasjonspunkt åpner det, og 18 px fra ruten flytter markøren dit (i dag ±6 px). Med mus (1280×720, uten `hasTouch`) er `.btn` 34 px høy og `.play` 38 px, og kartet bruker ±6 px som i dag.
+7. **AK7 (tekst og zoom):** På berøringsskjerm er all synlig tekst minst 12 px, og `input`, `select` og `textarea` minst 16 px (ellers zoomer iPhone inn når man trykker i et felt), i de samme visningene som AK6. Med mus er knappene minst 34 px, avspillingsknappen minst 38 px og teksten i `.ro` minst 14 px. Viewport-taggen har ikke `maximum-scale`, `minimum-scale` eller `user-scalable`, og `touch-action` på `html` og `body` er `auto` eller `manipulation`.
+8. **AK8 (logge inn):** Med falske svar fra Supabase (`page.route`, som `startCloud`) fyller testen inn e-post og passord med trykk og trykker «Logg inn». Turlista vises, og første tur ligger innenfor vinduet.
+9. **AK9 (rypetreff på én skjerm):** I en åpnet tur åpner «Rypetreff» et skjema der antall fugler, skudd, art og miljø står samlet, med kartet synlig over. Treffet plasseres der markøren på ruten står. Et treff med flere fugler, skudd, art og miljø lagres med høyst seks trykk, fra og med «Rypetreff» til og med «Lagre». «Lagre» ligger innenfor vinduet hele tiden. Er ingenting valgt, lagres ikke treffet, og en melding sier hvorfor. «Mer» viser klokkeslett, bilde eller video, notat og «Ta med i video», og «Hunden tok stand» vises når turen har hund. Treffet står i arket etterpå, med de samme feltene lagret som i dag. Mangler flere treff fra klokka detaljer, åpner «Lagre og neste» det neste.
+10. **AK10 (langt trykk):** I Chromium (CDP `Input.dispatchTouchEvent`) åpner en finger holdt i ro på kartet i 800 ms rypetreffskjemaet på det stedet nøyaktig én gang, også om nettleseren sender `contextmenu` under trykket (Android gjør det). Holdt i 300 ms, eller flyttet under trykket, åpner den ikke. I begge nettleserne har kartet `user-select: none` og `-webkit-touch-callout: none`, så iPhone ikke viser kopier-meny eller markerer tekst.
+11. **AK11 (arket og kartvalgene):** Arket viser detaljene om turen, rypetreffene og knappene «Rediger turen», «Annet punkt», «Presenter» og «Lag video». Trykk på et rypetreff viser det i kartet og i arket. Kartvalgene har kamera, 3D og 2D, bakgrunnskart, lys, høydeforsterkning, lagene og fargen på ruten. I begge kan testen scrolle til det siste elementet, og det ligger innenfor vinduet.
+12. **AK12 (laste opp fil):** I turlista trykker testen «Ny tur». Filvelgeren åpnes (`filechooser`), og testen gir den en GPX-fil. Turdialogen vises med «Lagre tur» innenfor vinduet, og etter lagring står turen i lista. På berøringsskjerm har `#gpxInput` ingen `accept`, så iPhone ikke gjør .fit-, .tcx- og .gpx-filer grå i Filer-appen. Med mus er `accept` som i dag. En fil som ikke er GPX, TCX eller FIT gir en feilmelding, ikke en JavaScript-feil.
+13. **AK13 (Presenter og video):** I telefonoppsettet står «Presenter» og «Lag video» i arket, ikke over kartet, og trykk åpner presentasjonen og eksportdialogen.
 14. **AK14 (iPhone-feller i CSS):** `index.html` bruker ikke `100vh` uten `dvh` (dialogene og innloggingen får ikke knappene under adresselinja). Tidslinja (`.tl`) og dialogenes bunn har `env(safe-area-inset-bottom)`, så knappene ikke havner under hjemlinja.
 15. **AK15 (tapt WebGL-kontekst):** I Chromium mister kartet konteksten (`WEBGL_lose_context.loseContext()`) og får den tilbake (`restoreContext()`), slik iPhone kan gjøre når appen har vært i bakgrunnen. Etterpå tegnes kartet og ruten, `route-tail` tegner uten WebGL-feil (`gl.getError()` er `NO_ERROR`), og avspillingen virker. Ingen `pageerror`.
 
@@ -45,11 +50,16 @@ Ingen JavaScript-feil (`pageerror`) i noen av testene.
 
 16. **AK16 (bilder per sekund, Martins telefon):** Martin åpner en tur med `?fps` og med `?fps&pr=3`, spiller av 40 s i 3D med følgekamera, og skriver ned tallene i Notater. Med grensen (2×) er bildefrekvensen minst 95 % av den med 3×.
 17. **AK17 (manuell sjekkliste):** Martin går gjennom sjekklista i Notater på egen iPhone, og alle punktene er i orden.
-18. **AK18 (tekst overlapper ikke):** Ingen synlige tekster i tidslinja, toppraden eller dialogene (turdialogen, veiviseren og observasjonsdialogen) overlapper hverandre, i alle fire vinduene. Det måles med `getBoundingClientRect` på hver tekstlinje, klippet av elementer med `overflow`. (Etter testing på iPhone: klokkeslett og km under spolelinja lå oppå hverandre.)
-19. **AK19 (Analyse):** Den første valgknappen i radene Sesong, Art og Hund har samme venstre kant (høyst 1 px forskjell). Den tomme ruta blant tallene (ved siden av Treffprosent) har samme farge som rutene med tall.
-20. **AK20 (Analyse lukker skuffen):** Trykk på «Analyse» lukker skuffen med turlista.
-21. **AK21 (rypetreff-banneret):** Etter trykk på «Rypetreff» er instruksjonen tekst (ingen bakgrunn eller kant, og banneret er ikke oransje som en knapp), og «Bruk posisjonen på tidslinjen» og «Avbryt» er tydelige knapper. Ingen tekst i banneret går over mer enn to linjer (360×800 og 390×844), og banneret dekker ingen knapper eller ikoner i kartet eller toppraden.
-22. **AK22 (topplinja på smal skjerm):** Under 560 px står bare «Rypetreff» i topplinja, med tekst ved siden av ikonet. «Annet punkt» ligger øverst i Tur-fanen sammen med Presenter og Lag video, og trykk lukker skuffen og starter plasseringen i kartet. Fra 560 px står «Annet punkt» i topplinja som før.
+18. **AK18 (tekst overlapper ikke):** Ingen synlige tekster i arket, over kartet eller i dialogene (turdialogen, rypetreffskjemaet og observasjonsdialogen) overlapper hverandre, i alle fire vinduene. Det måles med `getBoundingClientRect` på hver tekstlinje, klippet av elementer med `overflow`. (Etter testing på iPhone: klokkeslett og km under spolelinja lå oppå hverandre.)
+19. **AK19 (Analyse):** I filteret har den første valgknappen i radene Sesong, Art og Hund samme venstre kant (høyst 1 px forskjell). Har analysen et rutenett med tall, har en tom rute samme farge som rutene med tall.
+20. **AK20 (Analyse):** Trykk på «Analyse» viser analysen i hele skjermen over menyen. Turlista er skjult.
+21. **AK21 (plassere på kartet):** Når et treff flyttes eller et annet punkt plasseres, står et sikte i ro midt i den synlige delen av kartet, og brukeren drar kartet under det. Instruksjonen er tekst uten ramme, «Bruk stedet» og «Avbryt» er tydelige knapper, ingen tekst går over mer enn to linjer (360×800 og 390×844), og panelet dekker ingen andre knapper.
+22. **AK22 (over kartet):** I telefonoppsettet ligger bare tilbakeknappen med navnet på turen, «Kart» og «Rypetreff» over kartet, alle med tekst. «Rypetreff» står nederst til høyre, rett over arket. Med arket lukket er minst 65 % av vinduet kart i 390×844. «Annet punkt» i arket starter plasseringen (AK21).
+23. **AK23 (ryper som letter):** Når avspillingen passerer et rypetreff, og når et nytt eller ufullstendig treff lagres, letter ryper fra stedet i kartet: én per fugl, høyst seks. Er fugler felt, faller det fjær i stedet for at de letter. Alt er borte fra siden innen fire sekunder. Animasjonen flyttes bare med `transform` og `opacity`. Med «Reduser bevegelse» på telefonen vises ingenting. Et treff uten detaljer gir ingen animasjon.
+24. **AK24 (flytte et rypetreff):** Fra et valgt rypetreff og fra skjemaet starter «Flytt» plasseringen (AK21). «Bruk stedet» lagrer det nye stedet, og treffet står der også etter at turen er åpnet på nytt. «Avbryt» endrer ingenting. Tidspunktet for treffet endres ikke. Andre felter endres heller ikke.
+25. **AK25 (Analyse på telefon):** Analysen viser ett diagram om gangen, valgt med knapper, og svaret står som overskrift. Tekst og tall i diagrammet er minst 14 px. Er det under 50 treff i utvalget, står det at forskjellene kan være tilfeldige. Filtrene for sesong, art og hund virker som før.
+26. **AK26 (designet):** I alle visningene i AK6 brukes bare Barlow i vekt 400 og 700, og høyst fire skriftstørrelser: 14, 16, 20 og 28 px. Kildehenvisningen i kartet, videoeksporten og presentasjonen er unntatt. Lirype er en mørk sirkel, fjellrype en hvit rombe og usikker en grå firkant, med antall fugler i, både i kartet og i arket. Et treff som mangler detaljer, er rødt med spørsmålstegn.
+27. **AK27 (lyst og mørkt):** Utseendet følger telefonens innstilling. Tekst har minst 4,5:1 i kontrast mot flaten den står på, i begge.
 
 ## Berører
 
@@ -57,12 +67,23 @@ Ingen JavaScript-feil (`pageerror`) i noen av testene.
 - [ ] Innlogging eller tilgang
 - [ ] Ny avhengighet (CDN-bibliotek eller npm-pakke)
 - [ ] Nøkler eller `CONFIG`
-- [x] Kamera, terreng eller rutetegning (`pixelRatio` i `initMap`, trykkflaten i `onMapClick`, `route-tail` etter tapt kontekst)
+- [x] Kamera, terreng eller rutetegning (merkene, ruten og kameraet i telefonoppsettet, `pixelRatio` i `initMap`, trykkflaten i `onMapClick`, `route-tail` etter tapt kontekst)
 - [x] Reglene agenten dømmes etter: `.github/`, `.claude/`, `scripts/`, config-filer, `package.json`, `CLAUDE.md` (to nye prosjekter i `playwright.config.js`)
+
+## Manuelle steg
+
+1. Før merge: Ingen for spec-PR-en. Før implementasjons-PR-en merges, går Martin gjennom sjekklista i Notater på egen iPhone (AK17).
+2. Etter merge: Ingen.
 
 ## Åpne spørsmål
 
 ## Notater
+
+### Avgjort av Martin 25.12.2026
+
+- Designet i forhåndsvisningen skal bygges, med animasjon ved rypetreff («som en fugl som letter eller fjær»). Skuffen fra 28.10.2026 går dermed ut på telefon.
+- Tester skrives først og leses av Martin. Én frisk gjennomgang til slutt, og få runder underveis.
+- Designreglene ligger i `docs/DESIGN.md`, som kommer med det felles grunnlaget for telefon og PC.
 
 ### Avgjort av Martin (28.10.2026)
 
@@ -171,20 +192,20 @@ Innlogging virker derfra (passordinnlogging går rett mot Supabase). Rypetreff o
 1. Logg inn. Feltene zoomer ikke inn når du trykker i dem.
 2. Turene synes med en gang. Åpne en tur.
 3. Spill av 40 s i 3D med følgekamera og les av telleren. Gjør det samme med `?fps&pr=3`. Skriv begge tallene i Notater (AK16).
-4. Hold fingeren på kartet. Veiviseren åpnes, uten kopier-meny, tekstmarkering eller forstørrelsesglass.
+4. Hold fingeren på kartet. Rypetreffskjemaet åpnes, uten kopier-meny, tekstmarkering eller forstørrelsesglass.
 5. Registrer et rypetreff helt ut, med et bilde tatt med kameraet. Knappene nederst synes hele tiden, også når adresselinja er stor.
 6. Trykk «Ny tur». I Filer-appen kan du velge en .gpx-, en .tcx- og en .fit-fil (ingen er grå).
-7. Bytt mellom de tre fanene i skuffen.
+7. Bytt mellom Turer, Kart og Analyse, og dra arket opp og ned i en tur.
 8. Snu telefonen. Kartet synes, og ingenting ligger under kameraøya eller hjemlinja.
-9. Klyp for å zoome i skuffen. Siden zoomer.
+9. Klyp for å zoome i turlista. Siden zoomer.
 10. Trykk 2D og 3D nede til høyre.
 11. Gå til hjemskjermen, åpne et par andre apper og vent et minutt. Gå tilbake til Safari. Kartet, ruten og avspillingen virker.
 12. Åpne en tur med mange rypetreff tett sammen, trykk «Rypetreff», og registrer et nytt treff mellom de gamle. Merkene er nå 44 px og kan dekke ruten. Går det ikke, er det en feil, og PR-en merges ikke.
 13. Kildeknappen (i) nede til høyre i kartet viser ett ikon, sentrert, og trykk åpner kildehenvisningen.
-14. Analyse: valgknappene i radene Sesong, Art og Hund starter på samme linje, og ingen rute blant tallene har en annen farge.
-15. Trykk «Analyse»: skuffen med turlista lukkes.
-16. Trykk «Rypetreff»: instruksjonen er tekst, «Bruk posisjonen på tidslinjen» og «Avbryt» er tydelige knapper, ingen tekst går over mer enn to linjer, og banneret dekker ingen ikoner.
-17. På smal skjerm står «Rypetreff» med tekst i topplinja, og «Annet punkt» øverst i Tur-fanen virker.
+14. Analyse: du kan lese diagrammene, og valgknappene i filteret starter på samme linje.
+15. Flytt et rypetreff. Det står på det nye stedet når du åpner turen på nytt.
+16. Spill av forbi et rypetreff. Rypene letter, og kartet hakker ikke mer enn ellers.
+17. Bytt telefonen mellom lyst og mørkt utseende. Alt er lesbart.
 
 ### Endringer (trolig)
 
