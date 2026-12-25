@@ -74,6 +74,7 @@ Minimum på alle spor: egen branch, grønn `npm run check`, grønn CI (også `pr
   - Høyden regnes ut som terrengnettet: flisen som tegnes (`terrain.sourceCache.getRenderableTiles()`), `terrain.meshSize` ruter, trekanter langs diagonalen, og `terrain.getElevation`.
   - Den bruker også `map.transform.worldSize`, `map.transform.zoom` og `map.terrain.getElevationForLngLatZoom`.
   - Når MapLibre oppgraderes, må halen testes på nytt i Safari med `node scripts/safari-maling.mjs <spor.gpx>` (AK1–AK5 i specen), i tillegg til kamera og terreng.
+- Nedtoningen av merker bak fjell (`updateMarkerOpacity`) og draing med finger bruker også interne deler av MapLibre 4.7.1: `Marker._updateOpacity`, `terrain.depthAtPoint`, `terrain.getFramebuffer('depth')` og `map.handlers._handlersById.mapEvent`. MapLibres egne varianter leser fra grafikkbrikken for hvert merke i hvert bilde og for hver fingerbevegelse, og da lagger appen på telefon. Når MapLibre oppgraderes, må `tests/e2e/ytelse.spec.js` bestå, og 3D må prøves på en telefon.
 - Gi aldri `.poi-mk` eller andre markører `position` i CSS. Det overstyrer MapLibres plassering.
 - Nye tabeller trenger egne `grant`-linjer og RLS-policyer, fordi "Automatically expose new tables" er av i Supabase.
 - Bruk plassholderen `din@epost.no` i SQL-filene, aldri ekte e-postadresser. Repoet er offentlig, og `scripts/repo-rules.js` stopper andre adresser.
