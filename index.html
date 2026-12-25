@@ -1154,7 +1154,8 @@ function initMap(){
   map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),'top-right');
   const warned={};
   map.on('error',e=>{const id=e.sourceId||(e.source&&e.source.id);if(id&&SRC_LABEL[id]&&!warned[id]){warned[id]=1;toast(`Fikk ikke hentet data fra ${SRC_LABEL[id]}. Sjekk nettforbindelsen.`);}});
-  map.on('load',()=>{
+  /* «load» kommer først når alle synlige fliser er hentet. Lagene trenger bare stilen, så innlogging og turliste venter ikke på flisene. */
+  map.once('style.load',()=>{
     map.addSource('all-tracks',{type:'geojson',data:EMPTY});
     map.addSource('all-obs',{type:'geojson',data:EMPTY});
     map.addSource('route',{type:'geojson',data:EMPTY});
