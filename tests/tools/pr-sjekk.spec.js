@@ -53,6 +53,13 @@ test.describe('uten spec', () => {
     expect(out.feil.join()).toMatch(/Treffer sjekklista for full spec: Databaseskjema/);
   });
 
+  test('Array.from er ikke et databasekall, men .from( er det', () => {
+    pr('array'); write('index.html', '<script>Array.from(x)</script>\n'); commit('array');
+    expect(check()).toMatchObject({ code: 0, out: { feil: [], varsler: [] } });
+    write('index.html', "<script>sb.from('trips')</script>\n"); commit('kall');
+    expect(check().out.feil.join()).toMatch(/Databaseskjema/);
+  });
+
   test('Edge-funksjon treffer sjekklista for full spec', () => {
     pr('edge'); write('supabase/functions/klokke/index.ts', 'export {};\n'); commit('edge');
     expect(check().out.feil.join()).toMatch(/Innlogging og tilgang/);
@@ -162,6 +169,28 @@ test.describe('implementasjons-PR', () => {
     expect(out.varsler.join()).toMatch(/Databaseskjema/);
   });
 
+  test('kamera og endrede vakter som ikke er krysset av, er varsler, og vaktene krever review', () => {
+    lockedPr(); write('index.html', '<p>hei</p>\n<script>map.jumpTo({})</script>\n'); write('scripts/ny.js', 'const x = 1;\n'); commit('kode');
+    const { code, out } = check();
+    expect(code).toBe(0);
+    expect(out.varsler.join()).toMatch(/Kamera, terreng.*Reglene agenten dømmes etter/);
+    expect(out.review).toEqual({ pakrevd: true, grunner: ['Reglene agenten dømmes etter', 'Implementasjon av full spec'] });
+  });
+
+  test('nytt tredjepartsskript som ikke er krysset av, er et brudd, men en skriftlinje er det ikke', () => {
+    lockedPr(); write('index.html', '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow">\n'); commit('skrift');
+    expect(check()).toMatchObject({ code: 0, out: { feil: [], varsler: [] } });
+    write('index.html', '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow"><script src="https://ukjent.example/x.js"></script>\n'); commit('skript');
+    expect(check().out.feil.join()).toMatch(/Ikke varslet i specen: Ny avhengighet/);
+    write('index.html', '<link rel="stylesheet" href="https://fonts.googleapis.com.ukjent.example/x.css">\n'); commit('falsk skrift');
+    expect(check().out.feil.join()).toMatch(/Ikke varslet i specen: Ny avhengighet/);
+  });
+
+  test('innlogging og nøkler som ikke er krysset av, er brudd', () => {
+    lockedPr(); write('index.html', "<script>sb.auth.signOut();const CONFIG={}</script>\n"); commit('kode');
+    expect(check().out.feil.join()).toMatch(/Ikke varslet i specen: Innlogging og tilgang.*Ikke varslet i specen: Nøkler/);
+  });
+
   test('låst test kan bare endres når specen er endret etter testen', () => {
     lockedPr(); merge();
     pr('endre'); write('tests/acceptance/fugl.spec.js', "test('AK1: y', () => { expect(2).toBe(2); });\n"); commit('Lås akseptansetester: fugl');
@@ -208,11 +237,11 @@ test.describe('review påkrevd for vaktene', () => {
     lockedPr(); merge();
     pr('spec/fugl-2'); write('docs/specs/fugl.md', spec() + '\nAK1 endret.\n'); commit('Spec: fugl, AK1 endret'); merge();
     pr('endre'); write('tests/acceptance/fugl.spec.js', "test('AK1: y', () => { expect(2).toBe(2); });\n"); commit('Lås akseptansetester: fugl');
-    expect(check().out.review).toEqual({ pakrevd: true, grunner: ['Låst test endret: tests/acceptance/fugl.spec.js'] });
+    expect(check().out.review).toEqual({ pakrevd: true, grunner: ['Låst test endret: tests/acceptance/fugl.spec.js', 'Implementasjon av full spec'] });
   });
 
-  test('ny låst test krever ikke review', () => {
+  test('implementasjon av full spec krever alltid review', () => {
     lockedPr(); write('index.html', '<p>fugl</p>\n'); commit('kode');
-    expect(check().out.review).toEqual({ pakrevd: false, grunner: [] });
+    expect(check().out.review).toEqual({ pakrevd: true, grunner: ['Implementasjon av full spec'] });
   });
 });

@@ -38,6 +38,11 @@ Artene skilles med form, slik at de også kan skilles uten farge.
 - Tekst har minst 4,5:1 i kontrast mot flaten.
 - Animasjoner bruker bare `transform` og `opacity`, og vises ikke når «Reduser bevegelse» er på.
 
+## Tekst
+
+- Før du legger til et element: kan det fjernes uten at brukeren mister noe? Da fjernes det. Det gjelder også taglines, undertekster og hjelpetekst som gjentar det elementet allerede sier.
+- Skriv hele, naturlige setninger, aldri fragmenter som «Raskt. Enkelt. Trygt.»
+
 ## Ytelse
 
 Innlogging og turliste skal ikke vente på kartflisene. Mål med Lighthouse på mobil før og etter større endringer. Målet er LCP på høyst 2,5 s, INP under 200 ms og CLS under 0,1.
