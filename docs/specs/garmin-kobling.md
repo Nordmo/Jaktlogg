@@ -19,7 +19,7 @@ Handler-AK-ene kjører i Node mot `handler.js` med falsk `fetch`, falsk `getUser
 
 «Garmin er koblet» betyr at både `GARMIN_API_KEY` og `GARMIN_OWNER_ID` er satt.
 
-1. **AK1 (handler, liste):** Gitt at Garmin er koblet og eieren er innlogget, når listen hentes med `oldest`, så bytter handleren nøkkelen mot et tilgangstoken og henter aktivitetslisten fra Garmin. Svaret har bare aktiviteter av typen Hike, hver med bare `id` (tekst), `start_date` (UTC, med `Z`) og `distance`. Verken nøkkelen eller tokenet står i svaret, og intervals.icu kalles ikke.
+1. **AK1 (handler, liste):** Gitt at Garmin er koblet og eieren er innlogget, når listen hentes med `oldest`, så bytter handleren nøkkelen mot et tilgangstoken og henter aktivitetslisten fra Garmin. Svaret har bare aktiviteter av typen Hike, hver med bare `id` (tekst), `start_date` (UTC, med `Z`) og `distance`. En tur med `beginTimestamp` 1793430509000 får `start_date` lik `2026-10-31T07:08:29.000Z`. Verken nøkkelen eller tokenet står i svaret, og intervals.icu kalles ikke.
 2. **AK2 (handler, sesong):** Gitt flere enn 100 aktiviteter i sesongen, når listen hentes, så er alle Hike-turer med lokal dato lik eller etter `oldest` med. Turer før `oldest` er ikke med, og handleren henter ikke flere sider når en side når forbi `oldest`.
 3. **AK3 (handler, fil):** Gitt en aktivitets-ID, når fila hentes, så svarer handleren med FIT-bytes. Det gjelder både når Garmin sender en zip med FIT-fila i og når Garmin sender FIT-fila direkte. En ID med annet enn sifre gir 400 uten kall til Garmin. En zip uten FIT-fil gir 502.
 4. **AK4 (handler, tilgang):** Gitt at Garmin er koblet:
@@ -57,13 +57,12 @@ Appen tåler at funksjonen er gammel, og funksjonen bruker intervals.icu til Gar
 
 ## Åpne spørsmål
 
-- Hvilket tidsfelt i Garmins aktivitetsliste er UTC? Testskriptet har bare vist lokal tid. Feil valg gir turer som er forskjøvet med én eller to timer og dukker opp som nye. Avklares ved at Martin kjører det oppdaterte testskriptet.
-
 ## Notater
 
 **Bekreftet mot Martins Garmin-konto 2026-12-28:**
 - Token: `POST https://personal.connectapi.garmin.com/personalapitoken-service/personal-api/personal-api-key/token` med `Authorization: ApiKey <nøkkel>`. Tokenet brukes som `Bearer`.
-- Liste: `GET /activitylist-service/activities/search/activities?start=0&limit=100`. Feltene `activityId`, `activityType`, `startTimeLocal` og `distance` finnes.
+- Liste: `GET /activitylist-service/activities/search/activities?start=0&limit=100`. Feltene `activityId`, `activityType`, `startTimeLocal`, `startTimeGMT`, `beginTimestamp` og `distance` finnes. Typen for Hike er `hiking`.
+- Tid: `beginTimestamp` er starten i millisekunder (UTC) og brukes til `start_date`. `startTimeGMT` er samme tidspunkt som tekst uten tidssone, så den må ikke leses som lokal tid. `startTimeLocal` er norsk tid og brukes bare til å sammenligne datoen med `oldest`.
 - Fil: `GET /download-service/files/activity/{id}`.
 - Manuelle Lap følger med. For de fem nyeste Hike-turene er antallet manuelle Lap det samme i Garmin-fila og i sporet som er lagret i Jaktlogg.
 - Ingen turer var skjult med «Ikke jakt», så ingenting i `import_skip` må flyttes til nye ID-er.
