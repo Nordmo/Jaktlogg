@@ -159,6 +159,7 @@ select.sel,.dur select{-webkit-appearance:none;appearance:none;padding-right:32p
 :root{--pil:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%231b201e' stroke-width='2'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E")}
 @media (prefers-color-scheme:dark){:root{--pil:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23eef1ee' stroke-width='2'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E")}}
 textarea.inp{min-height:76px;resize:vertical;display:block}
+::file-selector-button{font:inherit;font-weight:700;color:inherit;border:0;border-radius:6px;background:var(--flate);margin-right:12px;padding:2px 10px;cursor:pointer}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chips label{position:relative}
 .chips button,.chips label{display:inline-flex;align-items:center;border:0;background:var(--tone);border-radius:var(--r);min-height:36px;padding:0 12px;cursor:pointer}
@@ -270,42 +271,58 @@ textarea.inp{min-height:76px;resize:vertical;display:block}
 .auth .links{display:flex;flex-direction:column;gap:4px;align-items:flex-start}
 .linkbtn{border:0;background:none;padding:4px 0;text-align:left;text-decoration:underline}
 
-/* Ptarmigan-hit wizard */
-.wiz{width:min(540px,100%)}
-.wz-dots{display:flex;gap:8px;padding:8px 16px 0}
-.wz-dots i{flex:1;height:4px;border-radius:2px;background:var(--tone)}
-.wz-dots i.on{background:var(--rod)}
-.wz-q{margin:0;font-weight:700;font-size:20px;line-height:1.2}
-.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.opt{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;min-height:56px;padding:8px 16px;border-radius:var(--r);border:0;background:var(--tone);text-align:left;position:relative}
-.opt.on{background:var(--rod);color:var(--flate)}
-.opt .mk{position:absolute;right:12px;top:50%;margin-top:-12px}
-.stepper{display:flex;align-items:center;gap:8px}
-.stepper button{width:48px;height:48px;border-radius:var(--r);border:0;background:var(--tone);font-weight:700;font-size:20px}
-.stepper input{width:96px;height:48px;text-align:center;font-weight:700;font-size:20px;background:var(--tone);border:0;border-radius:var(--r)}
-.sumrows{display:grid;gap:8px}
-.sumrow{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px;padding:8px 12px;border-radius:var(--r);border:0;background:var(--tone);text-align:left;width:100%}
+/* Skjemaet for rypetreff */
+.ts{grid-area:side;z-index:21;display:flex;flex-direction:column;min-height:0;background:var(--flate)}
+.ts>header,.ts>footer{display:flex;align-items:center;gap:8px;padding:12px 16px}
+.ts>header{justify-content:space-between}
+.ts #tsLagre{flex:1}
+.ts>.err{padding:0 16px}
+.ts-rull{flex:1;min-height:0;overflow:auto;padding:4px 16px 16px;display:grid;gap:20px;align-content:start}
+.ts-felt{display:grid;gap:8px}
+.ts h3{font-size:16px;margin-bottom:8px}
+.ts p{margin:0}
+.ts-valg{display:grid;gap:6px}
+.ts-valg.k7{grid-template-columns:repeat(7,minmax(0,1fr))}.ts-valg.k4{grid-template-columns:repeat(4,minmax(0,1fr))}.ts-valg.k3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.ts-valg button{min-height:40px;padding:0 2px;border:0;border-radius:var(--r);background:var(--tone);white-space:nowrap}
+.ts-valg button[aria-pressed=true]{background:var(--rod);color:var(--flate);font-weight:700}
+.ts-tall{display:grid;grid-template-columns:1fr 96px;align-items:center;gap:12px}
+.ts-sted{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.ts-mer{justify-self:start}
+.dialog.smal{width:min(420px,100%)}
+.dialog.smal h2{padding:16px 16px 8px}
 /* Analysis */
 .ana{position:absolute;inset:0;z-index:7;overflow:auto;background:var(--flate);padding-block:24px 48px;padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px))}
 .view-trip .ana{display:none!important}
 .ana-open .legend{display:none}
-.ana-head{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:16px;margin-bottom:16px}
-.ana-filters{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;margin-bottom:16px}
-.ana-filters > div{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px;margin-bottom:24px}
-.kpis b,.kpis small{display:block}
+.ana-valg{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:24px}
+.ana-valg button{border:0;border-radius:var(--r);background:var(--tone);min-height:36px;padding:0 12px;text-align:left}
+.ana-valg button[aria-pressed=true]{background:var(--rod);color:var(--flate);font-weight:700}
+.ana-midt{display:grid;grid-template-columns:minmax(0,1fr);gap:24px;align-items:start}
+.ana p{margin:0;max-width:62ch}
+.ana-filters{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center}
+.ana article{display:grid;gap:8px;min-width:0}
+.ana article h2{font-size:28px;line-height:1.15;max-width:24em}
+.ana-rader{display:grid;gap:2px;margin:8px -8px 0}
+.ana-rad{display:grid;grid-template-columns:minmax(72px,150px) minmax(0,1fr) 116px;gap:16px;align-items:center;min-height:48px;padding:4px 8px;border:0;border-radius:var(--r);background:none;text-align:left}
+.ana-rad:hover,.ana-rad[aria-pressed=true],.ana-t:hover{background:var(--tone)}
+.ana-rad .tall{text-align:right;font-size:14px;line-height:1.3;font-variant-numeric:tabular-nums}
+.ana-rad .tall b{display:block;font-size:20px;line-height:1.2}
+.spor{position:relative;align-self:stretch;display:flex;align-items:center}
+.spor i{position:absolute;top:50%;background:var(--tekst)}
+.spor .snitt{top:-5px;bottom:-5px;width:2px;margin-left:-1px}
+.spor .strek{height:4px;margin-top:-2px;border-radius:2px}
+.spor .punkt{width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%}
+.spor .stolpe{left:0;height:16px;margin-top:-8px;border-radius:0 4px 4px 0}
+.funn .strek,.funn .punkt{background:var(--rod)}
+.ana-treff{display:grid;gap:12px;justify-items:start;min-width:0}
+.ana-treff>div{display:grid;gap:2px;justify-self:stretch;margin-inline:-8px}
+.ana-t{border:0;border-radius:var(--r);background:none;padding:8px;text-align:left}
+.ana-t b,.ana-t span{display:block}
+.ana-bunn{display:grid;gap:12px;justify-items:start}
+.ana summary{cursor:pointer;min-height:36px;display:list-item;align-content:center}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px}
+.kpis b,.kpis span{display:block}
 .kpis b{font-size:28px;line-height:1.15;font-variant-numeric:tabular-nums}
-.ana-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));gap:40px 32px;align-items:start}
-.acard{display:flex;flex-direction:column;gap:12px;min-width:0}
-.acard .why{max-width:62ch}
-.acard svg{width:100%;height:auto;display:block}
-.acard svg text{fill:var(--tekst);font:400 14px var(--skrift)}
-.acard svg .sv{font-weight:700}
-.acard svg .st{fill:var(--tone)}
-.acard svg .grid{fill:none;stroke:var(--tone);stroke-width:2}
-.keyrow{display:flex;gap:16px;flex-wrap:wrap}
-.keyrow i{display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:6px;vertical-align:-1px}
-.warnbox{border-radius:var(--r);background:var(--tone);padding:12px 16px;margin-bottom:16px;max-width:90ch}
 
 /* MapLibre-knappene */
 .maplibregl-ctrl-group{background:var(--flate)!important;border-radius:var(--r)!important;box-shadow:none!important}
@@ -334,7 +351,6 @@ textarea.inp{min-height:76px;resize:vertical;display:block}
   .legend{display:none}
   .hint{left:80px;right:70px;transform:none;flex-wrap:wrap;justify-content:center}
   .fps{left:84px}
-  .ana-filters{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px 16px}.ana-filters > div{display:contents}
 }
 @media (max-width:560px){.readout .ro:nth-child(n+3){display:none}.dur span{display:none}.two,.three{grid-template-columns:1fr}.crumbs b{display:none}}
 @media (max-width:559.98px){.hint{flex-direction:column;align-items:stretch;text-align:center}.top{gap:6px}.crumbs,#addOtherBtn,#presentBtn,#exportBtn,.view-log .brand{display:none!important}.pane-acts{display:flex}#addPoiBtn .lbl-s{display:inline}}
@@ -443,6 +459,14 @@ textarea.inp{min-height:76px;resize:vertical;display:block}
       <div class="note">Tastatur: mellomrom spiller av, piltaster flytter, 1 til 7 bytter kamera, P starter presentasjon, Esc avslutter.</div>
     </section>
   </aside>
+
+  <!-- Skjemaet for rypetreff. På stor skjerm ligger det over panelet ved siden av kartet. -->
+  <form class="ts" id="treffSkjema" aria-labelledby="tsTittel" hidden>
+    <header><h2 id="tsTittel">Nytt treff</h2><span id="tsKo"></span></header>
+    <div class="ts-rull" id="tsInnhold"></div>
+    <div class="err" id="tsErr" role="alert" hidden></div>
+    <footer><button type="submit" class="btn primary" id="tsLagre">Lagre</button><button type="button" class="btn" id="tsLukk">Avbryt</button></footer>
+  </form>
 
   <section class="tl" id="tl">
     <div class="tl-head">
@@ -585,14 +609,11 @@ textarea.inp{min-height:76px;resize:vertical;display:block}
   </div>
 </div>
 
-<!-- Ptarmigan hit wizard -->
-<div class="modal" id="wizModal" hidden>
-  <div class="dialog wiz">
-    <header><div><h2 id="wzTitle">Nytt rypetreff</h2><div id="wzStepLbl">Steg 1 av 4</div></div><button type="button" class="btn" data-close aria-label="Lukk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
-    <div class="wz-dots" id="wzDots"></div>
-    <div class="content" id="wzBody"></div>
-    <div class="err" id="wzErr" hidden style="padding:0 16px 8px"></div>
-    <footer><button type="button" class="btn left" id="wzBack">Tilbake</button><button type="button" class="btn danger" id="wzDelete" hidden>Slett</button><button type="button" class="btn primary" id="wzNext" hidden>Neste</button><button type="button" class="btn primary" id="wzSave" hidden>Lagre rypetreff</button></footer>
+<!-- Spørsmål før endringer i rypetreffet forkastes -->
+<div class="modal" id="forkast" hidden>
+  <div class="dialog smal" role="alertdialog" aria-modal="true" aria-labelledby="forkastTxt">
+    <h2 id="forkastTxt">Vil du forkaste endringene i rypetreffet?</h2>
+    <footer><button type="button" class="btn" id="forkastJa">Forkast</button><button type="button" class="btn primary" id="forkastNei">Fortsett</button></footer>
   </div>
 </div>
 
@@ -663,6 +684,8 @@ const mercX=lon=>(lon+180)/360;
 const mercY=lat=>{const s=Math.sin(lat*RAD);return .5-Math.log((1+s)/(1-s))/(4*Math.PI);};
 const angDiff=(a,b)=>((b-a)%360+540)%360-180;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* telefonoppsettet. Alt annet er stor skjerm, og CSS-en bruker de samme grensene. */
+const TLF=matchMedia('(max-width:819.98px),(max-height:499.98px)');
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const uuid=()=>{try{return crypto.randomUUID();}catch(e){return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return (c==='x'?r:(r&3|8)).toString(16);});}};
 const nf0=new Intl.NumberFormat('nb-NO',{maximumFractionDigits:0});
@@ -1124,8 +1147,8 @@ function initMap(){
     /* langt trykk: tidsuret åpner veiviseren. Android sender også contextmenu under trykket, og den overses mens en finger
        er nede, så veiviseren åpnes én gang. */
     let lp=null,touching=false;const lpStop=()=>{clearTimeout(lp);lp=null;};
-    map.on('contextmenu',e=>{if(state.view==='trip'){e.preventDefault();if(!touching)wizardAt(e.lngLat);}});
-    map.on('touchstart',e=>{lpStop();touching=true;if(state.view!=='trip'||!e.points||e.points.length!==1)return;const ll=e.lngLat;lp=setTimeout(()=>{lp=null;wizardAt(ll);},650);});
+    map.on('contextmenu',e=>{if(state.view==='trip'){e.preventDefault();if(!touching)treffPaaSted(e.lngLat);}});
+    map.on('touchstart',e=>{lpStop();touching=true;if(state.view!=='trip'||!e.points||e.points.length!==1)return;const ll=e.lngLat;lp=setTimeout(()=>{lp=null;treffPaaSted(ll);},650);});
     for(const ev of ['touchmove','touchend','touchcancel','movestart'])map.on(ev,lpStop);
     for(const ev of ['touchend','touchcancel'])map.on(ev,()=>{touching=false;});
     /* MapLibre lager en hendelse med posisjon for hver touchmove, og i 3D koster det to readPixels (ventetid på grafikkbrikken)
@@ -1568,6 +1591,7 @@ function setProgress(p,fromUser=false){
   const T=state.T;if(!T)return;state.progress=clamp(p,0,1);if(fromUser)state.camDirty=true;
   paintRoute(state.progress,false);const pos=posAt(T,state.progress*T.total);posMarker.setLngLat([pos.lon,pos.lat]);
   updateReveal(state.playing&&!fromUser);updateReadout();updateScrub();drawCharts();
+  if(fromUser&&ts)tsFlyttTil(state.progress*T.total);
 }
 
 /* ---------- readout / scrubber ---------- */
@@ -1743,8 +1767,8 @@ function renderPoiList(){
   $('#pane-obs').innerHTML=`
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2>${tell(game.length,'rypetreff','rypetreff')} og ${tell(birds,'rype','ryper')}</h2><button class="btn" id="addPoi2">Rypetreff</button></div>
     <div class="poi-list">${ps.map(poiRow).join('')}</div>`;
-  $$('#pane-obs .poi-row').forEach(b=>b.addEventListener('click',()=>{const p=state.pois.find(x=>x.id===b.dataset.id);if(p&&isPending(p)&&p.mine!==false){flyToPoi(p);openWizard(p,false);}else openPoi(b.dataset.id,true);}));
-  $('#addPoi2').addEventListener('click',()=>startAdd('rype'));
+  $$('#pane-obs .poi-row').forEach(b=>b.addEventListener('click',()=>{const p=state.pois.find(x=>x.id===b.dataset.id);if(p&&isPending(p)&&p.mine!==false){flyToPoi(p);openSkjema(p,false);}else openPoi(b.dataset.id,true);}));
+  $('#addPoi2').addEventListener('click',nyttTreff);
 }
 function refreshPois(){if(state.pois.length)$('#lostObs').hidden=true;state.treff=state.T?state.pois.filter(p=>p.kind==='rype').map(revealP):[];renderPoiMarkers();renderPoiList();buildScrub();drawCharts();syncTripObs();renderTripPanel();}
 /* navn og verdi i en liste. Verdiene kan inneholde HTML, så tekst fra brukeren må gjennom esc() før den sendes hit. */
@@ -1804,7 +1828,7 @@ function fillKindSelect(){$('#fKind').innerHTML=Object.entries(KINDS).filter(([k
 function syncGameFields(){const g=$('#fKind').value==='vilt';$('#gameFields').hidden=!g;$('#dogRow').hidden=!g;}
 function whereText(o){const T=state.T;if(o.d==null)return `Ligger utenfor sporet, så den vises i kartet men ikke på tidslinjen.${o.seen_at?` Tidspunktet ${fmtClock(Date.parse(o.seen_at))} er hentet fra nærmeste punkt på sporet.`:''}`;const t=T.time?sampleAt(T,T.time,o.d):null;return `Plassert på sporet ved km ${fmtKm(o.d)}${t?`, der du var kl. ${fmtClock(t)}`:''}.`;}
 function editPoi(id,fresh){
-  const p=fresh||state.pois.find(x=>x.id===id);if(!p)return;if(p.kind==='rype'){openWizard(p,!!fresh);return;}editing={...p,_orig:fresh?null:p};pendingMedia=undefined;
+  const p=fresh||state.pois.find(x=>x.id===id);if(!p)return;if(p.kind==='rype'){openSkjema(p,!!fresh);return;}editing={...p,_orig:fresh?null:p};pendingMedia=undefined;
   $('#poiModalTitle').textContent=fresh?'Ny observasjon':'Rediger observasjon';
   $('#fKind').value=p.kind||'drone';$('#fSpecies').value=p.species||'';$('#fCount').value=p.count||1;$('#fShot').value=p.shot||0;$('#fDog').checked=!!p.dog_point;
   $('#fName').value=p.name||'';$('#fNote').value=p.note||'';$('#fMedia').value='';
@@ -1864,11 +1888,11 @@ function onMapClick(e){
   }
   if(!state.T)return;
   if(state.addMode){
-    if(state.addKind==='rype'){wizardAt(e.lngLat);return;}
+    if(state.addKind==='rype'){treffPaaSted(e.lngLat);return;}
     stopAdd();const {pos,d}=obsAtPoint(e.lngLat);editPoi(null,freshObs(pos.lat,pos.lon,d,'drone'));
     return;
   }
-  const o=map.queryRenderedFeatures(box,{layers:['obs-circle']})[0];if(o){openLogObs(o.properties.id);return;}
+  const o=!ts&&map.queryRenderedFeatures(box,{layers:['obs-circle']})[0];if(o){openLogObs(o.properties.id);return;}
   if(map.queryRenderedFeatures(box,{layers:['route-hit']}).length){const nn=nearestOnTrack(e.lngLat.lat,e.lngLat.lng);setProgress(nn.d/state.T.total,true);}
 }
 
@@ -2083,7 +2107,8 @@ async function loadLog(fit=true){
 }
 function tripStart(t){return t.started_at?Date.parse(t.started_at):null;}
 function tripCountText(n,total,all=false){return all?`${total} tur${total===1?'':'er'}`:`${n} av ${total} tur${total===1?'':'er'}`;}
-function filteredTrips(){return state.trips.filter(t=>state.season==='all'||(tripStart(t)&&seasonOf(tripStart(t))===state.season));}
+const seasonTrips=()=>state.trips.filter(t=>state.season==='all'||(tripStart(t)&&seasonOf(tripStart(t))===state.season));
+function filteredTrips(){const u=state.utvalg;return seasonTrips().filter(t=>!u||u.turer.has(t.id));}
 async function renderLog(){
   const seasons=[...new Set(state.trips.map(tripStart).filter(Boolean).map(seasonOf))].sort().reverse();
   if(state.season!=='all'&&!seasons.includes(state.season))state.season='all';
@@ -2129,7 +2154,7 @@ function hlTrack(tid,on){const id=trackIds[tid];if(id&&styleReady)map.setFeature
 function updateObsSource(){
   if(!styleReady)return;
   let obs=state.allObs.filter(isGame);
-  if(state.view==='log'){const ids=new Set(filteredTrips().map(t=>t.id));obs=obs.filter(o=>ids.has(o.trip_id));}
+  if(state.view==='log'){const ids=new Set(filteredTrips().map(t=>t.id)),u=state.utvalg;obs=obs.filter(o=>ids.has(o.trip_id)&&(!u||u.ids.has(o.id)));}
   else{obs=$('#otherObsToggle').checked?obs.filter(o=>o.trip_id!==(state.trip&&state.trip.id)):[];}
   map.getSource('all-obs').setData({type:'FeatureCollection',features:obs.map(o=>({type:'Feature',properties:{id:o.id,trip_id:o.trip_id,count:o.count||1,figur:figurAv(o)},geometry:{type:'Point',coordinates:[o.lon,o.lat]}}))});
 }
@@ -2488,98 +2513,126 @@ function drawFrame(ctx,o,f,plan){
 function setLS(ctx,v){if('letterSpacing' in ctx)ctx.letterSpacing=v+'px';}
 function roundRect(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
 
-/* ---------- ptarmigan hit wizard ---------- */
+/* ---------- rypetreff: skjemaet ---------- */
 const HABITATS=[['steinur','Steinur'],['bart','Bart fjell'],['lyng','Lyng og ris'],['vier','Vier og busker'],['bjork','Bjørkeskog'],['myr','Myr'],['gress','Gress og eng'],['sno','Snøfonn']];
 const HAB=Object.fromEntries(HABITATS);
 const OUTCOMES={traff:'Traff',bom:'Bom',ikke:'Skjøt ikke'};
-const WZ_STEPS=['group','habitat','outcome','species','summary'];
-let wz=null;
+/* Miljøene med kort tekst på knappene. Verdiene som lagres, og navnene i analysen og CSV-fila er de samme. */
+const HAB_KORT={steinur:'Steinur',bart:'Bart fjell',lyng:'Lyng',vier:'Vier',bjork:'Bjørk',myr:'Myr',gress:'Gress',sno:'Snø'};
 function freshObs(lat,lon,d,kind){const T=state.T;return {id:uuid(),trip_id:state.trip.id,kind,species:null,count:1,shot:0,dog_point:false,name:null,note:null,habitat:null,outcome:null,lat,lon,d,seen_at:d!=null&&T.time?new Date(sampleAt(T,T.time,d)).toISOString():null,media_path:null,media_type:null,include_in_video:true,clip_start:0,clip_len:5,mine:true};}
 function obsAtPoint(lngLat){const nn=nearestOnTrack(lngLat.lat,lngLat.lng),snap=nn.dist<150,pos=snap?posAt(state.T,nn.d):{lat:lngLat.lat,lon:lngLat.lng};return {pos,d:snap?nn.d:null,near:nn.dist<800?nn.d:null};}
-function wizardAt(lngLat){if(state.view!=='trip'||!state.T||state.exporting)return;stopAdd();const {pos,d,near}=obsAtPoint(lngLat),o=freshObs(pos.lat,pos.lon,d,'rype'),T=state.T;if(d==null&&near!=null&&T.time)o.seen_at=new Date(sampleAt(T,T.time,near)).toISOString();openWizard(o,true);}
-function wizardAtTimeline(){stopAdd();const T=state.T,d=state.progress*T.total,p=posAt(T,d);openWizard(freshObs(p.lat,p.lon,d,'rype'),true);}
-function openWizard(o,isNew){
-  closePoi();
+/* nytt treff på et sted i kartet (langt trykk) og der markøren på ruten står */
+function treffPaaSted(lngLat){if(state.view!=='trip'||!state.T||state.exporting)return;stopAdd();if(ts){tsTilPunkt(lngLat);return;}const p=state.T.pts[0];openSkjema(freshObs(p.lat,p.lon,0,'rype'),true);tsTilPunkt(lngLat);ts.endret=false;}
+function treffVedMarkor(){if(!state.T||ts)return;stopAdd();const T=state.T,d=state.progress*T.total,p=posAt(T,d);openSkjema(freshObs(p.lat,p.lon,d,'rype'),true);}
+/* på stor skjerm åpnes skjemaet med en gang, ved markøren. På telefon trykker en først i kartet. */
+function nyttTreff(){if(!TLF.matches)treffVedMarkor();else if(state.addMode)stopAdd();else startAdd('rype');}
+/* ts er det åpne skjemaet: o er kopien som endres, orig treffet slik det er lagret. valgt og endret sier om noe er valgt, og om noe går tapt. */
+let ts=null;
+const tsKoe=()=>sortedPois().filter(p=>isPending(p)&&p.mine!==false);
+function openSkjema(o,isNew){
+  closePoi();setPlaying(false);
   const pend=!isNew&&isPending(o);
-  wz={o:{...o},orig:isNew?null:o,isNew,pend,step:isNew||pend?'group':'summary',media:undefined,group:isNew||pend?null:((o.count||1)>1?'kull':'singel')};
-  $('#wzErr').hidden=true;$('#wizModal').hidden=false;renderWiz();
+  if(!isNew&&o.d!=null)setProgress(o.d/state.T.total);
+  ts={o:{...o},orig:isNew?null:o,isNew,pend,antall:isNew||pend?null:o.count||1,mange:!isNew&&(o.count||1)>6,usikker:!isNew&&!pend&&!o.species,media:undefined,valgt:!isNew&&!pend,endret:false,mer:!!(o.note||hasMedia(o))};
+  document.body.classList.add('skjema');$('#treffSkjema').hidden=false;$('#tsErr').hidden=true;tegnSkjema();
+  $('#tsInnhold').scrollTop=0;setTimeout(()=>{const f=$('#tsInnhold button');if(ts&&f&&!$('#treffSkjema').contains(document.activeElement))f.focus({preventScroll:true});},20);
 }
-function wzGo(step){wz.step=step;renderWiz();}
-function wzNext(){readSteppers();const i=WZ_STEPS.indexOf(wz.step);wzGo(WZ_STEPS[Math.min(WZ_STEPS.length-1,i+1)]);}
-function wzBack(){readSteppers();const i=WZ_STEPS.indexOf(wz.step);if(i>0)wzGo(WZ_STEPS[i-1]);}
-function stepper(id,val,min,max){return `<div class="stepper"><button type="button" data-step="${id}" data-d="-1" aria-label="Færre">−</button><input type="number" id="${id}" value="${val}" min="${min}" max="${max}" inputmode="numeric"><button type="button" data-step="${id}" data-d="1" aria-label="Flere">+</button></div>`;}
-function readSteppers(){const o=wz.o,c=$('#wzCount'),s=$('#wzShot');if(c)o.count=clamp(Math.round(+c.value||2),2,200);if(s)o.shot=clamp(Math.round(+s.value||1),1,Math.max(1,o.count||1));}
-function wzSpeciesLabel(o){return o.species||'Usikker art';}
-function renderWiz(){
-  const o=wz.o,i=WZ_STEPS.indexOf(wz.step),sum=wz.step==='summary';
-  $('#wzDots').innerHTML=WZ_STEPS.slice(0,4).map((s,k)=>`<i class="${k<i||sum?'on':k===i?'on':''}"></i>`).join('');
-  $('#wzStepLbl').textContent=sum?(wz.isNew||wz.pend?'Klar til å lagre':'Rypetreff'):`Steg ${i+1} av 4`+(wz.pend&&wz.o.seen_at?` · trykket kl. ${fmtClock(Date.parse(wz.o.seen_at))}`:'');
-  $('#wzTitle').textContent=wz.isNew?'Nytt rypetreff':wz.pend?'Fyll ut rypetreff':'Rediger rypetreff';
-  $('#wzBack').hidden=i===0||(!wz.isNew&&!wz.pend&&sum);$('#wzNext').hidden=true;$('#wzSave').hidden=!sum;$('#wzDelete').hidden=wz.isNew||(!sum&&!wz.pend);
-  const opt=(v,on,label,sub,sw)=>`<button type="button" class="opt${on?' on':''}" data-v="${v}">${sw?merkeSvg({kind:'rype',species:sw==='usi'?null:v,habitat:'x'},24,false):''}<b>${label}</b>${sub?`<span>${sub}</span>`:''}</button>`;
-  let h;
-  if(wz.step==='group'){
-    h=`<h3 class="wz-q">Hva så dere?</h3><div class="opts">${opt('singel',wz.group==='singel','Singelrype')}${opt('kull',wz.group==='kull','Kull eller flokk')}</div>`;
-    if(wz.group==='kull'){h+=`<label class="field"><span>Antall fugler</span>${stepper('wzCount',o.count>1?o.count:6,2,200)}</label>`;$('#wzNext').hidden=false;}
-  } else if(wz.step==='habitat'){
-    h=`<h3 class="wz-q">Hvor satt de?</h3><div class="opts">${HABITATS.map(([k,l])=>opt(k,o.habitat===k,l)).join('')}</div>`;
-  } else if(wz.step==='outcome'){
-    h=`<h3 class="wz-q">Skjøt dere?</h3><div class="opts">${opt('traff',o.outcome==='traff','Traff')}${opt('bom',o.outcome==='bom','Bom')}${opt('ikke',o.outcome==='ikke','Skjøt ikke')}</div>`;
-    if(o.outcome==='traff'){h+=`<label class="field"><span>Antall felt</span>${stepper('wzShot',Math.max(1,o.shot||1),1,Math.max(1,o.count||1))}</label>`;$('#wzNext').hidden=false;}
-  } else if(wz.step==='species'){
-    h=`<h3 class="wz-q">Hvilken art?</h3><div class="opts">${opt('Lirype',o.species==='Lirype','Lirype','','lir')}${opt('Fjellrype',o.species==='Fjellrype','Fjellrype','','fje')}${opt('',wz.touchedSpecies&&!o.species,'Usikker','','usi')}</div>`;
-  } else {
-    const t=poiTime(o),withDog=state.trip.with_dog||o.dog_point;
-    const row=(step,k,v)=>`<button type="button" class="sumrow" data-go="${step}"><span>${k}</span><b>${v}</b></button>`;
-    h=`<div class="sumrows">
-      ${row('group','Gruppe',(o.count||1)>1?`Kull · ${o.count} fugler`:'Singelrype')}
-      ${row('habitat','Miljø',o.habitat?HAB[o.habitat]:'Ikke valgt')}
-      ${row('outcome','Skudd',o.outcome?OUTCOMES[o.outcome]+(o.outcome==='traff'?` · ${o.shot} felt`:''):'Ikke valgt')}
-      ${row('species','Art',wzSpeciesLabel(o))}
-    </div>
-    ${withDog?`<label class="toggle"><span>Hunden tok stand</span><input type="checkbox" id="wzStand" ${o.dog_point?'checked':''}></label>`:''}
-    <div class="two"><label class="field"><span>Klokkeslett</span><input type="time" class="inp" id="wzTime" value="${t?new Date(t).toTimeString().slice(0,5):''}" ${!state.T.time&&!state.trip.started_at?'disabled':''}></label>
-    <label class="field"><span>Bilde eller video</span><input type="file" class="inp" id="wzMedia" accept="image/*,video/*"></label></div>
-    <label class="field"><span>Notat</span><textarea class="inp" id="wzNote" maxlength="800" placeholder="Hvordan lettet de? Vind, hund, terreng.">${esc(o.note||'')}</textarea></label>
-    <label class="toggle"><span>Ta med i eksportert video</span><input type="checkbox" id="wzInclude" ${o.include_in_video!==false?'checked':''}></label>
-    <div class="note" id="wzWhere">${whereText(o)}</div>`;
-  }
-  $('#wzBody').innerHTML=h;
-  $$('.opt',$('#wzBody')).forEach(b=>b.addEventListener('click',()=>wzPick(b.dataset.v)));
-  $$('[data-step]',$('#wzBody')).forEach(b=>b.addEventListener('click',()=>{const inp=$('#'+b.dataset.step);inp.value=clamp((+inp.value||0)+(+b.dataset.d),+inp.min,+inp.max);}));
-  $$('.sumrow',$('#wzBody')).forEach(b=>b.addEventListener('click',()=>{wz.returnToSummary=true;wzGo(b.dataset.go);}));
-  const tm=$('#wzTime');if(tm)tm.addEventListener('change',()=>{placeAt(wz.o,tm.value);$('#wzWhere').textContent=whereText(wz.o);});
-  const md=$('#wzMedia');if(md)md.addEventListener('change',()=>{const f=md.files[0];if(!f)return;if(store===Cloud&&f.size>50*1048576){$('#wzErr').textContent='Fila er større enn 50 MB, som er grensen på gratisnivået i Supabase.';$('#wzErr').hidden=false;return;}wz.media=f;});
-  setTimeout(()=>{const f=$('.opt.on',$('#wzBody'))||$('.opt',$('#wzBody'))||$('#wzNote');if(f)f.focus();},20);
+function lukkSkjema(){if(!ts)return;ts=null;document.body.classList.remove('skjema');$('#treffSkjema').hidden=true;$('#tsInnhold').innerHTML='';}
+/* Kaller videre() når skjemaet kan lukkes. Er noe endret, spør appen først. */
+let forkastSvar=null;
+function forlatSkjema(videre=()=>{},ellers=()=>{}){
+  if(!ts||!ts.endret){lukkSkjema();videre();return;}
+  forkastSvar=ja=>{forkastSvar=null;$('#forkast').hidden=true;if(ja){lukkSkjema();renderPoiMarkers();buildScrub();videre();}else{$('#tsLagre').focus();ellers();}};
+  $('#forkast').hidden=false;$('#forkastNei').focus();
 }
-function wzPick(v){
-  const o=wz.o,after=()=>{if(wz.returnToSummary){wz.returnToSummary=false;readSteppers();wzGo('summary');}else wzNext();};
-  if(wz.step==='group'){if(v==='singel'){wz.group='singel';o.count=1;if(o.shot>1)o.shot=1;after();}else{wz.group='kull';o.count=o.count>1?o.count:6;renderWiz();}}
-  else if(wz.step==='habitat'){o.habitat=v;after();}
-  else if(wz.step==='outcome'){o.outcome=v;if(v==='traff'){o.shot=Math.max(1,o.shot||1);renderWiz();}else{o.shot=0;after();}}
-  else if(wz.step==='species'){o.species=v||null;wz.touchedSpecies=true;after();}
+/* Stedet følger markøren på ruten, eller settes til et punkt i kartet. Bare et nytt treff får klokkeslettet fra stedet. */
+function tsFlyttTil(d){
+  const T=state.T,o=ts.o,p=posAt(T,d);if(o.d===d)return;Object.assign(o,{d,lat:p.lat,lon:p.lon});
+  if(ts.isNew&&T.time)o.seen_at=new Date(sampleAt(T,T.time,d)).toISOString();tsFlyttet();
 }
-function wzNextBtn(){if(wz.returnToSummary){wz.returnToSummary=false;readSteppers();wzGo('summary');}else wzNext();}
-async function saveWiz(){
-  const o=wz.o;o.kind='rype';o.name=null;
-  const st=$('#wzStand');o.dog_point=st?st.checked:false;
-  o.note=($('#wzNote').value||'').trim()||null;o.include_in_video=$('#wzInclude').checked;
-  if(o.outcome!=='traff')o.shot=0;
-  enrichObs(o);
-  const btn=$('#wzSave');btn.disabled=true;btn.textContent=wz.media?'Laster opp':'Lagrer';$('#wzErr').hidden=true;
+function tsTilPunkt(lngLat){
+  const T=state.T,o=ts.o,{pos,d,near}=obsAtPoint(lngLat);Object.assign(o,{d,lat:pos.lat,lon:pos.lon});
+  if(ts.isNew&&T.time)o.seen_at=near!=null?new Date(sampleAt(T,T.time,d??near)).toISOString():null;
+  if(d!=null)setProgress(d/T.total);tsFlyttet();
+}
+function tsFlyttet(){
+  ts.endret=true;const o=ts.o,mk=poiMarkers.find(m=>m._poi.id===o.id);if(mk)mk.setLngLat([o.lon,o.lat]);
+  $('#tsSted').textContent=tsSted(o);const tm=$('#tsTid');if(tm)tm.value=tsKl(o);
+}
+const tsKl=o=>{const t=poiTime(o);return t?new Date(t).toTimeString().slice(0,5):'';};
+function tsSted(o){const e=o.d!=null?sampleAt(state.T,state.T.ele,o.d):null,t=poiTime(o);return [t?`Kl. ${fmtClock(t)}`:'',o.d!=null?`${fmtKm(o.d)} km ut på turen`:'Utenfor sporet',e!=null?`${nf0.format(e)} moh`:''].filter(Boolean).join(', ');}
+function tegnSkjema(){
+  const o=ts.o,koe=tsKoe(),nr=koe.findIndex(p=>p.id===o.id),hund=state.trip.with_dog||o.dog_point,neste=ts.pend&&koe.length>1;
+  $('#tsTittel').textContent=ts.isNew?'Nytt treff':ts.pend?'Fyll ut treff':'Rediger treff';
+  $('#tsKo').textContent=neste?`${nr+1} av ${koe.length}`:'';$('#tsLagre').textContent=neste?'Lagre og neste':'Lagre';
+  const kn=(f,v,l,on)=>`<button type="button" data-f="${f}" data-v="${v}" aria-pressed="${!!on}">${l}</button>`;
+  const gr=(id,navn,kl,h,etter='')=>`<div class="ts-felt"><div role="group" aria-labelledby="${id}"><h3 id="${id}">${navn}</h3><div class="ts-valg ${kl}">${h}</div></div>${etter}</div>`;
+  $('#tsInnhold').innerHTML=`<div class="ts-sted"><span id="tsSted">${tsSted(o)}</span><button type="button" class="btn" id="tsFlytt">Flytt</button></div>
+    ${gr('tsgA','Antall fugler','k7',[1,2,3,4,5,6].map(n=>kn('antall',n,n,!ts.mange&&ts.antall===n)).join('')+kn('antall',7,'7+',ts.mange),ts.mange?`<label class="ts-tall"><span>Antall</span><input class="inp" type="number" id="tsAntall" min="1" max="200" inputmode="numeric" value="${ts.antall||7}"></label>`:'')}
+    ${gr('tsgS','Skudd','k3',Object.entries(OUTCOMES).map(([k,l])=>kn('outcome',k,l,o.outcome===k)).join(''),o.outcome==='traff'?`<label class="ts-tall"><span>Antall felt</span><input class="inp" type="number" id="tsFelt" min="1" max="50" inputmode="numeric" value="${Math.max(1,o.shot||1)}"></label>`:'')}
+    ${gr('tsgR','Art','k3',kn('species','Lirype','Lirype',o.species==='Lirype')+kn('species','Fjellrype','Fjellrype',o.species==='Fjellrype')+kn('species','','Usikker',ts.usikker))}
+    ${gr('tsgH','Hvor satt de?','k4',HABITATS.map(([k])=>kn('habitat',k,HAB_KORT[k],o.habitat===k)).join(''))}
+    ${hund?`<label class="toggle"><span>Hunden tok stand</span><input type="checkbox" id="tsStand" ${o.dog_point?'checked':''}></label>`:''}
+    <button type="button" class="btn ts-mer" id="tsMer" aria-expanded="${ts.mer}" aria-controls="tsMerFelt">Mer</button>
+    <div id="tsMerFelt" class="ts-felt" ${ts.mer?'':'hidden'}>
+      <label class="ts-felt"><b>Klokkeslett</b><input type="time" class="inp" id="tsTid" value="${tsKl(o)}" ${!state.T.time&&!state.trip.started_at?'disabled':''}></label>
+      <label class="ts-felt"><b>Bilde eller video</b><input type="file" class="inp" id="tsMedia" accept="image/*,video/*"></label>
+      ${hasMedia(o)?'<p>Treffet har allerede et bilde eller en video. Velg en ny fil for å bytte.</p>':''}
+      <label class="ts-felt"><b>Notat</b><textarea class="inp" id="tsNotat" maxlength="800">${esc(o.note||'')}</textarea></label>
+      <label class="toggle"><span>Ta med i video</span><input type="checkbox" id="tsVideo" ${o.include_in_video!==false?'checked':''}></label>
+      ${ts.isNew?'':'<button type="button" class="btn danger ts-mer" id="tsSlett">Slett treffet</button>'}
+    </div>`;
+}
+/* leser feltene som skrives i, før skjemaet tegnes på nytt eller lagres */
+function lesSkjema(){
+  const o=ts.o,v=id=>$('#'+id);
+  if(v('tsAntall'))ts.antall=clamp(Math.round(+v('tsAntall').value||7),1,200);
+  if(v('tsFelt'))o.shot=clamp(Math.round(+v('tsFelt').value||1),1,50);
+  if(v('tsStand'))o.dog_point=v('tsStand').checked;
+  o.note=(v('tsNotat').value||'').trim()||null;o.include_in_video=v('tsVideo').checked;
+}
+function tsVelg(f,v){
+  const o=ts.o;lesSkjema();ts.valgt=ts.endret=true;
+  if(f==='antall'){ts.mange=+v===7;ts.antall=+v;}
+  else if(f==='species'){if(v===''){ts.usikker=!ts.usikker;o.species=null;}else{ts.usikker=false;o.species=o.species===v?null:v;}}
+  else{o[f]=o[f]===v?null:v;if(f==='outcome')o.shot=o.outcome==='traff'?1:0;}
+  tegnSkjema();const b=$(`#tsInnhold [data-f="${f}"][data-v="${v}"]`);if(b)b.focus({preventScroll:true});
+}
+async function saveSkjema(){
+  if(!ts||$('#tsLagre').disabled)return;lesSkjema();
+  if(!ts.valgt&&!ts.o.note&&!ts.media&&!ts.o.dog_point){toast('Velg antall, skudd, art eller miljø først, så lagres treffet.');return;}
+  const S=ts,o={...S.o,kind:'rype',name:null,count:S.antall||1};if(o.outcome!=='traff')o.shot=0;enrichObs(o);
+  const btn=$('#tsLagre'),err=$('#tsErr');btn.disabled=true;btn.textContent=S.media?'Laster opp':'Lagrer';err.hidden=true;
   try{
-    const saved=await store.saveObs(o,wz.media);
-    if(!saved.media&&wz.orig&&wz.orig.media&&wz.media===undefined)saved.media=wz.orig.media;
+    const saved=await store.saveObs(o,S.media);
+    if(!saved.media&&S.orig&&S.orig.media&&S.media===undefined)saved.media=S.orig.media;
+    if(!state.trip||state.trip.id!==saved.trip_id)return;
     state.pois=state.pois.filter(x=>x.id!==saved.id);state.pois.push(saved);
-    $('#wizModal').hidden=true;refreshPois();if(wz.isNew||wz.pend)Fugl.letter(saved);toast(`${obsName(saved)} er lagret.`);
-  }catch(err){$('#wzErr').textContent=errText(err);$('#wzErr').hidden=false;}
-  finally{btn.disabled=false;btn.textContent='Lagre rypetreff';}
+    if(ts===S){const koe=S.pend?tsKoe():[],neste=koe.find(p=>(p.d??1e12)>=(saved.d??1e12))||koe[0];lukkSkjema();refreshPois();if(neste)openSkjema(neste,false);else toast(`${obsName(saved)} er lagret.`);}
+    else refreshPois();
+    if(S.isNew||S.pend)Fugl.letter(saved);
+  }catch(e){if(ts===S){err.textContent=errText(e);err.hidden=false;btn.textContent='Lagre';}else toast(errText(e),7000);}
+  finally{btn.disabled=false;}
 }
-async function deleteWiz(){
-  const btn=$('#wzDelete');if(!btn.dataset.c){btn.dataset.c='1';btn.textContent='Trykk igjen for å slette';setTimeout(()=>{btn.dataset.c='';btn.textContent='Slett';},3000);return;}
-  btn.dataset.c='';btn.textContent='Slett';
-  try{await store.deleteObs(wz.orig||wz.o);state.pois=state.pois.filter(x=>x.id!==wz.o.id);$('#wizModal').hidden=true;refreshPois();}
-  catch(err){$('#wzErr').textContent=errText(err);$('#wzErr').hidden=false;}
+async function slettTreff(){
+  const btn=$('#tsSlett');if(!btn.dataset.c){btn.dataset.c='1';btn.textContent='Trykk igjen for å slette';setTimeout(()=>{btn.dataset.c='';btn.textContent='Slett treffet';},3000);return;}
+  const S=ts;
+  try{await store.deleteObs(S.orig);state.pois=state.pois.filter(x=>x.id!==S.o.id);if(ts===S)lukkSkjema();refreshPois();}
+  catch(err){$('#tsErr').textContent=errText(err);$('#tsErr').hidden=false;}
+}
+function bindSkjema(){
+  const f=$('#treffSkjema');
+  f.addEventListener('submit',e=>{e.preventDefault();saveSkjema();});
+  f.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!ts)return;
+    if(b.dataset.f)tsVelg(b.dataset.f,b.dataset.v);
+    else if(b.id==='tsLukk')forlatSkjema();
+    else if(b.id==='tsSlett')slettTreff();
+    else if(b.id==='tsMer'){lesSkjema();ts.mer=!ts.mer;b.setAttribute('aria-expanded',ts.mer);$('#tsMerFelt').hidden=!ts.mer;if(ts.mer)$('#tsMerFelt').scrollIntoView({block:'nearest'});}});
+  f.addEventListener('input',()=>{if(ts)ts.endret=true;});
+  f.addEventListener('change',e=>{if(!ts)return;
+    if(e.target.id==='tsTid'){placeAt(ts.o,e.target.value);if(ts.o.d!=null)setProgress(ts.o.d/state.T.total);tsFlyttet();}
+    else if(e.target.id==='tsMedia'){const file=e.target.files[0],stor=file&&store===Cloud&&file.size>50*1048576;ts.media=file&&!stor?file:undefined;$('#tsErr').hidden=!stor;if(stor)$('#tsErr').textContent='Fila er større enn 50 MB, som er grensen på gratisnivået i Supabase.';}});
+  $('#forkastJa').addEventListener('click',()=>forkastSvar(true));$('#forkastNei').addEventListener('click',()=>forkastSvar(false));
 }
 function placeAt(o,v){
   const T=state.T;if(!v)return;const [h,m]=v.split(':').map(Number);
@@ -2655,128 +2708,140 @@ function setLogMode(m){
   state.anaOpen=m==='ana';$('#ana').hidden=!state.anaOpen;$('#side').classList.toggle('open',!state.anaOpen);document.body.classList.toggle('ana-open',state.anaOpen);
   $$('#logMode button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));if(state.anaOpen)renderAnalysis();
 }
-function anaData(){
-  let trips=filteredTrips();
-  if(state.ana.dog!=='all')trips=trips.filter(t=>!!t.with_dog===(state.ana.dog==='med'));
+function anaData(hund=state.ana.dog){
+  let trips=seasonTrips();
+  if(hund!=='all')trips=trips.filter(t=>!!t.with_dog===(hund==='med'));
   const ids=new Set(trips.map(t=>t.id)),tById=Object.fromEntries(trips.map(t=>[t.id,t]));
   let obs=state.allObs.filter(o=>o.kind==='rype'&&ids.has(o.trip_id));
   if(state.ana.species!=='all')obs=obs.filter(o=>state.ana.species==='ukjent'?!o.species:(o.species||'').toLowerCase()===state.ana.species);
   return {trips,obs,tById};
 }
 const obsKey={ele:o=>CLS.ele(o.ele),slope:o=>CLS.slope(o.slope),asp:o=>CLS.asp(o.aspect,o.slope),hour:o=>o.seen_at?CLS.hour(Date.parse(o.seen_at)):null,wind:o=>o.wx?CLS.wind(o.wx.ws):null,temp:o=>o.wx?CLS.temp(o.wx.t):null};
+/* 90 % usikkerhet for n treff (eksakt for en Poisson-fordeling): antallet som ville gitt n eller flere, og n eller færre, i 5 % av tilfellene */
+const poissonCache=new Map();
+function poisson90(n){
+  let r=poissonCache.get(n);if(r)return r;
+  const cdf=(k,m)=>{let t=-m,sum=Math.exp(t);for(let i=1;i<=k;i++){t+=Math.log(m/i);sum+=Math.exp(t);}return sum;};
+  const los=f=>{let a=0,b=n+6*Math.sqrt(n+1)+6;for(let i=0;i<50;i++){const m=(a+b)/2;if(f(m))a=m;else b=m;}return (a+b)/2;};
+  r=[n?los(m=>1-cdf(n-1,m)<.05):0,los(m=>cdf(n,m)>.05)];poissonCache.set(n,r);return r;
+}
 function rateRows(D,key){
   const eff={},ok=new Set();
   for(const t of D.trips){const e=t.effort&&t.effort[key];if(!e||!Object.keys(e).length)continue;ok.add(t.id);for(const [k,m] of Object.entries(e))eff[k]=(eff[k]||0)+m;}
-  const cnt={},birds={};let used=0;
-  for(const o of D.obs){if(!ok.has(o.trip_id))continue;const k=obsKey[key](o);if(k==null)continue;used++;cnt[k]=(cnt[k]||0)+1;birds[k]=(birds[k]||0)+(o.count||1);}
+  const cnt={},birds={},bak={};let used=0;
+  for(const o of D.obs){if(!ok.has(o.trip_id))continue;const k=obsKey[key](o);if(k==null)continue;used++;cnt[k]=(cnt[k]||0)+1;birds[k]=(birds[k]||0)+(o.count||1);(bak[k]=bak[k]||[]).push(o);}
   const all=new Set([...Object.keys(eff),...Object.keys(cnt)]);
   const keys=ORD[key]?ORD[key].filter(k=>all.has(k)):[...all].sort((a,b)=>+b-+a);
-  return {rows:keys.map(k=>({key:k,min:eff[k]||0,n:cnt[k]||0,birds:birds[k]||0,rate:(eff[k]||0)>=15?(cnt[k]||0)/(eff[k]/60):null})),trips:ok.size,used};
+  return {rows:keys.map(k=>({key:k,min:eff[k]||0,n:cnt[k]||0,birds:birds[k]||0,obs:bak[k]||[],rate:(eff[k]||0)>=15?(cnt[k]||0)/(eff[k]/60):null})),trips:ok.size,used};
 }
 const turer=n=>`${n} tur${n===1?'':'er'}`;
 const fmtH=min=>min>=60?`${nf1.format(min/60)} t`:`${Math.round(min)} min`;
-function svgBars(rows,{label=r=>r.key,value=r=>r.rate,note=r=>`${r.n} treff · ${fmtH(r.min)}`,fmt=v=>nf1.format(v),color='var(--tekst)',empty='for lite tid'}={}){
-  const W=560,rh=28,lw=128,nw=150,bw=W-lw-nw-56,vals=rows.map(value).filter(v=>v!=null),max=Math.max(...vals,1e-6),H=rows.length*rh+4;
-  let s=`<svg viewBox="0 0 ${W} ${H}" role="img">`;
-  rows.forEach((r,i)=>{const y=i*rh+2,v=value(r),cy=y+rh/2;
-    s+=`<text x="${lw-10}" y="${cy}" text-anchor="end" dominant-baseline="central" class="sl">${esc(label(r))}</text>`;
-    s+=`<rect x="${lw}" y="${y+5}" width="${bw}" height="${rh-10}" rx="3" class="st"/>`;
-    if(v!=null){const w=Math.max(2,v/max*bw);s+=`<rect x="${lw}" y="${y+5}" width="${w}" height="${rh-10}" rx="3" fill="${typeof color==='function'?color(r):color}"/><text x="${lw+w+8}" y="${cy}" dominant-baseline="central" class="sv">${fmt(v)}</text>`;}
-    else s+=`<text x="${lw+8}" y="${cy}" dominant-baseline="central" class="sn">${empty}</text>`;
-    s+=`<text x="${W-2}" y="${cy}" text-anchor="end" dominant-baseline="central" class="sn">${note(r)}</text>`;
-  });
-  return s+'</svg>';
+/* Diagrammene i analysen. En rad har treffene bak tallet (obs). rate-rader har tid og treff per time, de andre er en fordeling. */
+const HOYDE=k=>`${nf0.format(+k)}–${nf0.format(+k+100)} moh`;
+const DOGNET_FOR={pr:{fn:p=>p.pr<0.5?'Opphold':p.pr<5?'0,5–5 mm':'Over 5 mm',ord:['Opphold','0,5–5 mm','Over 5 mm']},ws:{fn:p=>p.ws<4?'Under 4 m/s':p.ws<8?'4–8 m/s':'Over 8 m/s',ord:['Under 4 m/s','4–8 m/s','Over 8 m/s']}};
+const medRate=(key,min,obs)=>({key,min,n:obs.length,obs,rate:min>=15?obs.length/(min/60):null});
+function dognetFor(D,k){
+  const {fn,ord}=DOGNET_FOR[k],acc={},pre=t=>t&&t.effort&&t.weather_summary&&t.weather_summary.pre;
+  for(const t of D.trips)if(pre(t)){const x=acc[fn(pre(t))]=acc[fn(pre(t))]||{min:0,obs:[]};x.min+=t.effort.min;}
+  for(const o of D.obs){const p=pre(D.tById[o.trip_id]);if(p)acc[fn(p)].obs.push(o);}
+  return ord.filter(q=>acc[q]).map(q=>medRate(q,acc[q].min,acc[q].obs));
 }
-function svgStack(rows,parts,{label=r=>r.key,note=()=>''}={}){
-  const W=560,rh=28,lw=128,nw=150,bw=W-lw-nw-10,max=Math.max(...rows.map(r=>parts.reduce((s,p)=>s+(r.v[p.k]||0),0)),1e-6),H=rows.length*rh+4;
-  let s=`<svg viewBox="0 0 ${W} ${H}" role="img">`;
-  rows.forEach((r,i)=>{const y=i*rh+2,cy=y+rh/2;let x=lw;
-    s+=`<text x="${lw-10}" y="${cy}" text-anchor="end" dominant-baseline="central" class="sl">${esc(label(r))}</text><rect x="${lw}" y="${y+5}" width="${bw}" height="${rh-10}" rx="3" class="st"/>`;
-    for(const p of parts){const v=r.v[p.k]||0;if(!v)continue;const w=v/max*bw;s+=`<rect x="${x}" y="${y+5}" width="${Math.max(1,w-1)}" height="${rh-10}" rx="2" fill="${p.c}"/>`;x+=w;}
-    s+=`<text x="${W-2}" y="${cy}" text-anchor="end" dominant-baseline="central" class="sn">${note(r)}</text>`;
-  });
-  return s+'</svg>';
+function hundRader(){
+  /* sammenligner med og uten hund, så filteret for hund gjelder ikke her */
+  const D=anaData('all');return [['med','Med hund'],['uten','Uten hund']].map(([k,l])=>{const ids=new Set(D.trips.filter(t=>!!t.with_dog===(k==='med')&&t.effort).map(t=>t.id));return medRate(l,D.trips.reduce((s,t)=>s+(ids.has(t.id)?t.effort.min:0),0),D.obs.filter(o=>ids.has(o.trip_id)));}).filter(r=>r.min);
 }
-function svgRose(rows){
-  const S=320,c=S/2,R=112,map8=Object.fromEntries(rows.map(r=>[r.key,r])),max=Math.max(...rows.filter(r=>r.key!=='Flatt').map(r=>r.rate||0),1e-6);
-  let s=`<svg viewBox="0 0 ${S} ${S}" role="img" style="max-width:340px;margin-inline:auto">`;
-  for(const f of [.5,1])s+=`<circle cx="${c}" cy="${c}" r="${R*f}" class="grid"/>`;
-  DIRS.forEach((d,i)=>{
-    const r=map8[d],a=i*45,P=(ang,rad)=>[c+rad*Math.sin(ang*RAD),c-rad*Math.cos(ang*RAD)];
-    const lx=P(a,R+22);s+=`<text x="${lx[0]}" y="${lx[1]}" text-anchor="middle" dominant-baseline="central" class="sl">${d}</text>`;
-    if(!r||r.rate==null)return;const rr=Math.max(3,r.rate/max*R),p1=P(a-19,rr),p2=P(a+19,rr);
-    s+=`<path d="M${c},${c} L${p1[0]},${p1[1]} A${rr},${rr} 0 0 1 ${p2[0]},${p2[1]} Z" fill="var(--tekst)" fill-opacity="${.35+.6*r.rate/max}"><title>${d}: ${nf1.format(r.rate)} treff per time (${r.n} treff, ${fmtH(r.min)})</title></path>`;
-  });
-  return s+`<circle cx="${c}" cy="${c}" r="3" fill="var(--tekst)"/></svg>`;
+const fordel=(rader,obs)=>rader.map(([key,navn,f])=>({key,navn,obs:obs.filter(f)})).map(r=>({...r,n:r.obs.length}));
+const KREVER={terreng:'Regnes ut fra terrengmodellen når du åpner en tur i 3D.',vaer:'Krever værdata og klokkeslett på turen.',tid:'Krever klokkeslett på turen.',dognet:'Krever værdata for døgnet før. De hentes når du åpner turen.'};
+const DIAG=[
+  {id:'ele',navn:'Høyde',rad:HOYDE,flest:k=>`på ${HOYDE(k)}`,mellom:'høydelagene',rader:D=>rateRows(D,'ele').rows,tom:KREVER.tid},
+  {id:'asp',navn:'Eksposisjon',flest:k=>k==='Flatt'?'i flatt terreng':`i lier som heller mot ${k}`,mellom:'retningene lia heller',rader:D=>rateRows(D,'asp').rows,tom:KREVER.terreng},
+  {id:'slope',navn:'Helning',flest:k=>`der det heller ${k}`,mellom:'bratt og slakt terreng',rader:D=>rateRows(D,'slope').rows,tom:KREVER.terreng},
+  {id:'wind',navn:'Vind',flest:k=>`med vind ${k.toLowerCase()}`,mellom:'vindstyrkene',rader:D=>rateRows(D,'wind').rows,tom:KREVER.vaer},
+  {id:'temp',navn:'Temperatur',flest:k=>`når det er ${k.toLowerCase()}`,mellom:'temperaturene',rader:D=>rateRows(D,'temp').rows,tom:KREVER.vaer},
+  {id:'hour',navn:'Tid på døgnet',rad:k=>`Kl. ${k}`,flest:k=>`kl. ${k}`,mellom:'tidene på døgnet',rader:D=>rateRows(D,'hour').rows,tom:KREVER.tid},
+  {id:'pr',navn:'Nedbør døgnet før',flest:k=>`etter et døgn med ${k.toLowerCase()}${/mm/.test(k)?' nedbør':''}`,mellom:'nedbørsmengdene døgnet før',rader:D=>dognetFor(D,'pr'),tom:KREVER.dognet},
+  {id:'ws',navn:'Vind døgnet før',flest:k=>`etter et døgn med vind ${k.toLowerCase()}`,mellom:'vindstyrkene døgnet før',rader:D=>dognetFor(D,'ws'),tom:KREVER.dognet},
+  {id:'dog',navn:'Med og uten hund',flest:k=>k.toLowerCase(),mellom:'turer med og uten hund',rader:hundRader,tom:KREVER.tid},
+  {id:'hab',navn:'Miljø',fordeling:true,rader:D=>fordel(HABITATS.map(([k,l])=>[k,l,o=>o.habitat===k]),D.obs).filter(r=>r.n).sort((a,b)=>b.n-a.n),svar:R=>`De fleste treffene er i miljøet ${R[0].navn.toLowerCase()}`,tekst:'Her finnes ingen tid å regne mot, så fordelingen viser også hvilke miljøer dere går mest i.',tom:'Ingen treff har miljø ennå. Velg det i skjemaet når du fører inn et treff.'},
+  {id:'art',navn:'Art etter høyde',fordeling:true,rader:D=>[...new Set(D.obs.map(o=>CLS.ele(o.ele)).filter(k=>k!=null))].sort((a,b)=>b-a).flatMap(k=>fordel([['Lirype','lirype'],['Fjellrype','fjellrype']].map(([a,l])=>[`${k}-${a}`,`${HOYDE(k)}, ${l}`,o=>CLS.ele(o.ele)===k&&o.species===a]),D.obs)).filter(r=>r.n),
+    svar:(R,D)=>{const m=a=>{const e=D.obs.filter(o=>o.species===a&&o.ele!=null).map(o=>o.ele);return e.length?e.reduce((s,v)=>s+v,0)/e.length:null;},l=m('Lirype'),f=m('Fjellrype');return l==null||f==null?`${l==null?'Fjellrypene':'Lirypene'} er i snitt funnet på ${nf0.format(l??f)} moh`:`Fjellrypene er i snitt funnet ${nf0.format(Math.abs(f-l))} m ${f>=l?'høyere':'lavere'} enn lirypene`;},tom:'Ingen treff har både art og høyde ennå.'},
+  {id:'shot',navn:'Skudd og treff',fordeling:true,rader:D=>fordel(Object.entries(OUTCOMES).map(([k,l])=>[k,l,o=>o.outcome===k]),D.obs).filter(r=>r.n),svar:(R,D)=>{const t=D.obs.filter(o=>o.outcome==='traff').length,b=D.obs.filter(o=>o.outcome==='bom').length;return t+b?`Dere traff på ${nf0.format(t/(t+b)*100)} % av treffene der dere skjøt`:'Dere har ikke skutt på noen av treffene';},tom:'Ingen treff har skudd ennå.'},
+];
+/* Svaret på en faktor. Forskjell nevnes bare når hele streken for den beste raden ligger over snittet, og raden har minst tre treff. */
+function anaSvar(dg,R,D){
+  if(!R.length)return {svar:'Det finnes ikke nok data til dette diagrammet'};
+  if(dg.fordeling)return {svar:dg.svar(R,D)};
+  const min=R.reduce((s,r)=>s+r.min,0),n=R.reduce((s,r)=>s+r.n,0),snitt=min>=15?n/(min/60):null,med=R.filter(r=>r.rate!=null);
+  for(const r of med){const [a,b]=poisson90(r.n);r.lav=a/(r.min/60);r.hoy=b/(r.min/60);}
+  if(!med.length)return {svar:'Det er gått for kort tid til å sammenligne',snitt};
+  const best=med.reduce((a,b)=>b.rate>a.rate?b:a),funn=med.length>1&&best.n>=3&&best.lav>snitt?best:null;
+  return {svar:funn?`Dere finner flest ryper per time ${dg.flest(funn.key)}`:`Ingen tydelig forskjell mellom ${dg.mellom}`,snitt,funn};
 }
-const SPECIES_PARTS=[{k:'Lirype',c:'var(--tekst)',l:'Lirype'},{k:'Fjellrype',c:'var(--rod)',l:'Fjellrype'},{k:'',c:'#8b938e',l:'Usikker'}];
-const legend=parts=>`<div class="keyrow">${parts.map(p=>`<span><i style="background:${p.c}"></i>${p.l}</span>`).join('')}</div>`;
+function anaRad(dg,r,A,maks){
+  const navn=r.navn||(dg.rad||(k=>k))(r.key),pc=v=>(v/maks*100).toFixed(2)+'%',valgt=state.ana.rad===r.key,antall=`${r.n} treff`;
+  let strek='',tall,tekst;
+  if(dg.fordeling){tall=nf0.format(r.n);tekst=`${navn}: ${antall}`;strek=`<i class="stolpe" style="width:${pc(r.n)}"></i>`;}
+  else if(r.rate!=null){tall=nf1.format(r.rate);tekst=`${navn}: ${tall} treff per time, ${antall} på ${fmtH(r.min)}, 90 % sikkert mellom ${nf1.format(r.lav)} og ${nf1.format(r.hoy)}`;
+    strek=`<i class="snitt" style="left:${pc(A.snitt)}"></i><i class="strek" data-strek style="left:${pc(r.lav)};width:${pc(r.hoy-r.lav)}"></i><i class="punkt" style="left:${pc(r.rate)}"></i>`;}
+  else{tekst=`${navn}: ${antall} på ${fmtH(r.min)}, for lite tid til et tall`;}
+  return `<button type="button" class="ana-rad${A.funn===r?' funn':''}" data-rad="${esc(r.key)}" aria-pressed="${valgt}" aria-label="${esc(tekst)}"><span>${esc(navn)}</span><span class="spor">${strek||'<span>For lite tid</span>'}</span><span class="tall">${tall?`<b>${tall}</b>`:''}<span>${dg.fordeling?'treff':`${antall}, ${fmtH(r.min)}`}</span></span></button>`;
+}
+function anaTreff(rad,navn,D){
+  if(!rad)return '';
+  const os=rad.obs.slice().sort((a,b)=>Date.parse(b.seen_at||0)-Date.parse(a.seen_at||0));
+  return `<section class="ana-treff" aria-label="Treffene bak tallet"><h2>${esc(navn)}</h2><p>${rad.n} treff, ${nf0.format(rad.obs.reduce((s,o)=>s+(o.count||1),0))} fugler</p>
+    ${rad.n?'<button type="button" class="btn primary" id="anaKart">Vis treffene i kartet</button>':''}
+    <div>${os.map(o=>{const t=D.tById[o.trip_id]||{},ms=o.seen_at?Date.parse(o.seen_at):null;return `<button type="button" class="ana-t" data-treff="${o.id}"><b>${esc(obsName(o))}</b><span>${[ms?fmtDateShort(ms):'',esc(t.name||''),o.ele!=null?nf0.format(o.ele)+' moh':''].filter(Boolean).join(', ')}</span></button>`;}).join('')}</div></section>`;
+}
 function renderAnalysis(){
   if(!state.anaOpen)return;
-  const D=anaData(),obs=D.obs,trips=D.trips;
-  const effMin=trips.reduce((s,t)=>s+(t.effort?t.effort.min:0),0),effObs=obs.filter(o=>D.tById[o.trip_id]&&D.tById[o.trip_id].effort).length;
-  const birds=obs.reduce((s,o)=>s+(o.count||1),0),kull=obs.filter(o=>(o.count||1)>1),traff=obs.filter(o=>o.outcome==='traff').length,bom=obs.filter(o=>o.outcome==='bom').length,ikke=obs.filter(o=>o.outcome==='ikke').length,felt=obs.reduce((s,o)=>s+(o.shot||0),0);
+  const D=anaData(),obs=D.obs,trips=D.trips,dg=DIAG.find(d=>d.id===state.ana.diag)||DIAG[0],R=dg.rader(D),A=anaSvar(dg,R,D);
+  const rad=R.find(r=>r.key===state.ana.rad),radNavn=rad&&(rad.navn||(dg.rad||(k=>k))(rad.key)),maks=(dg.fordeling?Math.max(1,...R.map(r=>r.n)):Math.max(1e-6,...R.map(r=>r.hoy||0)))*1.02;
+  const effMin=trips.reduce((s,t)=>s+(t.effort?t.effort.min:0),0),effObs=obs.filter(o=>D.tById[o.trip_id].effort).length;
+  const birds=obs.reduce((s,o)=>s+(o.count||1),0),kull=obs.filter(o=>(o.count||1)>1),traff=obs.filter(o=>o.outcome==='traff').length,bom=obs.filter(o=>o.outcome==='bom').length,felt=obs.reduce((s,o)=>s+(o.shot||0),0);
   const seasons=[...new Set(state.trips.map(tripStart).filter(Boolean).map(seasonOf))].sort().reverse();
-  const chips=(name,cur,opts)=>`<div class="chips" data-f="${name}">${opts.map(([v,l])=>`<button data-v="${v}" class="${cur===v?'on':''}">${l}</button>`).join('')}</div>`;
-  const card=(title,why,body,foot)=>`<article class="acard"><h3>${title}</h3>${why?`<div class="why">${why}</div>`:''}${body}${foot?`<div class="foot">${foot}</div>`:''}</article>`;
-  const cards=[];
-  // elevation
-  const ele=rateRows(D,'ele');
-  cards.push(card('Høyde','Rypetreff per time dere gikk i hvert høydelag. Høyere stolpe betyr at dere fant mer rype der enn tiden dere brukte skulle tilsi.',ele.rows.length?svgBars(ele.rows,{label:r=>`${nf0.format(+r.key)}–${nf0.format(+r.key+100)} moh`}):'<div class="note">Ingen turer med tidsstempel ennå.</div>',`Treff per time · ${ele.used} treff fra ${turer(ele.trips)}`));
-  // species by elevation
-  const bands={};for(const o of obs){const k=CLS.ele(o.ele);if(k==null)continue;(bands[k]=bands[k]||{key:k,v:{},n:0});bands[k].v[o.species||'']=(bands[k].v[o.species||'']||0)+1;bands[k].n++;}
-  const bandRows=Object.values(bands).sort((a,b)=>+b.key-+a.key);
-  cards.push(card('Art etter høyde','Fordelingen av lirype og fjellrype i hvert høydelag.',bandRows.length?svgStack(bandRows,SPECIES_PARTS,{label:r=>`${nf0.format(+r.key)}–${nf0.format(+r.key+100)} moh`,note:r=>`${r.n} treff`})+legend(SPECIES_PARTS):'<div class="note">Ingen treff med høyde ennå.</div>'));
-  // habitat
-  const hab=HABITATS.map(([k,l])=>{const os=obs.filter(o=>o.habitat===k);const v={};os.forEach(o=>v[o.species||'']=(v[o.species||'']||0)+1);return {key:l,v,n:os.length,birds:os.reduce((s,o)=>s+(o.count||1),0)};}).filter(r=>r.n);
-  cards.push(card('Miljø','Hvor fuglene satt da dere fant dem. Her finnes ingen tid å korrigere mot, så fordelingen speiler også hvilke miljøer dere går mest i.',hab.length?svgStack(hab,SPECIES_PARTS,{note:r=>`${r.n} treff · ${r.birds} fugler`})+legend(SPECIES_PARTS):'<div class="note">Ingen treff med miljø ennå. Velg miljø i veiviseren når du registrerer rypetreff.</div>'));
-  // aspect
-  const asp=rateRows(D,'asp');const flat=asp.rows.find(r=>r.key==='Flatt');
-  cards.push(card('Eksposisjon','Hvilken vei lia heller. Lengre kile betyr flere treff per time dere gikk i lier med den retningen.',asp.trips?svgRose(asp.rows)+(flat&&flat.rate!=null?`<div class="note" style="text-align:center">Flatt terreng: ${nf1.format(flat.rate)} treff per time</div>`:''):'<div class="note">Beregnes fra terrengmodellen når du åpner en tur med 3D-terreng på.</div>',asp.trips?`${asp.used} treff fra ${turer(asp.trips)}`:''));
-  // slope
-  const sl=rateRows(D,'slope');
-  cards.push(card('Helning','Treff per time etter hvor bratt terrenget var, målt over omtrent 60 meter.',sl.trips?svgBars(sl.rows):'<div class="note">Beregnes fra terrengmodellen når du åpner en tur med 3D-terreng på.</div>',sl.trips?`${sl.used} treff fra ${turer(sl.trips)}`:''));
-  // wind & temp
-  const wi=rateRows(D,'wind'),te=rateRows(D,'temp');
-  cards.push(card('Vind','Treff per time etter vindstyrken mens dere gikk, fra værmodellen.',wi.trips?svgBars(wi.rows):'<div class="note">Krever værdata og tidsstempel på turen.</div>',wi.trips?`${wi.used} treff fra ${turer(wi.trips)}`:''));
-  cards.push(card('Temperatur','Treff per time etter lufttemperatur.',te.trips?svgBars(te.rows):'<div class="note">Krever værdata og tidsstempel på turen.</div>',te.trips?`${te.used} treff fra ${turer(te.trips)}`:''));
-  // time of day
-  const hr=rateRows(D,'hour');
-  cards.push(card('Tid på døgnet','Treff per time i hvert tidsrom.',hr.rows.length?svgBars(hr.rows,{label:r=>`kl. ${r.key}`}):'<div class="note">Krever tidsstempel på turen.</div>'));
-  // day before (trip level)
-  const preCls={pr:p=>p.pr<0.5?'Opphold':p.pr<5?'0,5–5 mm':'Over 5 mm',ws:p=>p.ws<4?'Under 4 m/s':p.ws<8?'4–8 m/s':'Over 8 m/s'};
-  const preRows=(fn,order)=>{const acc={};for(const t of trips){const pre=t.weather_summary&&t.weather_summary.pre;if(!pre||!t.effort)continue;const k=fn(pre);acc[k]=acc[k]||{key:k,min:0,n:0,trips:0};acc[k].min+=t.effort.min;acc[k].trips++;}for(const o of obs){const t=D.tById[o.trip_id],pre=t&&t.weather_summary&&t.weather_summary.pre;if(!pre||!t.effort)continue;acc[fn(pre)].n++;}return order.filter(k=>acc[k]).map(k=>({...acc[k],rate:acc[k].min>=15?acc[k].n/(acc[k].min/60):null}));};
-  const prR=preRows(preCls.pr,['Opphold','0,5–5 mm','Over 5 mm']),pwR=preRows(preCls.ws,['Under 4 m/s','4–8 m/s','Over 8 m/s']);
-  cards.push(card('Nedbør døgnet før','Treff per time etter hvor mye nedbør som kom de 24 timene før turen startet. Nysnø og regn flytter ofte fuglen.',prR.length?svgBars(prR,{note:r=>`${r.n} treff · ${turer(r.trips)}`}):'<div class="note">Krever værdata for døgnet før. Hentes automatisk når du åpner turen.</div>'));
-  cards.push(card('Vind døgnet før','Treff per time etter snittvinden de 24 timene før turen.',pwR.length?svgBars(pwR,{note:r=>`${r.n} treff · ${turer(r.trips)}`}):'<div class="note">Krever værdata for døgnet før.</div>'));
-  // dog
-  const dogRows=[['med','Med hund'],['uten','Uten hund']].map(([k,l])=>{const ts=filteredTrips().filter(t=>!!t.with_dog===(k==='med')&&t.effort);const ids=new Set(ts.map(t=>t.id));const os=state.allObs.filter(o=>o.kind==='rype'&&ids.has(o.trip_id)&&(state.ana.species==='all'||(state.ana.species==='ukjent'?!o.species:(o.species||'').toLowerCase()===state.ana.species)));const min=ts.reduce((s,t)=>s+t.effort.min,0);return {key:l,min,n:os.length,stand:os.filter(o=>o.dog_point).length,rate:min>=15?os.length/(min/60):null,trips:ts.length};});
-  const med=dogRows[0];
-  cards.push(card('Med og uten hund','Rypetreff per time på turer med og uten hund. Filteret for hund over gjelder ikke her.',svgBars(dogRows,{note:r=>`${r.n} treff · ${turer(r.trips)}`}),med.n?`Hunden tok stand på ${nf0.format(med.stand/med.n*100)} % av treffene med hund`:''));
-  // outcome
-  const tot=traff+bom+ikke;
-  cards.push(card('Skudd og treff',bom+traff?`Treffprosent ${nf0.format(traff/(traff+bom)*100)} %, regnet av skuddene som ble løsnet.`:'Ingen skudd registrert ennå.',tot?svgStack([{key:'Alle treff',v:{traff,bom,ikke},n:tot}],[{k:'traff',c:'var(--rod)'},{k:'bom',c:'var(--tekst)'},{k:'ikke',c:'#8b938e'}],{note:r=>`${r.n} treff`})+legend([{c:'var(--rod)',l:`Traff (${traff})`},{c:'var(--tekst)',l:`Bom (${bom})`},{c:'#8b938e',l:`Skjøt ikke (${ikke})`}]):'',felt?`${felt} fugler felt`:''));
-  const thin=obs.length<20||effMin<6*60;
-  $('#ana').innerHTML=`
-    <div class="ana-head"><h1>Analyse</h1><button class="btn" id="csvBtn">Last ned data (CSV)</button></div>
-    <div class="ana-filters">
-      <div><span class="lbl">Sesong</span>${chips('season',state.season,[['all','Alle'],...seasons.map(s=>[s,s])])}</div>
-      <div><span class="lbl">Art</span>${chips('species',state.ana.species,[['all','Alle'],['lirype','Lirype'],['fjellrype','Fjellrype'],['ukjent','Usikker']])}</div>
-      <div><span class="lbl">Hund</span>${chips('dog',state.ana.dog,[['all','Alle'],['med','Med hund'],['uten','Uten hund']])}</div>
-    </div>
-    <div class="kpis">
-      <div><span>Turer</span><b>${trips.length}</b><small>${fmtH(effMin)} i terrenget</small></div>
-      <div><span>Rypetreff</span><b>${obs.length}</b><small>${birds} fugler</small></div>
-      <div><span>Treff per time</span><b>${effMin>=15?nf1.format(effObs/(effMin/60)):'–'}</b><small>alle turer med tid</small></div>
-      <div><span>Kull</span><b>${obs.length?nf0.format(kull.length/obs.length*100)+' %':'–'}</b><small>${kull.length?`snitt ${nf1.format(kull.reduce((s,o)=>s+o.count,0)/kull.length)} fugler`:'av treffene'}</small></div>
-      <div><span>Treffprosent</span><b>${traff+bom?nf0.format(traff/(traff+bom)*100)+' %':'–'}</b><small>${felt} felt</small></div>
-    </div>
-    ${thin?`<div class="warnbox">Foreløpig lite data: ${obs.length} rypetreff og ${fmtH(effMin)} i terrenget. Mønstrene under kan skyldes tilfeldigheter. Med 40 til 50 rypetreff fordelt på flere turer begynner forskjellene å bety noe.</div>`:''}
-    <div class="ana-grid">${cards.join('')}</div>
-    <div class="note" style="margin-top:16px;max-width:80ch">Slik regnes det: For hver tur deles sporet i biter på 30 sekunder, og tiden summeres per høydelag, helning, eksposisjon, vind, temperatur og tidsrom. Treff per time er antall rypetreff i en kategori delt på timene dere brukte der. Helning og eksposisjon kommer fra en terrengmodell med omtrent 30 meters oppløsning, og været er modellverdier. Kategorier med under 15 minutter får ikke tall.</div>`;
-  $$('#ana .chips').forEach(g=>$$('button',g).forEach(b=>b.addEventListener('click',()=>{const f=g.dataset.f,v=b.dataset.v;if(f==='season'){state.season=v;renderLog();updateTrackSource();updateObsSource();}else state.ana[f]=v;renderAnalysis();})));
-  $('#csvBtn').addEventListener('click',exportCSV);
+  const chips=(name,navn,cur,opts)=>`<div class="chips" data-f="${name}" role="group" aria-label="${navn}">${opts.map(([v,l])=>`<button type="button" data-v="${v}" class="${cur===v?'on':''}" aria-pressed="${cur===v}">${l}</button>`).join('')}</div>`;
+  const el=$('#ana'),rull=el.scrollTop,fokus=document.activeElement&&el.contains(document.activeElement)&&['data-diag','data-rad'].map(a=>document.activeElement.hasAttribute(a)&&`[${a}="${CSS.escape(document.activeElement.getAttribute(a))}"]`).find(Boolean);
+  el.innerHTML=`<div class="ana-valg" role="group" aria-label="Diagram">${DIAG.map(d=>`<button type="button" data-diag="${d.id}" aria-pressed="${d===dg}">${d.navn}</button>`).join('')}</div>
+    <div class="ana-midt">
+      <div class="ana-filters">${chips('season','Sesong',state.season,[['all','Alle sesonger'],...seasons.map(s=>[s,s])])}${chips('species','Art',state.ana.species,[['all','Alle arter'],['lirype','Lirype'],['fjellrype','Fjellrype'],['ukjent','Usikker']])}${chips('dog','Hund',state.ana.dog,[['all','Alle turer'],['med','Med hund'],['uten','Uten hund']])}</div>
+      <article data-diagram="${dg.id}"><h2>${A.svar}</h2>
+        ${dg.fordeling?(dg.tekst&&R.length?`<p>${dg.tekst}</p>`:''):R.length?'<p>Tallet er rypetreff per time dere gikk. Streken viser hvor det ligger med 90 % sikkerhet, og den loddrette linja er snittet.</p>':''}
+        ${obs.length<50?`<p>Utvalget har ${obs.length} treff. Med under 50 kan forskjellene være tilfeldige.</p>`:''}
+        ${R.length?`<div class="ana-rader">${R.map(r=>anaRad(dg,r,A,maks)).join('')}</div>`:`<p>${dg.tom}</p>`}
+      </article>
+      ${anaTreff(rad,radNavn,D)}
+      <div class="kpis">
+        <div><b>${trips.length}</b><span>${trips.length===1?'tur':'turer'}</span></div>
+        <div><b>${fmtH(effMin)}</b><span>i terrenget</span></div>
+        <div><b>${obs.length}</b><span>rypetreff</span></div>
+        <div><b>${birds}</b><span>fugler</span></div>
+        <div><b>${effMin>=15?nf1.format(effObs/(effMin/60)):'–'}</b><span>treff per time</span></div>
+        <div><b>${obs.length?nf0.format(kull.length/obs.length*100)+' %':'–'}</b><span>av treffene er kull</span></div>
+        <div><b>${traff+bom?nf0.format(traff/(traff+bom)*100)+' %':'–'}</b><span>traff når dere skjøt</span></div>
+        <div><b>${felt}</b><span>felt</span></div>
+      </div>
+      <div class="ana-bunn"><button type="button" class="btn" id="csvBtn">Last ned data (CSV)</button>
+        <details><summary>Slik regnes det ut</summary><p>Sporet på hver tur deles i biter på 30 sekunder, og tiden summeres per høydelag, helning, eksposisjon, vind, temperatur og tidsrom. Treff per time er antall rypetreff delt på timene dere brukte der. Helning og eksposisjon kommer fra en terrengmodell med omtrent 30 meters oppløsning, og været er modellverdier. Under 15 minutter gir ikke tall.</p></details></div>
+    </div>`;
+  el.scrollTop=rull;if(fokus){const f=$(fokus,el);if(f)f.focus({preventScroll:true});}
 }
+function bindAnalysis(){
+  $('#ana').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const f=b.closest('.chips');
+    if(b.dataset.diag){state.ana.diag=b.dataset.diag;state.ana.rad=null;renderAnalysis();}
+    else if(b.dataset.rad!=null){state.ana.rad=state.ana.rad===b.dataset.rad?null:b.dataset.rad;renderAnalysis();}
+    else if(f){if(f.dataset.f==='season'){state.season=b.dataset.v;renderLog();updateTrackSource();updateObsSource();}else state.ana[f.dataset.f]=b.dataset.v;state.ana.rad=null;renderAnalysis();const n=$(`#ana [data-f="${f.dataset.f}"] [data-v="${b.dataset.v}"]`);if(n)n.focus({preventScroll:true});}
+    else if(b.dataset.treff){const o=state.allObs.find(x=>x.id===b.dataset.treff);if(o){setLogMode('map');openTrip(o.trip_id,o.id);}}
+    else if(b.id==='anaKart')visUtvalg();
+    else if(b.id==='csvBtn')exportCSV();});
+}
+/* treffene bak en rad i analysen, vist i kartet og turlista */
+function visUtvalg(){
+  const D=anaData(),dg=DIAG.find(d=>d.id===state.ana.diag)||DIAG[0],r=dg.rader(D).find(r=>r.key===state.ana.rad);if(!r)return;
+  state.utvalg={ids:new Set(r.obs.map(o=>o.id)),turer:new Set(r.obs.map(o=>o.trip_id)),navn:r.navn||(dg.rad||(k=>k))(r.key)};
+  setLogMode('map');oppdaterLogg();
+}
+function oppdaterLogg(){renderLog();updateTrackSource();updateObsSource();fitLog();}
 function exportCSV(){
   const D=anaData(),dec=v=>v==null||!isFinite(v)?'':String(Math.round(v*10)/10).replace('.',',');
   const q=v=>{const s=v==null?'':String(v);return /[;"\n]/.test(s)?`"${s.replace(/"/g,'""')}"`:s;};
@@ -2886,6 +2951,17 @@ async function enterApp(){
   setView('log');await loadLog(true);
   if(store===Cloud)fetchKlokke();
 }
+/* Escape går ett steg tilbake: det øverste som er åpent, lukkes. */
+function ettStegTilbake(dialog){
+  if(!$('#menu').hidden){$('#menu').hidden=true;$('#acctBtn').focus();}
+  else if(!$('#cinema').hidden)closeCinema();
+  else if(forkastSvar)forkastSvar(false);
+  else if(dialog)$('#'+dialog).hidden=true;
+  else if(ts)forlatSkjema();
+  else if(state.addMode)stopAdd();
+  else if(!$('#poiCard').hidden)closePoi();
+  else if(document.body.classList.contains('present'))setPresent(false);
+}
 function bindUI(){
   $('#rail').insertAdjacentHTML('beforeend',CAMS.map(c=>`<button class="cam${c.id==='overview'?' on':''}" data-cam="${c.id}" title="${c.label} (${c.key})">${ICON[c.id]}<span>${c.label}</span><kbd>${c.key}</kbd></button>`).join(''));
   $$('.cam').forEach(b=>b.addEventListener('click',()=>{if(!state.terrainOn&&b.dataset.cam!=='top'&&b.dataset.cam!=='free')setTerrain(true);setCamMode(b.dataset.cam);}));
@@ -2893,14 +2969,13 @@ function bindUI(){
   $('#durSel').addEventListener('change',e=>state.duration=+e.target.value);
   $('#brand').addEventListener('click',showLog);
   $$('#logMode button').forEach(b=>b.addEventListener('click',()=>setLogMode(b.dataset.m)));
-  $$('[data-close]',$('#wizModal')).forEach(b=>b.addEventListener('click',()=>$('#wizModal').hidden=true));
-  $('#wzBack').addEventListener('click',wzBack);$('#wzNext').addEventListener('click',wzNextBtn);$('#wzSave').addEventListener('click',saveWiz);$('#wzDelete').addEventListener('click',deleteWiz);$('#crumbLog').addEventListener('click',showLog);
+  bindSkjema();bindAnalysis();$('#crumbLog').addEventListener('click',showLog);
   $('#newTripBtn').addEventListener('click',()=>$('#gpxInput').click());
   $('#restoreInput').addEventListener('change',e=>{const f=e.target.files[0];if(f)importBackup(f);e.target.value='';});
   /* på iPhone gjør accept .gpx-, .tcx- og .fit-filer grå i Filer-appen. Filtypen sjekkes uansett når fila leses. */
   if(matchMedia('(pointer: coarse)').matches)$('#gpxInput').removeAttribute('accept');
   $('#gpxInput').addEventListener('change',e=>{const f=e.target.files[0];if(f)beginNewTrip(f);e.target.value='';});
-  $('#addPoiBtn').addEventListener('click',()=>state.addMode?stopAdd():startAdd('rype'));$('#addOtherBtn').addEventListener('click',()=>state.addMode?stopAdd():startAdd('other'));$('#cancelAdd').addEventListener('click',stopAdd);$('#lostYes').addEventListener('click',addLostObs);$('#lostNo').addEventListener('click',dismissLostObs);$('#useTimeline').addEventListener('click',wizardAtTimeline);
+  $('#addPoiBtn').addEventListener('click',nyttTreff);$('#addOtherBtn').addEventListener('click',()=>state.addMode?stopAdd():startAdd('other'));$('#cancelAdd').addEventListener('click',stopAdd);$('#lostYes').addEventListener('click',addLostObs);$('#lostNo').addEventListener('click',dismissLostObs);$('#useTimeline').addEventListener('click',treffVedMarkor);
   $('#presentBtn').addEventListener('click',()=>setPresent(true));$('#exitPresent').addEventListener('click',()=>setPresent(false));
   $('#exportBtn').addEventListener('click',openExport);
   $('#panelToggle').addEventListener('click',()=>$('#side').classList.toggle('open'));
@@ -2938,9 +3013,13 @@ function bindUI(){
   addEventListener('dragover',e=>e.preventDefault());
   addEventListener('drop',e=>{e.preventDefault();dragN=0;$('#drop').hidden=true;if(!$('#auth').hidden)return;const f=[...e.dataTransfer.files].find(f=>/\.(gpx|tcx|fit)$/i.test(f.name)||f.type.includes('xml'));if(f)beginNewTrip(f);else toast('Slipp en .gpx-, .tcx- eller .fit-fil.');});
   addEventListener('keydown',e=>{
-    if(e.target.closest('input,textarea,select')||state.exporting||!$('#auth').hidden)return;
-    if(e.key==='Escape'){if(!$('#cinema').hidden)closeCinema();else{const open=['wizModal','poiModal','tripModal','cfgModal','pwModal','exportModal'].find(id=>!$('#'+id).hidden);if(open)$('#'+open).hidden=true;else if(state.addMode)stopAdd();else if(!$('#poiCard').hidden)closePoi();else if(document.body.classList.contains('present'))setPresent(false);}return;}
-    if(['wizModal','poiModal','tripModal','cfgModal','pwModal','exportModal'].some(id=>!$('#'+id).hidden)||state.view!=='trip')return;
+    if(state.exporting||!$('#auth').hidden)return;
+    const dialog=['poiModal','tripModal','cfgModal','pwModal','exportModal'].find(id=>!$('#'+id).hidden);
+    if(e.key==='Escape'){e.preventDefault();ettStegTilbake(dialog);return;}
+    if(e.target.closest('input,textarea,select')||dialog||forkastSvar||e.ctrlKey||e.metaKey||e.altKey)return;
+    if(state.view!=='trip')return;
+    if((e.key==='n'||e.key==='N')&&!ts){e.preventDefault();nyttTreff();return;}
+    if(e.target.closest('button,summary,[role=slider]')&&(e.key===' '||e.key==='Enter'))return;
     if(e.key===' '){e.preventDefault();setPlaying(!state.playing);}
     else if(e.key==='ArrowRight')setProgress(state.progress+(e.shiftKey?.05:.01),true);
     else if(e.key==='ArrowLeft')setProgress(state.progress-(e.shiftKey?.05:.01),true);
