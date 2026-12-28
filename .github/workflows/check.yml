@@ -37,7 +37,7 @@ jobs:
     runs-on: ubuntu-latest
     # Nettleseren og systempakkene ligger i bildet, så de hentes ikke med apt fra Ubuntu-speilet (det kan ta lang tid).
     # Versjonen må være lik @playwright/test i package.json (sjekkes i scripts/repo-rules.js).
-    container: mcr.microsoft.com/playwright:v1.63.0-noble
+    container: mcr.microsoft.com/playwright:v1.65.2-noble
     timeout-minutes: 15 # sikkerhetsmargin, ikke et mål
     strategy:
       fail-fast: false # alle røde tester skal vises i samme kjøring

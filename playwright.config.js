@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { defineConfig } from '@playwright/test';
 
 // Mobiltestene (docs/specs/mobil.md) kjører i egne prosjekter med telefon i Chromium og WebKit. Resten kjører i chromium.
@@ -13,6 +14,11 @@ const IKKE_CHROMIUM = /^(?!.*\b(AK3|AK4|AK8|AK11|AK12|AK13|AK14|AK15|Oppsett):).
 const AK15 = /\bAK15:/;
 const telefon = { isMobile: true, hasTouch: true, deviceScaleFactor: 3 };
 
+// Skymiljøet til Claude har en ferdig installert Chromium, som kan ha en annen versjon enn den Playwright ser etter,
+// og kan ikke laste ned en ny. CI og andre maskiner bruker Playwrights egen.
+const SKY = '/opt/pw-browsers/chromium_headless_shell';
+const chromium = { browserName: 'chromium', ...(!process.env.CI && existsSync(SKY) ? { launchOptions: { executablePath: SKY } } : {}) };
+
 export default defineConfig({
   testDir: 'tests',
   timeout: 60_000,
@@ -22,8 +28,8 @@ export default defineConfig({
   reporter: process.env.CI ? 'list' : undefined,
   use: { baseURL: 'http://127.0.0.1:4173' },
   projects: [
-    { name: 'chromium', testIgnore: MOBIL, use: { browserName: 'chromium' } },
-    { name: 'mobil-chromium', testMatch: MOBIL, grepInvert: IKKE_CHROMIUM, use: { browserName: 'chromium', ...telefon } },
+    { name: 'chromium', testIgnore: MOBIL, use: chromium },
+    { name: 'mobil-chromium', testMatch: MOBIL, grepInvert: IKKE_CHROMIUM, use: { ...chromium, ...telefon } },
     { name: 'mobil-webkit', testMatch: MOBIL, grepInvert: [BARE_CHROMIUM, IKKE_WEBKIT, AK15], use: { browserName: 'webkit', ...telefon } },
   ],
   webServer: {
