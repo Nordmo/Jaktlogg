@@ -41,7 +41,7 @@ Alle i laget ser alle turer og observasjoner. Hver person kan bare endre og slet
 - **Rypetreff**: trykk på knappen for å legge treffet der du er på tidslinjen, eller trykk lenge (høyreklikk på PC) i kartet der rypene satt. Skjemaet spør om antall fugler, skudd, art, drakt og hvor de satt, og **Mer** viser resten. På telefon flytter **Flytt** treffet til et annet sted. Høyde, helning, eksposisjon og vær lagres automatisk med treffet.
 - **Annet punkt**: bilder, dronevideoer, annet vilt og notater.
 - **Lag video**: en ferdig turfilm med lyd, laget på enheten din. Stedet er skjult med mindre du slår det av. Kartvideo er den gamle videoen fra kartet.
-- **Jaktloggen** viser alle turer og ryper på ett kart, med sesongfilter og varmekart.
+- **Jaktloggen** viser alle turer og ryper på ett kart, med sesongfilter og varmekart. På stor skjerm kan du også søke i turene og sortere dem. Hver tur har sin egen adresse, og bare de som har tilgang til turen, kan åpne den.
 - **Nye turer fra klokka** (bare for den som har koblet til Garmin, se under): boksen over turlisten viser turer av typen «Hike» fra denne sesongen som ikke er lagt inn ennå. **Legg inn** åpner turdialogen med fila fra klokka, med rundetrykkene som rypetreff. **Ikke jakt** skjuler turen, og **Vis skjulte turer** lar deg hente den tilbake.
 - **Analyse** viser rypetreff per time etter høyde, helning, eksposisjon, vind, temperatur og tid på døgnet, korrigert for hvor lenge dere faktisk gikk i hver kategori. Den viser også art etter høyde, miljø, hund mot uten hund og treffprosent. **Last ned data (CSV)** gir alle treffene som regneark.
 

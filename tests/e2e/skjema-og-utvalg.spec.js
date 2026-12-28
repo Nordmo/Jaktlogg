@@ -24,7 +24,7 @@ test('«Vis treffene i kartet» kan slås av igjen, og telleren følger utvalget
   await page.locator('#anaKart').click();
   await expect(page.locator('.trip')).toHaveCount(1);
   await expect(page.locator('#tripCount')).toHaveText('1 av 3 turer');
-  await page.locator('#pane-log').getByRole('button', { name: 'Vis alle turer' }).click();
+  await page.locator('#pane-log').getByRole('button', { name: 'Fjern utvalget' }).click();
   await expect(page.locator('.trip')).toHaveCount(3);
   await expect(page.locator('#tripCount')).toHaveText('3 turer');
 });
@@ -35,11 +35,11 @@ test('et påbegynt rypetreff blir ikke stående når turen forlates', async ({ p
   await apneTur(page);
   await page.locator('#addPoiBtn').click();
   await page.locator('#treffSkjema [data-f="antall"][data-v="3"]').click();
-  await page.locator('#crumbLog').click();
+  await page.locator('#brand').click(); // panelet med «Alle turer» er dekket av skjemaet
   await expect(page.locator('#forkast')).toBeVisible();
   await page.locator('#forkastNei').click();
   await expect(page.locator('#treffSkjema')).toBeVisible();
-  await page.locator('#crumbLog').click();
+  await page.locator('#brand').click();
   await page.locator('#forkastJa').click();
   await expect(page.locator('#treffSkjema')).toBeHidden();
   await expect(page.locator('.trip').first()).toBeVisible();

@@ -52,6 +52,7 @@ small{font-size:inherit}
 .crumbs button:hover{text-decoration:underline}
 .crumbs b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .spacer{flex:1}
+.knapperad{display:flex;gap:12px}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:36px;padding:0 12px;border-radius:var(--r);border:0;background:var(--tone);font-weight:700;white-space:nowrap}
 .btn:disabled{opacity:.5;cursor:default}
 .btn svg{width:18px;height:18px;flex:none}
@@ -76,7 +77,6 @@ small{font-size:inherit}
 .stage.adding #map .maplibregl-canvas{cursor:crosshair}
 
 .rail{position:absolute;left:14px;top:14px;display:flex;flex-direction:column;gap:2px;padding:8px;border-radius:var(--r);background:var(--flate);z-index:5}
-.rail .eyebrow{padding:0 8px 4px}
 .cam{display:grid;grid-template-columns:20px 1fr;align-items:center;gap:8px;width:142px;min-height:36px;padding:0 8px;border-radius:var(--r);border:0;background:transparent;text-align:left}
 .cam svg{width:19px;height:19px}
 .cam kbd{display:none}
@@ -188,6 +188,8 @@ textarea.inp{min-height:76px;resize:vertical;display:block}
 .klokke-rad>span:last-child{display:flex;gap:8px}
 .klokke .lenke{justify-self:start;border:0;background:none;padding:4px 0;font:inherit;text-decoration:underline}
 #tripCount{margin-top:-8px;margin-bottom:-16px}
+.sorter{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center}
+.sorter .sel{min-height:36px;padding-block:6px}
 .trips{display:grid;gap:4px;margin-inline:-8px}
 .trip{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 16px;text-align:left;width:100%;padding:12px 8px;border-radius:var(--r);border:0;background:transparent}
 .trip:hover,.trip.hl{background:var(--tone)}
@@ -276,6 +278,7 @@ textarea.inp{min-height:76px;resize:vertical;display:block}
 .linkbtn{border:0;background:none;padding:4px 0;text-align:left;text-decoration:underline}
 
 /* Skjemaet for rypetreff */
+.skjema .side{visibility:hidden}
 .ts{grid-area:side;z-index:21;display:flex;flex-direction:column;min-height:0;background:var(--flate)}
 .ts>header,.ts>footer{display:flex;align-items:center;gap:8px;padding:12px 16px}
 .ts>header{justify-content:space-between}
@@ -331,29 +334,89 @@ textarea.inp{min-height:76px;resize:vertical;display:block}
 /* MapLibre-knappene */
 .maplibregl-ctrl-group{background:var(--flate)!important;border-radius:var(--r)!important;box-shadow:none!important}
 .maplibregl-ctrl-group button+button{border-top:0!important}
-.maplibregl-ctrl-group button:focus-visible{outline-offset:-3px;box-shadow:none}
+.maplibregl-ctrl-group button:focus-visible{outline:3px solid var(--rod)!important;outline-offset:-3px;box-shadow:none!important}
 .maplibregl-ctrl-attrib{font:400 12px/1.6 var(--skrift)}
 .maplibregl-ctrl-attrib,.maplibregl-ctrl-attrib a{color:var(--tekst)!important}
 .maplibregl-ctrl-attrib,.maplibregl-ctrl-attrib.maplibregl-compact{background-color:var(--flate)!important}
 @media (prefers-color-scheme:dark){.maplibregl-ctrl-group button .maplibregl-ctrl-icon,.maplibregl-ctrl-attrib-button{filter:invert(1)}}
 
-.panel-toggle{display:none!important}
-@media (min-width:820px) and (max-width:980px) and (min-height:500px){
-  .app,.view-log .app{grid-template-columns:minmax(0,1fr)}
-  .app{grid-template-rows:54px minmax(0,1fr) auto;grid-template-areas:"top" "stage" "tl"}
-  .view-log .app{grid-template-rows:54px minmax(0,1fr);grid-template-areas:"top" "stage"}
-  .side{position:fixed;right:0;top:54px;bottom:0;width:min(380px,92vw);z-index:20;transform:translateX(100%);visibility:hidden;transition:transform .2s,visibility .2s}
-  .side.open{transform:none;visibility:visible}
-  .panel-toggle{display:inline-flex!important}
-  .btn .lbl-s,.brand span{display:none}
-  .rail .cam{width:auto;grid-template-columns:20px}
-  .rail .cam span,.rail .eyebrow{display:none}
-  .exp{grid-template-columns:1fr}
-  .legend{display:none}
-  .hint{left:80px;right:70px;transform:none;flex-wrap:wrap;justify-content:center}
-  .fps{left:84px}
+/* Stor skjerm: panelet står til venstre hele tiden, kartet til høyre og tidslinja under kartet. */
+@media (min-width:820px) and (min-height:500px){
+  .kun-tlf{display:none!important}
+  .app,.view-log .app{grid-template-columns:360px minmax(0,1fr);grid-template-rows:56px minmax(0,1fr) auto;grid-template-areas:"top top" "side stage" "side tl"}
+  .top .btn:not(.primary),.top .acct{background:var(--tone)}
+  #sok{flex:0 1 340px;min-height:36px;padding-block:6px}
+  .side{overflow:auto}
+  .pane{flex:none;overflow:visible}
+  .view-log .pane{padding-top:8px}
+  .seg button.on,.ana-valg button[aria-pressed=true],.ana .chips .on,#seasons .on{background:var(--flate);color:var(--tekst);font-weight:700}
+  .mapbar .seg button.on,.rail .cam.on{background:var(--tone);color:var(--tekst)}
+  .ana .chips,#seasons{gap:2px;padding:2px;border-radius:var(--r);background:var(--tone);justify-self:start;align-self:start}
+  .ana .chips button,#seasons button{background:none;border-radius:6px;min-height:34px;padding:0 10px}
+  .seg button:not(.on):hover,.ana .chips button:not(.on):hover,#seasons button:not(.on):hover,.ana-valg button:not([aria-pressed=true]):hover{text-decoration:underline;text-underline-offset:4px}
+
+  .turhode{padding:0 16px 8px;display:grid;gap:12px}
+  .turnav{position:sticky;top:0;z-index:2;display:flex;gap:4px;margin:0 -16px;padding:4px 16px 8px;background:var(--flate)}
+  .turnav .btn{padding:0 10px;height:34px}
+  #crumbLog{margin-right:auto}
+  #turTopp{display:grid;gap:16px}
+  #turTopp h2{font-size:28px;line-height:1.15;overflow-wrap:anywhere}
+  #turTopp p{margin:4px 0 0}
+  .fire{display:flex;justify-content:space-between;gap:12px}
+  .fire b,.fire span{display:block}
+  .fire b{font-size:28px;line-height:1.1;font-variant-numeric:tabular-nums}
+  .fire span{font-size:14px}
+  .side .knapperad{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .side .knapperad svg{display:none}
+  #tsFlytt{display:none}
+  .poi-row{grid-template-columns:20px minmax(0,1fr);min-height:52px}
+  .poi-row .ic{width:20px;height:20px;background:none}
+  .poi-row[aria-current=true]{background:var(--tone)}
+  .side .card{position:static;width:auto;max-width:none;max-height:none;margin:-8px 0 8px;border-radius:0 0 var(--r) var(--r);background:var(--tone);overflow:hidden}
+  .side .card .x,.side .card h3{display:none}
+  .side .card .body{padding:4px 16px 12px 40px}
+  .side .card .btn:not(.primary){background:var(--flate)}
+
+  .rail{flex-direction:row;padding:2px;gap:0}
+  .cam{display:block;width:auto;min-height:34px;padding:0 12px;border-radius:6px;white-space:nowrap}
+  .cam svg,.cam[data-cam=top],.cam[data-cam=free],body:not(.present) .cam:is([data-cam=drone],[data-cam=side],[data-cam=orbit]){display:none}
+  .mapbar{left:14px;right:auto;bottom:38px;flex-wrap:wrap;max-width:calc(100% - 28px)}
+  .kartvalg{right:auto;left:14px;bottom:84px;max-height:calc(100% - 98px)}
+  .legend{top:14px;bottom:auto;flex-wrap:wrap;gap:4px 16px;max-width:calc(100% - 76px)}
+  .loading{top:62px;bottom:auto}
+  .hint{top:62px;width:max-content;max-width:calc(100% - 28px)}
+  .card{max-height:calc(100% - 100px)}
+  .maplibregl-ctrl-top-right .maplibregl-ctrl{margin:14px 14px 0 0}
+  .maplibregl-ctrl-group button{width:36px;height:36px}
+  .poi-mk .mk,.tick .mk{transition:transform .15s}
+  .poi-mk[aria-current=true]{z-index:2}
+  .poi-mk[aria-current=true] .mk,.tick[aria-current=true] .mk{transform:scale(1.25)}
+
+  .play{width:40px;height:40px}
+  .readout{flex-wrap:wrap;height:42px;gap:0 24px}
+  #kurve button:disabled{opacity:.5;cursor:default}
+
+  .ana{position:fixed;inset:56px 0 0;display:grid;grid-template-columns:240px minmax(0,1fr);padding:0}
+  .ana-valg{flex-direction:column;flex-wrap:nowrap;gap:2px;margin:0;padding:16px 8px;background:var(--tone);position:sticky;top:0;align-self:start;min-height:calc(100dvh - 56px)}
+  .ana-valg button{min-height:40px;background:none}
+  .ana-midt{grid-template-columns:minmax(0,1fr) minmax(240px,320px);gap:24px 40px;padding:16px 24px 32px;max-width:1240px}
+  .ana-midt>*{grid-column:1}
+  .ana-midt>.ana-filters{grid-column:1/-1}
+  .ana-midt>.ana-treff{grid-column:2;grid-row:2/6}
+  .ana-midt:not(:has(.ana-treff))>*{grid-column:1/-1;max-width:900px}
+
+  .present .app,.present.view-log .app{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);grid-template-areas:"stage"}
+  .present .ts,.present #lagvalg,.present #kartBtn{display:none}
+  .present .mapbar{bottom:206px}
 }
-@media (prefers-reduced-motion:reduce){.side{transition:none}}
+@media (min-width:820px) and (max-width:1100px) and (min-height:500px){
+  .app,.view-log .app{grid-template-columns:340px minmax(0,1fr)}
+  .brand span,.dur span{display:none}
+  .ana{grid-template-columns:200px minmax(0,1fr)}
+  .ana-midt{grid-template-columns:minmax(0,1fr)}
+  .ana-midt>.ana-treff{grid-column:1;grid-row:auto}
+}
+@media (prefers-reduced-motion:reduce){.side,.poi-mk .mk,.tick .mk{transition:none}}
 /* Berøringsskjerm: trykkflater på minst 44×44 px. Knappene har en usynlig kant på 2 px rundt (::after), så også de runde
    hjørnene tar imot trykk. Naboene står derfor minst 4 px fra hverandre. */
 @media (pointer:coarse){
@@ -381,6 +444,7 @@ textarea.inp{min-height:76px;resize:vertical;display:block}
    arket og over kartet. Kartet slutter der det lukkede arket begynner, så det ikke tegnes under det. */
 .fane,.ark,.over-kart,.flytt,.sikte,.mini{display:none}
 @media (max-width:819.98px),(max-height:499.98px){
+  .kun-stor{display:none!important}
   :root{--fane:calc(64px + env(safe-area-inset-bottom,0px));--lav:calc(180px + env(safe-area-inset-bottom,0px));--topp:max(12px,env(safe-area-inset-top,0px));--gli:.18s cubic-bezier(.2,.8,.2,1)}
   .app{display:block;position:relative}
   .top{display:none}
@@ -533,27 +597,24 @@ textarea.inp{min-height:76px;resize:vertical;display:block}
       <svg viewBox="0 0 30 20" fill="none" aria-hidden="true"><path d="M1 18 L10 5 L15 11 L19 7 L29 18" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M4 18 C9 15 13 16 16 13 S23 10 27 12" stroke="var(--rod)" stroke-width="2"/></svg>
       <span>Høydespor</span>
     </button>
-    <nav class="crumbs"><button id="crumbLog">Jaktlogg</button><b class="trip-only" id="crumbTrip"></b></nav>
-    <div class="seg log-only" id="logMode" role="group" aria-label="Visning"><button data-m="map" class="on">Kart</button><button data-m="ana">Analyse</button></div>
+    <nav class="crumbs kun-tlf"><b class="trip-only" id="crumbTrip"></b></nav>
+    <div class="seg" id="logMode" role="group" aria-label="Visning"><button data-m="map" class="on" aria-pressed="true">Turer</button><button data-m="ana" aria-pressed="false">Analyse</button></div>
+    <input type="search" class="inp kun-stor" id="sok" placeholder="Søk i turer, føre og miljø" aria-label="Søk i turer, føre og miljø" autocomplete="off">
     <div class="spacer"></div>
     <input type="file" id="restoreInput" accept=".json,application/json" hidden>
     <input type="file" id="gpxInput" accept=".gpx,.tcx,.fit,application/gpx+xml,application/vnd.garmin.tcx+xml,application/xml,text/xml" hidden>
-    <button class="btn primary log-only" id="newTripBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M7 9l5-5 5 5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg><span class="lbl-s">Ny tur</span></button>
-    <button class="btn trip-only" id="addPoiBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14c0-4 3.5-7 8-7 2 0 3.3-1.5 4.5-2.5 1 .3 1.8 1.2 2 2.2l2.5 1-2.6 1C18 13 15 17 10 17H6"/><path d="M8 17l-1 3M12 17l.5 3"/></svg><span class="lbl-s">Rypetreff</span></button>
-    <button class="btn trip-only" id="addOtherBtn" title="Bilde, dronevideo, annet vilt eller notat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6-5.6-6-11a6 6 0 0 1 12 0c0 5.4-6 11-6 11z"/><path d="M12 7v6M9 10h6"/></svg><span class="lbl-s">Annet punkt</span></button>
-    <button class="btn trip-only" id="presentBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/></svg><span class="lbl-s">Presenter</span></button>
-    <button class="btn primary trip-only" id="exportBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg><span class="lbl-s">Lag video</span></button>
-    <button class="btn panel-toggle" id="panelToggle" aria-label="Vis panel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    <button class="btn primary" id="newTripBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M7 9l5-5 5 5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg><span class="lbl-s">Ny tur</span></button>
     <button class="acct local" id="acctBtn" aria-label="Konto">L</button>
   </header>
 
   <main class="stage" id="stage">
     <div id="map"></div>
-    <nav class="rail" id="rail" aria-label="Kameravinkler"><div class="eyebrow">Kamera</div></nav>
+    <div class="rail" id="rail" role="group" aria-label="Kamera"></div>
     <div class="legend log-only" id="legend"><span><i class="ln"></i>Turer</span><span><svg class="mk" viewBox="0 0 34 34" width="16" height="16" aria-hidden="true"><circle class="lir" cx="17" cy="17" r="13.5" stroke-width="4"/></svg>Lirype</span><span><svg class="mk" viewBox="0 0 34 34" width="16" height="16" aria-hidden="true"><path class="fje" d="M17 1.5L32.5 17L17 32.5L1.5 17Z" stroke-width="4"/></svg>Fjellrype</span><span><svg class="mk" viewBox="0 0 34 34" width="16" height="16" aria-hidden="true"><rect class="usi" x="4" y="4" width="26" height="26" rx="2" stroke-width="4"/></svg>Usikker eller annet vilt</span></div>
     <div class="mapbar">
       <button class="btn exit-present" id="exitPresent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>Avslutt</button>
-      <div class="seg" role="group" aria-label="Visning"><button id="v2d">2D</button><button id="v3d" class="on">3D</button></div>
+      <div class="seg kun-stor" id="lagvalg" role="group" aria-label="Kartlag"><button data-lag="topo">Kart</button><button data-lag="sat">Flyfoto</button></div>
+      <div class="seg" id="terreng" role="group" aria-label="Terreng"><button id="v2d">2D</button><button id="v3d" class="on">3D</button></div>
       <button class="btn" id="kartBtn" aria-expanded="false" aria-controls="kartvalg">Kart</button>
       <button class="iconbtn" id="fsBtn" aria-label="Fullskjerm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
     </div>
@@ -563,7 +624,7 @@ textarea.inp{min-height:76px;resize:vertical;display:block}
       <div class="group">
         <h3>Bakgrunnskart</h3>
         <div class="basemaps" id="basemaps"><button class="bm" data-bm="topo">Kartverket</button><button class="bm on" data-bm="sat">Satellitt</button><button class="bm" data-bm="otm">OpenTopoMap</button></div>
-        <div class="note">Kartverket dekker bare Norge. Satellitt og OpenTopoMap dekker hele verden.</div>
+        <div class="note">Kartverket dekker bare Norge. De to andre dekker hele verden.</div>
       </div>
       <div class="group">
         <h3>Lys</h3>
@@ -596,9 +657,19 @@ textarea.inp{min-height:76px;resize:vertical;display:block}
   <aside class="side" id="side">
     <div id="listeKnapper"></div>
     <section class="pane log-only" id="pane-log"></section>
+    <div class="turhode trip-only kun-stor">
+      <div class="turnav"><button class="btn" id="crumbLog">Alle turer</button><button class="btn" id="nyereBtn">Nyere</button><button class="btn" id="eldreBtn">Eldre</button></div>
+      <div id="turTopp"></div>
+      <div class="knapperad" id="turKnapper">
+      <button class="btn" id="addPoiBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14c0-4 3.5-7 8-7 2 0 3.3-1.5 4.5-2.5 1 .3 1.8 1.2 2 2.2l2.5 1-2.6 1C18 13 15 17 10 17H6"/><path d="M8 17l-1 3M12 17l.5 3"/></svg><span class="lbl-s">Rypetreff</span></button>
+      <button class="btn" id="addOtherBtn" title="Bilde, dronevideo, annet vilt eller notat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6-5.6-6-11a6 6 0 0 1 12 0c0 5.4-6 11-6 11z"/><path d="M12 7v6M9 10h6"/></svg><span class="lbl-s">Annet punkt</span></button>
+      <button class="btn" id="presentBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/></svg><span class="lbl-s">Presenter</span></button>
+      <button class="btn" id="exportBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg><span class="lbl-s">Lag video</span></button>
+      </div>
+    </div>
     <div class="tabs trip-only" role="tablist">
-      <button class="tab on" data-tab="tur" role="tab">Tur</button>
-      <button class="tab" data-tab="obs" role="tab">Observasjoner</button>
+      <button class="tab" data-tab="obs" role="tab">Treff</button>
+      <button class="tab" data-tab="tur" role="tab">Om turen</button>
     </div>
     <section class="pane trip-only" id="pane-tur"></section>
     <section class="pane trip-only" id="pane-obs" hidden></section>
@@ -612,7 +683,7 @@ textarea.inp{min-height:76px;resize:vertical;display:block}
     <footer><button type="submit" class="btn primary" id="tsLagre">Lagre</button><button type="button" class="btn" id="tsLukk">Avbryt</button></footer>
   </form>
 
-  <section class="tl" id="tl">
+  <section class="tl" id="tidslinje">
     <div class="tl-head">
       <button class="play" id="playBtn" aria-label="Spill av"></button>
       <div class="readout" id="readout"></div>
@@ -947,13 +1018,14 @@ const isPending=o=>o.kind==='rype'&&!o.habitat&&!o.outcome&&!o.species&&!DRAKTER
 const FIGUR={lir:['#1b201e','#fff','<circle cx="17" cy="17" r="13.5"'],fje:['#fff','#1b201e','<path d="M17 1.5L32.5 17L17 32.5L1.5 17Z"'],usi:['#8b938e','#fff','<rect x="4" y="4" width="26" height="26" rx="2"'],man:['#fff','#b92512','<rect x="4" y="4" width="26" height="26" rx="2"']};
 const figurAv=o=>isPending(o)?'man':/fjell/i.test(o.species||'')?'fje':/lirype/i.test(o.species||'')?'lir':'usi';
 /* tall er antall fugler i figuren. Fargene settes i CSS (.mk). */
-function merkeSvg(o,px,tall=true){const f=figurAv(o);return `<svg class="mk" viewBox="0 0 34 34" width="${px}" height="${px}" aria-hidden="true">${FIGUR[f][2]} class="${f}" stroke-width="${tall?2.5:4}"/>${tall?`<text x="17" y="22.6">${f==='man'?'?':o.count||1}</text>`:''}</svg>`;}
+/* med tall er utsnittet like stort som merket, så tallet blir 16 px */
+function merkeSvg(o,px,tall=true){const f=figurAv(o),k=(34-px)/2;return `<svg class="mk" viewBox="${tall?`${k} ${k} ${px} ${px}`:'0 0 34 34'}" width="${px}" height="${px}" aria-hidden="true">${FIGUR[f][2]} class="${f}" stroke-width="${tall?2.5:4}"/>${tall?`<text x="17" y="22.6">${f==='man'?'?':o.count||1}</text>`:''}</svg>`;}
 function tegnFigur(g,f,x,y,r,kant=1.5){g.beginPath();if(f==='lir')g.arc(x,y,r,0,7);else if(f==='fje'){const q=r*1.15;g.moveTo(x,y-q);g.lineTo(x+q,y);g.lineTo(x,y+q);g.lineTo(x-q,y);g.closePath();}else g.rect(x-r*.9,y-r*.9,r*1.8,r*1.8);g.fillStyle=FIGUR[f][0];g.fill();g.strokeStyle=FIGUR[f][1];g.lineWidth=kant;g.stroke();}
 const merke=(o,px,tall)=>isGame(o)?merkeSvg(o,px,tall):`<span class="ic">${ICON[(KINDS[o.kind]||KINDS.note).icon]}</span>`;
 /* fargene fra CSS til lerretene, som tegnes på nytt når enheten bytter mellom lyst og mørkt */
 const farge=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 function obsName(o){if(o.name)return o.name;if(isGame(o)){const s=o.species||(o.kind==='rype'?'Rype':'Vilt');return o.count>1?`${s} × ${o.count}`:s;}return (KINDS[o.kind]||KINDS.note).label;}
-const CAMS=[{id:'overview',label:'Oversikt',key:'1'},{id:'follow',label:'Følg',key:'2'},{id:'drone',label:'Drone',key:'3'},{id:'side',label:'Fra siden',key:'4'},{id:'orbit',label:'Bane rundt',key:'5'},{id:'top',label:'Kart 2D',key:'6'},{id:'free',label:'Fri',key:'7'}];
+const CAMS=[{id:'overview',label:'Hele turen',key:'1'},{id:'follow',label:'Følg sporet',key:'2'},{id:'drone',label:'Drone',key:'3'},{id:'side',label:'Fra siden',key:'4'},{id:'orbit',label:'Bane rundt',key:'5'},{id:'top',label:'Kart 2D',key:'6'},{id:'free',label:'Fri',key:'7'}];
 
 /* ---------- storage: local (IndexedDB) ---------- */
 const TRIP_FIELDS=['id','name','area','started_at','gpx','distance_m','gain_m','duration_s','participants','with_dog','dogs','bag','notes','conditions','weather','weather_summary','track_simple','effort','source_id'];
@@ -1256,7 +1328,7 @@ async function seedSamples(){
 
 /* ---------- state ---------- */
 const state={view:'log',trips:[],allObs:[],season:'all',heat:false,anaOpen:false,ana:{species:'all',dog:'all'},trip:null,T:null,pois:[],progress:1,playing:false,duration:40,camMode:'overview',cam:null,camDirty:false,orbitT:0,
-  kurve:'ele',basemap:'sat',light:'day',exag:1.5,terrainOn:true,colorMode:'progress',addMode:false,openPoi:null,exporting:false,cancelExport:false,eleFromTerrain:false};
+  kurve:'ele',sok:'',sorter:'dato',utvalg:null,basemap:'sat',light:'day',exag:1.5,terrainOn:true,colorMode:'progress',addMode:false,openPoi:null,exporting:false,cancelExport:false,eleFromTerrain:false};
 let map,posMarker,poiMarkers=[],styleReady=false;
 
 /* ---------- map ---------- */
@@ -1301,7 +1373,7 @@ function fpsCounter(){
   const vis=()=>{el.textContent=`${n} bilder/s · ${String(map.getPixelRatio()).replace('.',',')}×`;n=0;};vis();setInterval(vis,1000);
 }
 function initMap(){
-  map=new maplibregl.Map({container:'map',style:makeStyle(),center:[19.0,69.64],zoom:10.5,pitch:50,maxPitch:85,preserveDrawingBuffer:true,pixelRatio:mapPixelRatio(),attributionControl:{compact:true},fadeDuration:150});
+  map=new maplibregl.Map({container:'map',style:makeStyle(),center:[19.0,69.64],zoom:10.5,pitch:50,maxPitch:85,preserveDrawingBuffer:true,pixelRatio:mapPixelRatio(),locale:{'NavigationControl.ZoomIn':'Zoom inn','NavigationControl.ZoomOut':'Zoom ut','NavigationControl.ResetBearing':'Drei nord opp','AttributionControl.ToggleAttribution':'Vis kildene til kartet'},attributionControl:{compact:TLF.matches},fadeDuration:150});
   if(FPS)fpsCounter();
   map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),'top-right');
   const warned={};
@@ -1537,8 +1609,10 @@ const TAIL={id:'route-tail',type:'custom',renderingMode:'3d',
 function curCam(){const c=map.getCenter();return {center:[c.lng,c.lat],zoom:map.getZoom(),pitch:map.getPitch(),bearing:map.getBearing()};}
 function lerpCam(a,b,t){return {center:[lerp(a.center[0],b.center[0],t),lerp(a.center[1],b.center[1],t)],zoom:lerp(a.zoom,b.zoom,t),pitch:lerp(a.pitch,b.pitch,t),bearing:a.bearing+angDiff(a.bearing,b.bearing)*t};}
 function camGap(a,b){return Math.abs(a.center[0]-b.center[0])+Math.abs(a.center[1]-b.center[1])+Math.abs(a.zoom-b.zoom)*1e-3+Math.abs(a.pitch-b.pitch)*1e-4+Math.abs(angDiff(a.bearing,b.bearing))*1e-4;}
-function boundsCam(bounds,bearing=0,pitch=58,padFrac=.14){
-  const c=map.getContainer(),m=Math.round(Math.min(c.clientWidth,c.clientHeight)*padFrac),pad=TLF.matches?{top:84,left:36,right:36,bottom:48}:m;
+/* kant holder ruten fri fra knappene i kartet på stor skjerm. Videoen bruker den ikke. */
+const KANT=()=>TLF.matches||document.body.classList.contains('present')?null:{top:76,right:76,bottom:100,left:32};
+function boundsCam(bounds,bearing=0,pitch=58,padFrac=.14,kant=null){
+  const c=map.getContainer(),m=Math.round(Math.min(c.clientWidth,c.clientHeight)*padFrac),pad=TLF.matches?{top:84,left:36,right:36,bottom:48}:kant?Object.fromEntries(Object.entries(kant).map(([k,v])=>[k,Math.max(v,m*.6)])):m;
   const r=map.cameraForBounds(bounds,{padding:pad,bearing});if(!r)return curCam();
   const ll=maplibregl.LngLat.convert(r.center);return {center:[ll.lng,ll.lat],zoom:Math.min(r.zoom-(pitch>30?.35:0),15.5),pitch,bearing};
 }
@@ -1550,7 +1624,9 @@ function ruteCam(T,bearing,pitch,bunn){
   const zoom=Math.min(15.5,Math.log2(Math.min(W/(x1-x0||1e-9),H/((y1-y0||1e-9)*lerp(1,.8,pitch/58)))/512)),u=(x0+x1)/2,v=(y0+y1)/2,ll=new maplibregl.MercatorCoordinate(u*co-v*si,v*co+u*si).toLngLat();
   return {center:[ll.lng,ll.lat],zoom,pitch,bearing};
 }
-function overviewCam(extra=0,bunn=0){const T=state.T;if(TLF.matches&&!state.exporting)return ruteCam(T,T.ovBearing+extra,58,bunn);return boundsCam(T.bounds,T.ovBearing+extra);}
+function overviewCam(extra=0,bunn=0,kant=null){const T=state.T;if(TLF.matches&&!state.exporting)return ruteCam(T,T.ovBearing+extra,58,bunn);return boundsCam(T.bounds,T.ovBearing+extra,58,.14,kant);}
+/* hele turen i kartet på stor skjerm: på skrå i 3D, rett ovenfra med nord opp i 2D */
+const heleTuren=()=>TLF.matches?overviewCam(0,dekket()):state.terrainOn?overviewCam(0,0,KANT()):boundsCam(state.T.bounds,0,0,.14,KANT());
 /* Terrain-aware camera: keep the hiker and the route just ahead in view */
 const VIEW_CANDS=(()=>{const c=[];for(const db of [0,25,-25,50,-50,80,-80,120,-120,180])for(const dp of [0,-10,-20,-32])for(const dz of [0,-.4,-.8,-1.3])c.push({db,dp,dz,cost:Math.abs(db)/25+Math.abs(dp)/10*1.2+Math.abs(dz)/.4*.9});return c.sort((a,b)=>a.cost-b.cost);})();
 const ZERO_ADJ={db:0,dp:0,dz:0};
@@ -1593,9 +1669,9 @@ function camFor(mode,p,t=0){
 }
 function setCamMode(m,{quiet=false}={}){
   state.camMode=m;state.cam=null;state.camDirty=true;state.adj=ZERO_ADJ;state.adjTarget=ZERO_ADJ;
-  $$('.cam').forEach(b=>b.classList.toggle('on',b.dataset.cam===m));
+  $$('.cam').forEach(b=>{b.classList.toggle('on',b.dataset.cam===m);b.setAttribute('aria-pressed',b.dataset.cam===m);});
   if(!state.T||quiet)return;
-  if(m==='overview')map.flyTo({...overviewCam(0,TLF.matches?dekket():0),duration:2200,essential:true});
+  if(m==='overview')map.flyTo({...heleTuren(),duration:TLF.matches?2200:1600,essential:TLF.matches});
   if(m==='orbit')state.orbitT=0;
 }
 
@@ -1676,7 +1752,8 @@ function tick(now){
   const dt=Math.min(.1,(now-lastT)/1000);lastT=now;
   if(state.view==='trip'&&state.T&&!state.exporting){
     if(state.playing){let p=state.progress+dt/state.duration*tempoVedTreff(state.progress,state.treff,state.duration);if(p>=1){p=1;setPlaying(false);}setProgress(p);}
-    const m=state.camMode;if(m==='orbit')state.orbitT+=dt;
+    /* i 2D følger kameraet sporet rett ovenfra */
+    const m=state.camMode==='follow'&&!state.terrainOn?'top':state.camMode;if(m==='orbit')state.orbitT+=dt;
     const driven=['follow','drone','side','orbit','top'].includes(m)&&(state.playing||state.camDirty||m==='orbit')&&(state.playing||!ARK.glir);
     if(driven){let target=camFor(m,state.progress,state.orbitT);
       if(m!=='top'){const sp=1/state.duration*tempoVedTreff(state.progress,state.treff,state.duration),pa=Math.min(1,state.progress+(state.playing?sp*0.9:0));
@@ -1837,17 +1914,27 @@ function popMarker(mk){const el=mk.getElement();el.classList.remove('pop');void 
 const sortedPois=()=>state.pois.slice().sort((a,b)=>(a.d??1e12)-(b.d??1e12));
 const tell=(n,en,fl)=>`${nf0.format(n)} ${n===1?en:fl}`;
 const treffNavn=p=>isPending(p)?'Mangler detaljer':obsName(p);
-function poiRow(p){const t=poiTime(p),d=[t?fmtClock(t):null,p.habitat?HAB[p.habitat].toLowerCase():null,p.outcome==='traff'?`${p.shot} felt`:p.outcome==='bom'?'bom':null].filter(Boolean).join(', ');return `<button class="poi-row" data-id="${p.id}">${merke(p,36)}<span><b>${esc(treffNavn(p))}</b>${d?`<span>${d}</span>`:''}</span></button>`;}
+function poiRow(p){const t=poiTime(p),d=[t?fmtClock(t):null,p.habitat?HAB[p.habitat].toLowerCase():null,p.outcome==='traff'?`${p.shot} felt`:p.outcome==='bom'?'bom':null].filter(Boolean).join(', ');return `<button class="poi-row" data-id="${p.id}">${TLF.matches?merke(p,36):merke(p,20,false)}<span><b>${esc(treffNavn(p))}</b>${d?`<span>${d}</span>`:''}</span></button>`;}
 function renderPoiList(){
   const ps=sortedPois(),game=ps.filter(p=>p.kind==='rype'),birds=game.reduce((s,p)=>s+(p.count||1),0);
+  $('#stage').append($('#poiCard'));
   $('#pane-obs').innerHTML=`
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2>${tell(game.length,'rypetreff','rypetreff')} og ${tell(birds,'rype','ryper')}</h2><button class="btn" id="addPoi2">Rypetreff</button></div>
-    <div class="poi-list">${ps.map(poiRow).join('')}</div>`;
-  $$('#pane-obs .poi-row').forEach(b=>b.addEventListener('click',()=>{const p=state.pois.find(x=>x.id===b.dataset.id);if(p&&isPending(p)&&p.mine!==false&&!TLF.matches){flyToPoi(p);openSkjema(p,false);}else openPoi(b.dataset.id,true);}));
+    <div class="kun-tlf" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2>${tell(game.length,'rypetreff','rypetreff')} og ${tell(birds,'rype','ryper')}</h2><button class="btn" id="addPoi2">Rypetreff</button></div>
+    <div class="poi-list">${ps.length?ps.map(poiRow).join(''):'<p style="margin:0 8px">Ingen treff er ført inn.</p>'}</div>`;
+  $$('#pane-obs .poi-row').forEach(b=>b.addEventListener('click',()=>{const p=state.pois.find(x=>x.id===b.dataset.id);if(p&&isPending(p)&&p.mine!==false&&!TLF.matches){flyToPoi(p);openSkjema(p,false);}else if(state.openPoi===b.dataset.id&&!TLF.matches)closePoi();else openPoi(b.dataset.id,true);}));
   $('#addPoi2').addEventListener('click',nyttTreff);
   tegnMangler();
 }
-function refreshPois(){if(state.pois.length)$('#lostObs').hidden=true;state.treff=state.T?state.pois.filter(p=>p.kind==='rype').map(revealP):[];renderPoiMarkers();renderPoiList();buildScrub();syncTripObs();renderTripPanel();}
+/* Det valgte treffet er merket i lista, på tidslinja og i kartet. På stor skjerm står detaljene rett under raden i lista. */
+function merkValgt(){
+  const id=state.openPoi;
+  for(const e of [...$$('.poi-row'),...$$('#scrubTicks .tick'),...poiMarkers.map(m=>m.getElement())])if(id&&e.dataset.id===id)e.setAttribute('aria-current','true');else e.removeAttribute('aria-current');
+  for(const m of poiMarkers)m.getElement().classList.toggle('valgt',m._poi.id===id);
+  const rad=id&&!TLF.matches&&!document.body.classList.contains('present')&&$(`.poi-row[data-id="${CSS.escape(id)}"]`);
+  if(rad){velgFane('obs');rad.after($('#poiCard'));rad.scrollIntoView({block:'nearest'});$('#poiCard').scrollIntoView({block:'nearest'});}else if(!$('#stage').contains($('#poiCard')))$('#stage').append($('#poiCard'));
+}
+function velgFane(id){$$('.tab').forEach(x=>{x.classList.toggle('on',x.dataset.tab===id);x.setAttribute('aria-selected',x.dataset.tab===id);});for(const f of ['tur','obs'])$('#pane-'+f).hidden=f!==id;if(id==='tur'&&state.view==='trip')drawWxChart();}
+function refreshPois(){if(state.pois.length)$('#lostObs').hidden=true;state.treff=state.T?state.pois.filter(p=>p.kind==='rype').map(revealP):[];renderPoiMarkers();renderPoiList();buildScrub();syncTripObs();renderTripPanel();merkValgt();}
 /* navn og verdi i en liste. Verdiene kan inneholde HTML, så tekst fra brukeren må gjennom esc() før den sendes hit. */
 const fakta=rader=>`<dl class="fakta">${rader.filter(x=>x[1]!=null&&x[1]!=='').map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>`;
 const vaerTekst=w=>w?`${nfT(w.t)} °C, ${nf0.format(w.ws)} m/s ${dirText(w.wd)}`:null;
@@ -1883,7 +1970,7 @@ async function openPoi(id,fly=false){
       if(a==='playfrom'){setProgress(p.d/T.total,true);setCamMode('follow',{quiet:true});setPlaying(true);closePoi();}
       if(a==='cinema')openCinema(p);if(a==='edit')editPoi(p.id);}));
   };
-  render();
+  render();merkValgt();
   if(fly)flyToPoi(p);
   if(hasMedia(p)&&!p.media){await ensureMedia(p);if(state.openPoi===id)render();}
 }
@@ -1891,8 +1978,9 @@ function closePoi(){$('#poiCard').hidden=true;$('#poiCard').innerHTML='';$('#ark
 function flyToPoi(p){
   const T=state.T;setPlaying(false);if(p.d!=null)setProgress(p.d/T.total);
   const hd=p.d!=null?headingAt(T,p.d):map.getBearing();setCamMode('free',{quiet:true});
-  map.flyTo({center:[p.lon,p.lat],zoom:T.followZoom-0.5,pitch:66,bearing:hd+35,duration:2600,essential:true});
-  map.once('moveend',()=>{if(state.camMode==='free'&&p.d!=null){setCamMode('orbit',{quiet:true});state.cam=null;}});
+  map.flyTo({center:[p.lon,p.lat],zoom:T.followZoom-0.5,...(state.terrainOn?{pitch:66,bearing:hd+35}:{pitch:0,bearing:0}),duration:1600});
+  /* bane rundt treffet bare i presentasjonen, så kartet står stille når en jobber */
+  if(document.body.classList.contains('present'))map.once('moveend',()=>{if(state.camMode==='free'&&p.d!=null){setCamMode('orbit',{quiet:true});state.cam=null;}});
 }
 async function openCinema(p){
   await ensureMedia(p);const url=mediaURL(p);if(!url)return;const e=poiEle(p);const c=$('#cinema');
@@ -1942,8 +2030,8 @@ async function savePoi(e){
     const orig=o._orig;delete o._orig;
     const saved=await store.saveObs(o,pendingMedia);
     if(!saved.media&&orig&&orig.media&&pendingMedia===undefined)saved.media=orig.media;
-    state.pois=state.pois.filter(x=>x.id!==saved.id);state.pois.push(saved);
-    $('#poiModal').hidden=true;refreshPois();openPoi(saved.id);
+    $('#poiModal').hidden=true;if(!state.trip||state.trip.id!==saved.trip_id)return;
+    state.pois=state.pois.filter(x=>x.id!==saved.id);state.pois.push(saved);refreshPois();openPoi(saved.id);
   }catch(err){$('#fErr').textContent=errText(err);$('#fErr').hidden=false;}
   finally{$('#fSave').disabled=false;$('#fSave').textContent='Lagre';}
 }
@@ -1954,7 +2042,8 @@ async function deletePoi(){
   try{await store.deleteObs(o._orig||o);state.pois=state.pois.filter(x=>x.id!==o.id);$('#poiModal').hidden=true;closePoi();refreshPois();}
   catch(err){$('#fErr').textContent=errText(err);$('#fErr').hidden=false;}
 }
-function syncTripObs(){if(!state.trip)return;state.allObs=state.allObs.filter(o=>o.trip_id!==state.trip.id).concat(state.pois.map(o=>({...o,media:undefined})));updateObsSource();}
+/* lista ligger klar bak turen, så den tegnes på nytt når et treff er endret */
+function syncTripObs(){if(!state.trip)return;state.allObs=state.allObs.filter(o=>o.trip_id!==state.trip.id).concat(state.pois.map(o=>({...o,media:undefined})));updateObsSource();renderLog();}
 
 /* map interaction */
 function onRouteHover(e){
@@ -1986,13 +2075,20 @@ function renderTripPanel(){
   const T=state.T,st=T.stats,trip=state.trip,ws=trip.weather_summary,cond=trip.conditions||{};
   const rype=state.pois.filter(p=>p.kind==='rype'),birds=rype.reduce((s,p)=>s+(p.count||1),0),bag=tripBag(trip,state.pois);
   const hours=(st.totalTime||trip.duration_s||0)/3600;
-  const tall=[['Rypetreff',rype.length],['Ryper sett',nf0.format(birds)],['Felt',nf0.format(bag)],['Treff per time',hours>0?nf1.format(rype.length/hours):null],['Lengde',`${fmtKm(st.distance)} km`],['Stigning',`${nf0.format(st.gain)} m`],['Varighet',st.totalTime!=null?fmtHM(st.totalTime):null],['Høyeste punkt',`${nf0.format(st.maxEle)} moh.`],['Laveste punkt',`${nf0.format(st.minEle)} moh.`]];
+  const tall=[['Rypetreff',rype.length],['Ryper sett',nf0.format(birds)],['Felt',nf0.format(bag)],['Treff per time',hours>0?nf1.format(rype.length/hours):null],['Lengde',`${fmtKm(st.distance)} km`],['Høydemeter',`${nf0.format(st.gain)} m`],['Varighet',st.totalTime!=null?fmtHM(st.totalTime):null],['Høyeste punkt',`${nf0.format(st.maxEle)} moh.`],['Laveste punkt',`${nf0.format(st.minEle)} moh.`]];
   const start=st.start||(trip.started_at?Date.parse(trip.started_at):null);
-  const kv=[['Område',esc(trip.area)],['Dato',start?fmtDate(start):'Uten dato'],['Start',start?fmtClock(start):null],['Deltakere',esc(trip.participants)],['Hund',trip.with_dog?esc(trip.dogs||'Ja'):'Nei'],['Føre',esc(cond.fore)],['Sikt',esc(cond.sikt)]];
+  const kv=[['Område',esc(trip.area)],...(TLF.matches?[['Dato',start?fmtDate(start):'Uten dato'],['Start',start?fmtClock(start):null]]:[]),['Deltakere',esc(trip.participants)],['Hund',trip.with_dog?esc(trip.dogs||'Ja'):'Nei'],['Føre',esc(cond.fore)],['Sikt',esc(cond.sikt)]];
   const pre=ws&&ws.pre,vaer=ws?[['Temperatur',`${nfT(ws.tmin)} til ${nfT(ws.tmax)} °C`],['Vind',`${nf0.format(ws.ws)} m/s ${dirText(ws.wd)}, kast ${nf0.format(ws.wg)}`],['Nedbør',`${nf1.format(ws.pr)} mm`],['Snødybde',ws.sd!=null?`${nf0.format(ws.sd*100)} cm`:null],['Skydekke',ws.cc!=null?`${nf0.format(ws.cc)} %`:null],...(pre?[['Døgnet før',`${nfT(pre.tmin)} til ${nfT(pre.tmax)} °C, ${nf0.format(pre.ws)} m/s ${dirText(pre.wd)}, ${nf1.format(pre.pr)} mm${pre.sf>=0.5?`, ${nf0.format(pre.sf)} cm nysnø`:''}`]]:[])]:[];
+  const m=trip.mine===false?0:rype.filter(isPending).length;
+  $('#turTopp').innerHTML=`<div><h2>${esc(trip.name)}</h2><p>${start?fmtDate(start)+`, kl. ${fmtClock(start)}${st.totalTime?` til ${fmtClock(start+st.totalTime*1000)}`:''}`:'Uten dato'}</p></div>
+    <div class="fire">${[[rype.length,'treff'],[nf0.format(birds),'ryper sett'],[nf0.format(bag),'felt'],[hours>0?nf1.format(rype.length/hours):'–','treff per time']].map(([v,n])=>`<div><b>${v}</b><span>${n}</span></div>`).join('')}</div>
+    ${m?`<div class="banner"><b>${m} treff mangler detaljer</b><button class="btn primary" id="fyllUt" style="justify-self:start">Fyll ut nå</button></div>`:''}`;
+  const fu=$('#fyllUt');if(fu)fu.addEventListener('click',()=>openSkjema(tsKoe()[0],false));
+  const rekke=turrekke(),nr=rekke.findIndex(t=>t.id===trip.id);$('#nyereBtn').disabled=nr<1;$('#eldreBtn').disabled=nr<0||nr>=rekke.length-1;
   $('#pane-tur').innerHTML=`
-    <div class="group"><h2>${esc(trip.name)}</h2>${fakta(kv)}</div>
-    ${fakta(tall)}
+    <div class="group"><h2 class="kun-tlf">${esc(trip.name)}</h2>${fakta(kv)}</div>
+    <div class="kun-tlf">${fakta(tall.slice(0,4))}</div>
+    ${fakta(tall.slice(4))}
     ${trip.notes?`<div class="note" style="white-space:pre-wrap">${esc(trip.notes)}</div>`:''}
     <div class="group mer"><h3>Vær</h3>${ws?`${fakta(vaer)}
       <canvas id="wxChart" role="img" aria-label="Temperatur og vind fra døgnet før og gjennom turen"></canvas>
@@ -2107,7 +2203,7 @@ async function saveTripModal(e){
         if(!state.trips.some(t=>t.id===saved.id))state.trips.unshift({...saved,gpx:undefined});renderLog();
         $('#tErr').textContent='Turen er lagret, men observasjonene mangler. Trykk «Lagre tur» for å prøve igjen.';$('#tErr').hidden=false;$('#tSave').scrollIntoView({block:'nearest'});return;
       }
-      if(T.laps.length)toast(`${T.laps.length} rypetreff fra rundeknappen venter på detaljer. Du finner dem under Observasjoner.`,7000);
+      if(T.laps.length)toast(`${T.laps.length} rypetreff fra rundeknappen venter på detaljer. Du finner dem i turen.`,7000);
       $('#tripModal').hidden=true;tripDraft=null;
       if(!saved.weather_summary&&win)toast('Turen er lagret, men værdata var ikke tilgjengelig ennå.');
       await loadLog(false);await openTrip(saved.id);
@@ -2125,7 +2221,7 @@ async function saveTripModal(e){
 function nearestOnTrackT(T,lat,lon){const k=Math.cos(lat*RAD);let best=Infinity,bi=0;for(let i=0;i<T.n;i++){const dx=(T.pts[i].lon-lon)*k,dy=T.pts[i].lat-lat,s=Math.sqrt(dx*dx+dy*dy)*111320;if(s<best){best=s;bi=i;}}return {d:T.cum[bi],dist:best};}
 async function deleteTrip(){
   const btn=$('#tDelete');if(!btn.dataset.c){btn.dataset.c='1';btn.textContent='Trykk igjen: sletter turen og alle observasjonene';return;}
-  try{await store.deleteTrip(tripDraft.trip.id);$('#tripModal').hidden=true;tripDraft=null;await loadLog(true);showLog();toast('Turen er slettet.');}
+  try{await store.deleteTrip(tripDraft.trip.id);$('#tripModal').hidden=true;tripDraft=null;await loadLog(true);showLog(true);toast('Turen er slettet.');}
   catch(err){toast(errText(err),7000);}
 }
 
@@ -2193,11 +2289,27 @@ async function loadLog(fit=true){
 function tripStart(t){return t.started_at?Date.parse(t.started_at):null;}
 function tripCountText(n,total,all=false){return all?`${total} tur${total===1?'':'er'}`:`${n} av ${total} tur${total===1?'':'er'}`;}
 const seasonTrips=()=>state.trips.filter(t=>state.season==='all'||(tripStart(t)&&seasonOf(tripStart(t))===state.season));
-function filteredTrips(){const u=state.utvalg;return seasonTrips().filter(t=>!u||u.turer.has(t.id));}
+/* Søket må treffe alle ordene, i navn, område, føre, notat, deltakere, eller miljø, art og notat på treffene. */
+function filteredTrips(){
+  const u=state.utvalg,ord=state.sok.toLowerCase().split(/\s+/).filter(Boolean),turer=seasonTrips().filter(t=>!u||u.turer.has(t.id));if(!ord.length)return turer;
+  const treff={};for(const o of state.allObs)(treff[o.trip_id]=treff[o.trip_id]||[]).push(o.note,HAB[o.habitat],o.species,o.name);
+  return turer.filter(t=>{const c=t.conditions||{},h=[t.name,t.area,c.fore,c.sikt,t.notes,t.participants,t.dogs,...(treff[t.id]||[])].filter(Boolean).join('\n').toLowerCase();return ord.every(x=>h.includes(x));});
+}
+/* turene i rekkefølge for «Nyere» og «Eldre»: de som vises i lista, eller alle når den åpne turen ikke er blant dem */
+const nyestFoerst=l=>l.slice().sort((a,b)=>(tripStart(b)||0)-(tripStart(a)||0));
+function turrekke(){const l=filteredTrips();return nyestFoerst(l.some(t=>t.id===state.trip.id)?l:state.trips);}
+const SORTER={dato:['Nyeste',null],treff:['Flest treff',(t,n)=>n],rate:['Treff per time',(t,n)=>t.duration_s>0?n/t.duration_s:-1],km:['Lengst',t=>t.distance_m||0]};
+function sorterte(turer,byTrip){const f=SORTER[state.sorter][1],l=nyestFoerst(turer);if(!f)return l;const v=new Map(l.map(t=>[t,f(t,(byTrip[t.id]||[]).filter(o=>o.kind==='rype').length)]));return l.sort((a,b)=>v.get(b)-v.get(a));}
+function visAlle(){state.sok='';$('#sok').value='';state.utvalg=null;state.season='all';oppdaterLogg();}
+let sokTid;
+function sokEndret(){
+  const forrige=state.sok;state.sok=$('#sok').value;const vis=()=>{if(state.anaOpen)setLogMode('map');renderLog();updateTrackSource();updateObsSource();clearTimeout(sokTid);sokTid=setTimeout(()=>{if(state.view==='log'&&filteredTrips().length)fitLog();},350);};
+  if(state.view==='trip')forlatSkjema(()=>{showLog();vis();},()=>{state.sok=$('#sok').value=forrige;});else vis();
+}
 async function renderLog(){
   const seasons=[...new Set(state.trips.map(tripStart).filter(Boolean).map(seasonOf))].sort().reverse();
   if(state.season!=='all'&&!seasons.includes(state.season))state.season='all';
-  const trips=filteredTrips(),ids=new Set(trips.map(t=>t.id));
+  const trips=filteredTrips(),ids=new Set(trips.map(t=>t.id)),filtrert=!!(state.sok.trim()||state.utvalg);
   const obs=state.allObs.filter(o=>ids.has(o.trip_id));const byTrip={};for(const o of obs)(byTrip[o.trip_id]=byTrip[o.trip_id]||[]).push(o);
   const birds=obs.filter(o=>o.kind==='rype').reduce((s,o)=>s+(o.count||1),0);
   const bag=trips.reduce((s,t)=>s+tripBag(t,byTrip[t.id]),0);
@@ -2205,17 +2317,24 @@ async function renderLog(){
   let banner='';
   if(store===Cloud){const loc=(await Local.listTrips()).filter(t=>!t.sample);if(loc.length)banner=`<div class="banner"><div>${loc.length} tur${loc.length===1?'':'er'} ligger bare i denne nettleseren.</div><button class="btn primary" id="migrateBtn" style="justify-self:start">Last opp til databasen</button></div>`;}
   else banner=(state.trips.some(t=>t.sample)?`<div class="banner rolig"><div>Eksempelturene har omtrentlige spor og oppdiktede rypetreff, laget for å vise analysen.</div><button class="btn" id="delSamples" style="justify-self:start">Slett eksempelturene</button></div>`:'')+`<div class="banner rolig"><div><b>Lokal modus.</b> Turene lagres bare i denne nettleseren. Koble til databasen for å nå loggen fra mobilen og dele den med jaktkameratene.</div><button class="btn" id="connectBtn" style="justify-self:start">Koble til database</button></div>`;
+  const fokus=document.activeElement&&$('#pane-log').contains(document.activeElement)&&(document.activeElement.id?'#'+document.activeElement.id:document.activeElement.dataset.s&&`#seasons [data-s="${document.activeElement.dataset.s}"]`);
   $('#pane-log').innerHTML=`
-    <h1>Jaktlogg</h1>
+    <h1 class="kun-tlf">Jaktlogg</h1>
     ${seasons.length?`<div class="chips" id="seasons"><button data-s="all" class="${state.season==='all'?'on':''}">Alle</button>${seasons.map(s=>`<button data-s="${s}" class="${state.season===s?'on':''}">${s}</button>`).join('')}</div>`:''}
     ${trips.length?`<div class="sum"><b>${nf0.format(birds)}</b> ryper sett og <b>${nf0.format(bag)}</b> felt på <b>${nf0.format(km)}</b> km</div>`:''}
-    ${state.utvalg?`<div class="banner"><div>Her er bare turene med treff i «${esc(state.utvalg.navn)}».</div><button class="btn" data-alle style="justify-self:start">Vis alle turer</button></div>`:''}
-    ${banner}
+    ${state.utvalg?`<div class="banner"><b>Viser treffene for ${esc(state.utvalg.navn)}</b><button class="btn" id="fjernUtvalg" style="justify-self:start">Fjern utvalget</button></div>`:''}
+    ${!filtrert&&store===Cloud?banner:''}
     ${klokkeBox()}
-    ${state.trips.length?`<div id="tripCount">${tripCountText(trips.length,state.trips.length,state.season==='all'&&!state.utvalg)}</div>`:''}
-    <div class="trips">${trips.length?trips.map(t=>tripCard(t,byTrip[t.id]||[])).join(''):`<div class="empty-state"><b>Ingen turer ennå</b><button class="btn primary" id="emptyNew">Last opp GPX eller TCX</button></div>`}</div>`;
+    ${trips.length>1?`<label class="sorter kun-stor"><span>Sorter</span><select class="sel" id="sorter">${Object.entries(SORTER).map(([k,[l]])=>`<option value="${k}" ${state.sorter===k?'selected':''}>${l}</option>`).join('')}</select></label>`:''}
+    ${state.trips.length?`<div id="tripCount">${tripCountText(trips.length,state.trips.length,state.season==='all'&&!filtrert)}</div>`:''}
+    <div class="trips">${trips.length?sorterte(trips,byTrip).map(t=>tripCard(t,byTrip[t.id]||[])).join(''):state.trips.length?`<div class="empty-state"><b>Ingen turer passer til søket</b><button class="btn" id="visSok">Vis alle turer</button></div>`:`<div class="empty-state"><b>Ingen turer ennå</b><button class="btn primary" id="emptyNew">Last opp GPX eller TCX</button></div>`}</div>
+    ${!filtrert&&store!==Cloud?banner:''}`;
   $$('#seasons button').forEach(b=>b.addEventListener('click',()=>{state.season=b.dataset.s;state.utvalg=null;oppdaterLogg();}));
-  $('#visAlle').hidden=!state.utvalg;$$('#pane-log [data-alle]').forEach(b=>b.addEventListener('click',visAlle));
+  if(fokus){const f=$(fokus);if(f)f.focus({preventScroll:true});}
+  const so=$('#sorter');if(so)so.addEventListener('change',()=>{state.sorter=so.value;renderLog();});
+  const va=$('#visSok');if(va)va.addEventListener('click',visAlle);
+  const fj=$('#fjernUtvalg');if(fj)fj.addEventListener('click',fjernUtvalg);
+  $('#visAlle').hidden=!state.utvalg;
   renderAnalysis();
   const ds=$('#delSamples');if(ds)ds.addEventListener('click',async()=>{if(!ds.dataset.c){ds.dataset.c='1';ds.textContent='Trykk igjen for å slette eksemplene';return;}for(const t of state.trips.filter(t=>t.sample))await Local.deleteTrip(t.id);await loadLog(true);});
   $$('.trip').forEach(b=>{b.addEventListener('click',()=>openTrip(b.dataset.id));b.addEventListener('mouseenter',()=>hlTrack(b.dataset.id,true));b.addEventListener('mouseleave',()=>hlTrack(b.dataset.id,false));});
@@ -2244,7 +2363,7 @@ function miniSvg(t,obs){
 function tripCard(t,obs){
   const s=tripStart(t),n=obs.filter(o=>o.kind==='rype').length,bag=tripBag(t,obs),m=t.mine===false?0:obs.filter(isPending).length;
   const tall=[`${n} treff`,bag?`${bag} felt`:'',t.distance_m?`${nf1.format(t.distance_m/1000).replace(/,0$/,'')} km`:''].filter(Boolean).join(', ');
-  return `<button class="trip" data-id="${t.id}"><b>${esc(t.name)}</b><span class="dato">${s?fmtDateShort(s):'Uten dato'}</span><span class="tall">${tall}</span>${profilSvg(t,obs)}${miniSvg(t,obs)}${m?`<span class="mangler">${m} treff mangler detaljer</span>`:''}${t.mine===false?'<span class="annen">Lagt inn av en annen</span>':''}</button>`;
+  return `<button class="trip" data-id="${t.id}"><b>${esc(t.name)}</b> <span class="dato">${s?fmtDateShort(s):'Uten dato'}</span> <span class="tall">${tall}</span> ${profilSvg(t,obs)}${miniSvg(t,obs)}${m?`<span class="mangler">${m} treff mangler detaljer</span>`:''}${t.mine===false?'<span class="annen">Lagt inn av en annen</span>':''}</button>`;
 }
 let trackIds={};
 function updateTrackSource(){
@@ -2265,9 +2384,10 @@ function fitLog(){
   if(!pts.length){map.easeTo({center:[19.0,69.64],zoom:10.5,pitch:50,bearing:0,duration:1200});return;}
   let a=[180,90],b=[-180,-90];for(const [x,y] of pts){a=[Math.min(a[0],x),Math.min(a[1],y)];b=[Math.max(b[0],x),Math.max(b[1],y)];}
   /* på telefon ligger turlista eller analysen over kartet, og da flyttes det uten bevegelse som ingen ser */
-  const cam=boundsCam([a,b],0,48,.12);if(TLF.matches&&(state.anaOpen||$('#side').classList.contains('open'))){map._elevationFreeze=false;map.jumpTo(cam);}else map.easeTo({...cam,duration:1400});
+  const cam=boundsCam([a,b],0,state.terrainOn?48:0,.12,KANT());if(TLF.matches&&(state.anaOpen||$('#side').classList.contains('open'))){map._elevationFreeze=false;map.jumpTo(cam);}else map.easeTo({...cam,duration:1400});
 }
 function openLogObs(id){
+  closePoi();
   const o=state.allObs.find(x=>x.id===id);if(!o)return;const t=state.trips.find(x=>x.id===o.trip_id);
   const seen=o.seen_at?Date.parse(o.seen_at):null,ws=t&&t.weather_summary;
   $('#poiCard').innerHTML=`<button class="iconbtn x" data-act="close" aria-label="Lukk">${ICON.close}</button>
@@ -2283,7 +2403,7 @@ function openLogObs(id){
 /* ---------- views ---------- */
 function setView(v){
   state.view=v;document.body.classList.toggle('view-log',v==='log');document.body.classList.toggle('view-trip',v==='trip');
-  $('#side').classList.toggle('open',v==='log'&&!state.anaOpen);/* skuffen (under 980 px) og telefon: turlista synes i jaktloggen, og kartet i en tur */
+  $('#side').classList.toggle('open',v==='log'&&!state.anaOpen);/* telefon: turlista synes i jaktloggen, og kartet i en tur */
   if(v==='log')visFane();
   if(!styleReady)return;
   const vis=(ids,on)=>ids.forEach(l=>map.setLayoutProperty(l,'visibility',on?'visible':'none'));
@@ -2294,17 +2414,35 @@ function setView(v){
   updateObsSource();
   setTimeout(()=>{map.resize();tegnProfil();},30);
 }
+/* En åpen tur har adressen #tur=<id>, så tilbake, frem og ny lasting virker. */
+const turIAdressen=()=>(location.hash.match(/^#tur=([\w-]+)$/)||[])[1]||null;
+function settAdresse(id,erstatt=false){const h=id?`#tur=${id}`:'';if(location.hash!==h)history[erstatt?'replaceState':'pushState'](null,'',h||location.pathname+location.search);}
+function fraAdressen(){
+  if(!$('#auth').hidden)return;
+  const id=turIAdressen(),naa=state.view==='trip'&&state.trip?state.trip.id:null;
+  if(turIBruk()){settAdresse(naa);return;}
+  if(id&&id===paaVei)return;
+  if(id===naa){if(forkastSvar)forkastSvar(false);if(paaVei)avbrytAapning();return;}
+  if(paaVei)avbrytAapning();
+  forlatSkjema(()=>id?openTrip(id):showLog(),()=>settAdresse(naa));
+}
+/* aapning teller, slik at bare den siste turen som ble åpnet, vises. paaVei er id-en til turen som hentes. */
+let aapning=0,paaVei=null,loggRull=0;
+function avbrytAapning(){aapning++;paaVei=null;busy(null);}
+/* Dialogene og videoen bruker turen som er åpen, så den kan ikke byttes før de er lukket. */
+const turIBruk=()=>state.exporting||['poiModal','tripModal','exportModal'].some(id=>!$('#'+id).hidden);
 /* Er skjemaet for rypetreff åpent med endringer, spør appen før turen forlates. */
-function tilLogg(){forlatSkjema(showLog);}
-function showLog(){
-  if(flytt)sluttFlytt(false);lukkSkjema();
-  $('#lostObs').hidden=true;
+function tilLogg(){forlatSkjema(()=>showLog());}
+function showLog(erstatt=false){
+  avbrytAapning();if(document.body.classList.contains('present'))setPresent(false);if(flytt)sluttFlytt(false);lukkSkjema();
+  $('#lostObs').hidden=true;visKartvalg(false);
   setPlaying(false);closePoi();stopAdd();
   state.trip=null;state.T=null;state.pois=[];
   poiMarkers.forEach(m=>m.remove());poiMarkers=[];if(posMarker)posMarker.remove();
   if(styleReady){map.getSource('route').setData(EMPTY);RP.sent++;map.getSource('route-done').setData(EMPTY);}
+  settAdresse(null,erstatt);
   setView('log');map._elevationFreeze=false;map.setPadding({top:0,right:0,bottom:0,left:0});
-  renderLog();updateTrackSource();fitLog();$('#pane-log').scrollTop=$('#side').scrollTop=0;/* på telefon er det #side som ruller */
+  renderLog().then(()=>{if(state.view==='log')$('#side').scrollTop=TLF.matches?0:loggRull;});updateTrackSource();fitLog();$('#pane-log').scrollTop=$('#side').scrollTop=0;/* på telefon er det #side som ruller, og lista starter øverst */
 }
 /* Ble siden lukket midt i lagringen, har turen ingen observasjoner selv om fila har rundetrykk eller veipunkter. */
 const lostKey=id=>'hoydespor.utenObs.'+id;
@@ -2324,22 +2462,32 @@ async function addLostObs(){
   finally{btn.disabled=false;}
 }
 async function openTrip(id,treff){
-  if(flytt)sluttFlytt(false);lukkSkjema();
-  $('#lostObs').hidden=true;
+  const nr=++aapning;paaVei=id;if(state.view==='log')loggRull=$('#side').scrollTop;
+  if(document.body.classList.contains('present'))setPresent(false);
+  if(flytt)sluttFlytt(false);lukkSkjema();$('#lostObs').hidden=true;visKartvalg(false);
   setPlaying(false);closePoi();stopAdd();busy('Åpner turen');
   let trip,T;
   /* observasjonene hentes samtidig med turen. Feilen tas vare på og vises først når turen er lest. */
   const obs=store.listObs(id).then(v=>({v}),err=>({err}));
-  try{trip=await store.getTrip(id);T=buildTrack(parseGPX(trip.gpx));}catch(err){busy(null);toast(errText(err),6000);return;}
-  const {v:pois=[],err:obsErr}=await obs;if(obsErr)toast(errText(obsErr));
+  try{trip=await store.getTrip(id);if(trip)T=buildTrack(parseGPX(trip.gpx));}
+  catch(err){if(nr!==aapning)return;if(err.code!=='PGRST116'&&err.code!=='22P02'){avbrytAapning();toast(errText(err),6000);settAdresse(state.trip&&state.trip.id,true);return;}}
+  if(nr!==aapning)return;
+  /* en tur som ikke finnes, og en RLS skjuler, gir samme svar */
+  if(!trip){showLog(true);toast('Fant ikke turen. Den er slettet, eller du har ikke tilgang til den.',6000);return;}
+  const {v:pois=[],err:obsErr}=await obs;if(nr!==aapning)return;
+  /* den forrige turen kan brukes mens den neste hentes, så en dialog eller et skjema kan være åpnet i mellomtiden */
+  if(flytt)sluttFlytt(false);
+  if(turIBruk()||!await new Promise(svar=>forlatSkjema(()=>svar(true),()=>svar(false)))){if(nr===aapning){avbrytAapning();settAdresse(state.trip&&state.trip.id);}return;}
+  if(nr!==aapning)return;
+  paaVei=null;if(obsErr)toast(errText(obsErr));if(state.anaOpen)setLogMode('map');
   state.trip=trip;state.T=T;state.pois=pois;if(!obsErr)offerLostObs();state.eleFromTerrain=false;
-  setView('trip');
+  settAdresse(id);setView('trip');if(!TLF.matches)velgFane('obs');$('#side').scrollTop=0;
   $('#crumbTrip').textContent=$('#tilbake span').textContent=trip.name;$('#eTitle').value=trip.name;$('#arkInn').scrollTop=0;settArk('lav',0);
   map.getSource('route').setData(routeGeoJSON(T));buildMetricExpr();resetRoutePaint();state.progress=1;paintRoute(1,true);
   if(!posMarker){const el=document.createElement('div');el.className='pos-mk';posMarker=lightMarker(new maplibregl.Marker({element:el,opacityWhenCovered:'0.9'}));}
   const p0=posAt(T,T.total);posMarker.setLngLat([p0.lon,p0.lat]).addTo(map);
-  await sleep(40);
-  setCamMode('overview',{quiet:true});map.flyTo({...overviewCam(),duration:1800,essential:true});
+  await sleep(40);if(state.T!==T)return;
+  setCamMode('overview',{quiet:true});map.flyTo({...heleTuren(),duration:1800});
   busy(null);
   refreshPois();tegnProfil();setProgress(1);if(treff)openPoi(treff,true);
   (async()=>{
@@ -2351,6 +2499,7 @@ async function openTrip(id,treff){
   })();
 }
 async function refineElevation(){
+  if(!map.terrain)return;/* i 2D er det ingen terrengmodell å hente høyder fra */
   const T=state.T;busy('Henter høyder fra terrengmodellen');await mapIdle(20000);
   if(state.T!==T){busy(null);return;}
   const ok=fillEleFromTerrain(T);busy(null);
@@ -2368,12 +2517,14 @@ function mapIdle(timeout=6000){return new Promise(res=>{let done=false;const fin
 /* Telefonoppsettet bruker de samme elementene som stor skjerm. settOppsett() flytter dem inn i arket, over kartet eller i
    turlista, og tilbake når vinduet blir stort. Da finnes hver knapp ett sted, med samme id og samme klikk-kode. */
 const LIGG=matchMedia('(max-height:499.98px) and (orientation:landscape)');
-const FLYTTES=[['#tl','#arkHode'],['#pane-tur','#arkPaneler'],['#pane-obs','#arkPaneler'],['#addOtherBtn','#arkKnapper'],['#presentBtn','#arkKnapper'],['#exportBtn','#arkKnapper'],['#addPoiBtn','#stage'],['#newTripBtn','#listeKnapper'],['#acctBtn','#listeKnapper'],['#kartBtn','#overKart'],['#rail','#kartvalg .kv-topp'],['.mapbar .seg','#kartvalg .kv-topp']],HJEM=new Map();
+const FLYTTES=[['#tidslinje','#arkHode'],['#pane-tur','#arkPaneler'],['#pane-obs','#arkPaneler'],['#addOtherBtn','#arkKnapper'],['#presentBtn','#arkKnapper'],['#exportBtn','#arkKnapper'],['#addPoiBtn','#stage'],['#newTripBtn','#listeKnapper'],['#acctBtn','#listeKnapper'],['#kartBtn','#overKart'],['#rail','#kartvalg .kv-topp'],['#terreng','#kartvalg .kv-topp']],HJEM=new Map();
 function settOppsett(){
   const tlf=TLF.matches;
   for(const [sel,maal] of FLYTTES){const el=HJEM.get(sel)?.el||$(sel);if(!HJEM.has(sel)){const c=document.createComment(sel);el.before(c);HJEM.set(sel,{el,c});}if(tlf)$(maal).append(el);else HJEM.get(sel).c.after(el);}
+  $('#addPoiBtn .lbl-s').textContent=tlf?'Rypetreff':'Nytt treff';$('#addPoiBtn').classList.toggle('primary',!tlf);$('#exportBtn').classList.toggle('primary',tlf);
+  $('#kartBtn').textContent=tlf?'Kart':'Kart og lys';$('[data-cam=overview] span').textContent=tlf?'Oversikt':'Hele turen';$('[data-bm=sat]').textContent=tlf?'Satellitt':'Flyfoto';
   if(tlf){$('#pane-tur').hidden=$('#pane-obs').hidden=false;visFane();}
-  else{if(flytt)sluttFlytt(false);for(const t of $$('.tab'))$('#pane-'+t.dataset.tab).hidden=!t.classList.contains('on');overArk(0);if(map&&styleReady)map.setPadding({top:0,bottom:0,left:0,right:0});}
+  else{if(flytt)sluttFlytt(false);$('#arkMer').replaceChildren();velgFane('obs');overArk(0);if(map&&styleReady)map.setPadding({top:0,bottom:0,left:0,right:0});}
   if(state.view==='trip'&&state.T){const id=state.openPoi;closePoi();refreshPois();settArk(ARK.pos,0);if(id)openPoi(id);}
   if(map)map.resize();
 }
@@ -2435,7 +2586,6 @@ async function visTreff(p){
   settArk('halv',0);visSted(p,14.5);
   if(hasMedia(p)&&!p.media){await ensureMedia(p);if(state.openPoi===p.id)tegn();}
 }
-function merkValgt(){for(const m of poiMarkers)m.getElement().classList.toggle('valgt',m._poi.id===state.openPoi);}
 
 /* Flytting: siktet står i ro midt i kartet, og kartet dras under det. ferdig(sted) kalles med «Bruk stedet». */
 let flytt=null;
@@ -2460,7 +2610,7 @@ async function flyttTreff(p,ll){
 }
 function flyttISkjema(){const S=ts;startFlytt(ts.o,ll=>{if(ts!==S)return;const T=state.T;settSted(S.o,ll);if(S.isNew&&T.time){const n=nearestOnTrack(ll.lat,ll.lng);S.o.seen_at=n.dist<800?new Date(sampleAt(T,T.time,n.d)).toISOString():null;}if(S.o.d!=null)setProgress(S.o.d/T.total);tsFlyttet();});}
 function bindTelefon(){
-  bindArk();$$('#fane button').forEach(b=>b.addEventListener('click',()=>settFane(b.dataset.v)));$('#tilbake').addEventListener('click',tilLogg);$('#visAlle').addEventListener('click',visAlle);
+  bindArk();$$('#fane button').forEach(b=>b.addEventListener('click',()=>settFane(b.dataset.v)));$('#tilbake').addEventListener('click',tilLogg);$('#visAlle').addEventListener('click',fjernUtvalg);
   $('#flyttOk').addEventListener('click',()=>sluttFlytt(true));$('#flyttAvbryt').addEventListener('click',()=>sluttFlytt(false));
   $('#treffSkjema').addEventListener('click',e=>{if(e.target.id==='tsFlytt')flyttISkjema();});
   TLF.addEventListener('change',settOppsett);LIGG.addEventListener('change',()=>{if(TLF.matches)settOppsett();});addEventListener('resize',()=>{if(TLF.matches&&state.view==='trip')settArk(ARK.pos,0);});
@@ -2469,7 +2619,8 @@ function bindTelefon(){
 
 /* ---------- layers & light ---------- */
 function visKartvalg(on){const k=$('#kartvalg'),inni=k.contains(document.activeElement);k.hidden=!on;$('#kartBtn').setAttribute('aria-expanded',on);if(on)$('[data-close]',k).focus({preventScroll:true});else if(inni)$('#kartBtn').focus();}
-function setBasemap(id){state.basemap=id;for(const k of ['sat','topo','otm'])map.setLayoutProperty(k,'visibility',k===id?'visible':'none');$$('.bm').forEach(b=>b.classList.toggle('on',b.dataset.bm===id));applyLight(state.light);}
+const merkLag=()=>$$('#lagvalg button').forEach(b=>{b.classList.toggle('on',b.dataset.lag===state.basemap);b.setAttribute('aria-pressed',b.dataset.lag===state.basemap);});
+function setBasemap(id){state.basemap=id;for(const k of ['sat','topo','otm'])map.setLayoutProperty(k,'visibility',k===id?'visible':'none');$$('.bm').forEach(b=>b.classList.toggle('on',b.dataset.bm===id));merkLag();applyLight(state.light);}
 function applyLight(id){
   state.light=id;const L=LIGHTS[id];try{map.setSky(L.sky);}catch(e){}
   const r=state.basemap==='sat'?L.raster:{...L.raster,'raster-saturation':Math.min(0,L.raster['raster-saturation']),'raster-brightness-max':Math.max(.7,L.raster['raster-brightness-max'])};
@@ -2478,14 +2629,17 @@ function applyLight(id){
   $$('#lights button').forEach(b=>b.classList.toggle('on',b.dataset.light===id));
 }
 function setTerrain(on){
-  state.terrainOn=on;$('#v2d').classList.toggle('on',!on);$('#v3d').classList.toggle('on',on);
-  if(on){map.setTerrain({source:'dem',exaggeration:state.exag});map.easeTo({pitch:55,duration:900});}
-  else{map.setTerrain(null);map.easeTo({pitch:0,bearing:0,duration:900});if(state.view==='trip')setCamMode('free',{quiet:true});}
+  state.terrainOn=on;for(const [id,v] of [['#v2d',!on],['#v3d',on]]){$(id).classList.toggle('on',v);$(id).setAttribute('aria-pressed',v);}
+  map.setTerrain(on?{source:'dem',exaggeration:state.exag}:null);
+  if(state.view==='trip'&&state.camMode==='overview')map.easeTo({...heleTuren(),duration:900});
+  else if(state.view==='trip'&&state.camMode!=='free'){if(!on&&state.camMode!=='top')setCamMode('follow',{quiet:true});state.cam=null;state.camDirty=true;}
+  else map.easeTo(on?{pitch:55,duration:900}:{pitch:0,bearing:0,duration:900});
 }
 function setPresent(on){
+  if(!on&&!TLF.matches&&['drone','side','orbit'].includes(state.camMode))setCamMode('overview');visKartvalg(false);
   document.body.classList.toggle('present',on);settArk('lav',0);
   if(on){try{document.documentElement.requestFullscreen?.().catch(()=>{});}catch(e){}}else if(document.fullscreenElement){document.exitFullscreen?.().catch(()=>{});}
-  setTimeout(()=>{map.resize();tegnProfil();},60);
+  merkValgt();setTimeout(()=>{map.resize();tegnProfil();},60);
 }
 
 /* ---------- rypa ---------- */
@@ -3377,9 +3531,8 @@ async function saveSkjema(){
     if(!saved.media&&S.orig&&S.orig.media&&S.media===undefined)saved.media=S.orig.media;
     if(!state.trip||state.trip.id!==saved.trip_id)return;
     state.pois=state.pois.filter(x=>x.id!==saved.id);state.pois.push(saved);
-    if(ts===S){const koe=S.pend?tsKoe().filter(p=>p.id!==saved.id):[],neste=koe.find(p=>(p.d??1e12)>=(saved.d??1e12))||koe[0];lukkSkjema();refreshPois();if(neste)openSkjema(neste,false);else toast(`${obsName(saved)} er lagret.`);}
+    if(ts===S){const koe=S.pend?tsKoe().filter(p=>p.id!==saved.id):[],neste=koe.find(p=>(p.d??1e12)>=(saved.d??1e12))||koe[0];lukkSkjema();refreshPois();if(S.isNew||S.pend)Fugl.letter(saved);if(neste)openSkjema(neste,false);else toast(`${obsName(saved)} er lagret.`);}
     else refreshPois();
-    if(S.isNew||S.pend)Fugl.letter(saved);
   }catch(e){if(ts===S){err.textContent=errText(e);err.hidden=false;btn.textContent='Lagre';}else toast(errText(e),7000);}
   finally{btn.disabled=false;}
 }
@@ -3478,8 +3631,9 @@ async function enrichTrip(){
 
 /* ---------- analysis ---------- */
 function setLogMode(m){
+  if(m==='ana'){closePoi();visKartvalg(false);}
   state.anaOpen=m==='ana';$('#ana').hidden=!state.anaOpen;$('#side').classList.toggle('open',!state.anaOpen);document.body.classList.toggle('ana-open',state.anaOpen);
-  $$('#logMode button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));if(state.anaOpen)renderAnalysis();
+  $$('#logMode button').forEach(b=>{b.classList.toggle('on',b.dataset.m===m);b.setAttribute('aria-pressed',b.dataset.m===m);});if(state.anaOpen)renderAnalysis();
 }
 function anaData(hund=state.ana.dog){
   let trips=seasonTrips();
@@ -3614,7 +3768,7 @@ function visUtvalg(){
   state.utvalg={ids:new Set(r.obs.map(o=>o.id)),turer:new Set(r.obs.map(o=>o.trip_id)),navn:r.navn||(dg.rad||(k=>k))(r.key)};
   setLogMode('map');if(TLF.matches)settFane('kart');oppdaterLogg();
 }
-function visAlle(){state.utvalg=null;oppdaterLogg();}
+function fjernUtvalg(){state.utvalg=null;oppdaterLogg();}
 function oppdaterLogg(){renderLog();updateTrackSource();updateObsSource();fitLog();}
 function exportCSV(){
   const D=anaData(),dec=v=>v==null||!isFinite(v)?'':String(Math.round(v*10)/10).replace('.',',');
@@ -3722,7 +3876,7 @@ async function enterApp(){
   updateAcct();
   if(store===Local){let seeded=false;try{seeded=localStorage.getItem('hoydespor.seeded2')==='1';}catch(e){}
     if(!seeded){const all=await Local.listTrips();if(!all.some(t=>!t.sample))await seedSamples();else for(const t of all.filter(t=>t.sample))await Local.deleteTrip(t.id);try{localStorage.setItem('hoydespor.seeded2','1');}catch(e){}}}
-  setView('log');await loadLog(true);
+  const id=turIAdressen();setView('log');await loadLog(!id);if(id)await openTrip(id);
   if(store===Cloud)fetchKlokke();
 }
 /* Escape går ett steg tilbake: det øverste som er åpent, lukkes. */
@@ -3737,16 +3891,22 @@ function ettStegTilbake(dialog){
   else if(state.addMode)stopAdd();
   else if(!$('#poiCard').hidden)closePoi();
   else if(document.body.classList.contains('present'))setPresent(false);
+  else if(document.activeElement===$('#sok')){if(state.sok){$('#sok').value='';sokEndret();}else $('#sok').blur();}
+  else if(state.view==='trip')showLog();
+  else if(state.anaOpen)setLogMode('map');
 }
 function bindUI(){
   $('#rail').insertAdjacentHTML('beforeend',CAMS.map(c=>`<button class="cam${c.id==='overview'?' on':''}" data-cam="${c.id}" title="${c.label} (${c.key})">${ICON[c.id]}<span>${c.label}</span><kbd>${c.key}</kbd></button>`).join(''));
-  $$('.cam').forEach(b=>b.addEventListener('click',()=>{if(!state.terrainOn&&b.dataset.cam!=='top'&&b.dataset.cam!=='free')setTerrain(true);setCamMode(b.dataset.cam);}));
+  $$('.cam').forEach(b=>b.addEventListener('click',()=>{if(!state.terrainOn&&['drone','side','orbit'].includes(b.dataset.cam))setTerrain(true);setCamMode(b.dataset.cam);}));
   $('#playBtn').innerHTML=ICON.play;$('#playBtn').addEventListener('click',()=>setPlaying(!state.playing));
   $('#durSel').addEventListener('change',e=>state.duration=+e.target.value);
   $('#brand').addEventListener('click',tilLogg);
-  $$('#logMode button').forEach(b=>b.addEventListener('click',()=>setLogMode(b.dataset.m)));
+  for(const [id,steg] of [['#nyereBtn',-1],['#eldreBtn',1]])$(id).addEventListener('click',()=>forlatSkjema(()=>{const l=turrekke(),t=l[l.findIndex(t=>t.id===state.trip.id)+steg];if(t)openTrip(t.id);}));
+  $('#sok').addEventListener('input',sokEndret);addEventListener('popstate',fraAdressen);
+  $$('#lagvalg button').forEach(b=>b.addEventListener('click',()=>setBasemap(b.dataset.lag)));merkLag();
+  $$('#logMode button').forEach(b=>b.addEventListener('click',()=>forlatSkjema(()=>{if(state.view==='trip')showLog();setLogMode(b.dataset.m);})));
   bindSkjema();bindAnalysis();$('#crumbLog').addEventListener('click',tilLogg);
-  $('#newTripBtn').addEventListener('click',()=>$('#gpxInput').click());
+  $('#newTripBtn').addEventListener('click',()=>forlatSkjema(()=>$('#gpxInput').click()));
   $('#restoreInput').addEventListener('change',e=>{const f=e.target.files[0];if(f)importBackup(f);e.target.value='';});
   /* på iPhone gjør accept .gpx-, .tcx- og .fit-filer grå i Filer-appen. Filtypen sjekkes uansett når fila leses. */
   if(matchMedia('(pointer: coarse)').matches)$('#gpxInput').removeAttribute('accept');
@@ -3754,10 +3914,9 @@ function bindUI(){
   $('#addPoiBtn').addEventListener('click',nyttTreff);$('#addOtherBtn').addEventListener('click',()=>state.addMode?stopAdd():startAdd());$('#cancelAdd').addEventListener('click',stopAdd);$('#lostYes').addEventListener('click',addLostObs);$('#lostNo').addEventListener('click',dismissLostObs);
   $('#presentBtn').addEventListener('click',()=>setPresent(true));$('#exitPresent').addEventListener('click',()=>setPresent(false));
   $('#exportBtn').addEventListener('click',openExport);
-  $('#panelToggle').addEventListener('click',()=>$('#side').classList.toggle('open'));
   $('#v2d').addEventListener('click',()=>setTerrain(false));$('#v3d').addEventListener('click',()=>setTerrain(true));
   $('#fsBtn').addEventListener('click',()=>{if(document.fullscreenElement)document.exitFullscreen?.();else document.documentElement.requestFullscreen?.().catch(()=>toast('Fullskjerm er ikke tilgjengelig her.'));});
-  $$('.tab').forEach(t=>t.addEventListener('click',()=>{$$('.tab').forEach(x=>x.classList.toggle('on',x===t));for(const id of ['tur','obs'])$('#pane-'+id).hidden=id!==t.dataset.tab;if(t.dataset.tab==='tur')drawWxChart();}));
+  $$('.tab').forEach(t=>t.addEventListener('click',()=>velgFane(t.dataset.tab)));
   $$('.bm').forEach(b=>b.addEventListener('click',()=>setBasemap(b.dataset.bm)));
   $$('#lights button').forEach(b=>b.addEventListener('click',()=>applyLight(b.dataset.light)));
   $('#exag').addEventListener('input',e=>{state.exag=+e.target.value;$('#exagVal').textContent=nf1.format(state.exag)+'×';if(state.terrainOn)map.setTerrain({source:'dem',exaggeration:state.exag});});
@@ -3796,13 +3955,14 @@ function bindUI(){
     const dialog=['poiModal','tripModal','cfgModal','pwModal','exportModal'].find(id=>!$('#'+id).hidden);
     if(e.key==='Escape'){e.preventDefault();ettStegTilbake(dialog);return;}
     if(e.target.closest('input,textarea,select')||dialog||forkastSvar||e.ctrlKey||e.metaKey||e.altKey)return;
-    if(state.view!=='trip')return;
-    if((e.key==='n'||e.key==='N')&&!ts){e.preventDefault();nyttTreff();return;}
+    if(e.key==='/'&&!ts&&!TLF.matches){e.preventDefault();$('#sok').focus();$('#sok').select();return;}
+    if(state.view!=='trip'||ts&&!/^Arrow/.test(e.key))return;
+    if((e.key==='n'||e.key==='N')){e.preventDefault();nyttTreff();return;}
     if(e.target.closest('button,summary,[role=slider]')&&(e.key===' '||e.key==='Enter'))return;
     if(e.key===' '){e.preventDefault();setPlaying(!state.playing);}
     else if(e.key==='ArrowRight')setProgress(state.progress+(e.shiftKey?.05:.01),true);
     else if(e.key==='ArrowLeft')setProgress(state.progress-(e.shiftKey?.05:.01),true);
-    else if(/^[1-7]$/.test(e.key))$$('.cam')[+e.key-1].click();
+    else if(/^[1-7]$/.test(e.key)){const c=$$('.cam')[+e.key-1];if(c.offsetParent)c.click();}
     else if(e.key==='p'||e.key==='P')setPresent(!document.body.classList.contains('present'));
     else if(e.key==='f'||e.key==='F')$('#fsBtn').click();
   });

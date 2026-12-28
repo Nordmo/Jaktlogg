@@ -253,7 +253,8 @@ test('AK6: «Ikke legg inn» huskes for turen i samme nettleser', async ({ page 
   await page.getByRole('button', { name: 'Ikke legg inn', exact: true }).click();
   await expect(page.getByText(IKKE_LAGRET)).toBeHidden();
   await page.reload();
-  await expect(page.locator('#pane-log .trips')).toBeVisible({ timeout: 30_000 });
+  await page.locator('#crumbLog').click({ timeout: 30_000 }); // turen åpnes igjen når siden lastes på nytt
+  await expect(page.locator('#pane-log .trips')).toBeVisible();
   await apneTur(page, t);
   await page.waitForTimeout(1000); // beskjeden skal ha hatt tid til å komme
   await expect(page.getByText(IKKE_LAGRET)).toBeHidden();
