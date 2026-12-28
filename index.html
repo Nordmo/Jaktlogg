@@ -2968,6 +2968,8 @@ async function enrichTrip(){
   let changed=false;
   for(const o of state.pois){
     if(o.kind!=='rype'||o.mine===false)continue;
+    /* o er foreldet når treffet er redigert eller slettet, eller en annen tur er åpnet, mens løkka ventet */
+    if(!state.pois.includes(o))continue;
     const missing=o.ele==null||(hasTerr&&o.slope==null)||(trip.weather&&!o.wx&&poiTime(o));if(!missing)continue;
     enrichObs(o);try{const s=await store.saveObs(o,undefined);Object.assign(o,{...s,media:o.media});changed=true;}catch(err){console.warn(err);}
   }
