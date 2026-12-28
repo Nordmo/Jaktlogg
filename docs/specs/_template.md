@@ -3,7 +3,7 @@
 <!--
 Kopier denne fila til docs/specs/<funksjon>.md (små bokstaver, bindestrek).
 Tråden fyller den ut sammen med Martin, i en spec-PR som bare endrer docs/specs/.
-Specen er godkjent når Martin har sagt ja til kriteriene og spec-PR-en er merget. Slett kommentarene når specen er ferdig.
+Specen er godkjent når Martin har sagt ja til kriteriene. Lenk til svaret i spec-PR-en før den merges. Slett kommentarene når specen er ferdig.
 -->
 
 ## Mål
@@ -31,11 +31,12 @@ Et kriterium som beskriver noe som allerede virker og skal fortsette å virke, m
 
 <!--
 Kryss av det som gjelder. Treffer implementasjonen et punkt som ikke er krysset av, blir CI-jobben pr-sjekk rød.
-Nye avhengigheter, kart og kamera, og endringer i vaktene trenger ikke krysses av. De står som varsler i pr-sjekk.
+Kart og kamera, og endringer i vaktene, trenger ikke krysses av. De står som varsler i pr-sjekk.
 -->
 
 - [ ] Databaseskjema, ny tabell eller RLS-policy (krever `supabase-oppdatering-N.sql` og README)
 - [ ] Innlogging eller tilgang (også Edge-funksjoner)
+- [ ] Ny avhengighet (CDN-bibliotek eller npm-pakke)
 - [ ] Nøkler eller `CONFIG`
 
 ## Manuelle steg

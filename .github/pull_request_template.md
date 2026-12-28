@@ -2,7 +2,7 @@
 
 ## Spor
 
-<!-- Direkte, lett spec, spec-PR eller implementasjon av full spec (lenke til docs/specs/<funksjon>.md). -->
+<!-- Direkte, lett spec, spec-PR (med lenke til Martins ja til kriteriene) eller implementasjon av full spec (lenke til docs/specs/<funksjon>.md). -->
 
 ## Hva endres
 

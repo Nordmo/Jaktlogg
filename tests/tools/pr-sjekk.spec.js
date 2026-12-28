@@ -169,12 +169,21 @@ test.describe('implementasjons-PR', () => {
     expect(out.varsler.join()).toMatch(/Databaseskjema/);
   });
 
-  test('ny avhengighet og endrede vakter som ikke er krysset av, er varsler og krever review', () => {
-    lockedPr(); write('index.html', '<p>hei</p>\n<script src="https://unpkg.com/fugl@1.0.0/fugl.js"></script>\n'); write('scripts/ny.js', 'const x = 1;\n'); commit('kode');
+  test('kamera og endrede vakter som ikke er krysset av, er varsler, og vaktene krever review', () => {
+    lockedPr(); write('index.html', '<p>hei</p>\n<script>map.jumpTo({})</script>\n'); write('scripts/ny.js', 'const x = 1;\n'); commit('kode');
     const { code, out } = check();
     expect(code).toBe(0);
-    expect(out.varsler.join()).toMatch(/Ny avhengighet.*Reglene agenten dømmes etter/);
-    expect(out.review).toEqual({ pakrevd: true, grunner: ['Ny avhengighet', 'Reglene agenten dømmes etter'] });
+    expect(out.varsler.join()).toMatch(/Kamera, terreng.*Reglene agenten dømmes etter/);
+    expect(out.review).toEqual({ pakrevd: true, grunner: ['Reglene agenten dømmes etter'] });
+  });
+
+  test('nytt tredjepartsskript som ikke er krysset av, er et brudd, men en skriftlinje er det ikke', () => {
+    lockedPr(); write('index.html', '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow">\n'); commit('skrift');
+    expect(check()).toMatchObject({ code: 0, out: { feil: [], varsler: [] } });
+    write('index.html', '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow"><script src="https://ukjent.example/x.js"></script>\n'); commit('skript');
+    expect(check().out.feil.join()).toMatch(/Ikke varslet i specen: Ny avhengighet/);
+    write('index.html', '<link rel="stylesheet" href="https://fonts.googleapis.com.ukjent.example/x.css">\n'); commit('falsk skrift');
+    expect(check().out.feil.join()).toMatch(/Ikke varslet i specen: Ny avhengighet/);
   });
 
   test('innlogging og nøkler som ikke er krysset av, er brudd', () => {

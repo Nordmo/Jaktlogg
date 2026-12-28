@@ -8,7 +8,7 @@ Høydespor jaktlogg: privat jaktlogg i 3D (GPX/TCX-spor, rypetreff, vær, dronev
 
 CI (`.github/workflows/check.yml`) er fasiten. Den kjører `npm run check` (prosjektregler, ESLint, gitleaks, npm audit, Playwright), som tar rundt 20 minutter, og `node scripts/pr-sjekk.js`. Kjør `npm run lint`, `pr-sjekk` og testene endringen berører før du pusher (`npx playwright test -g "<navn>"`). Hele suiten trenger du ikke kjøre lokalt i tillegg.
 
-Merge til `main` publiserer appen når sjekkene er grønne. Skript skal virke både på macOS (bash 3.2) og i GitHub Actions, så ingen GNU-kommandoer som `timeout`.
+Merge til `main` publiserer appen når sjekkene er grønne. De påkrevde sjekkene på `main` er den egentlige porten: hva som er risikabelt, avgjøres der av faste regler og ikke av skjønn i øyeblikket. Ntfy-emnet ligger i secret `NTFY_TOPIC`, aldri i en fil som committes. Skript skal virke både på macOS (bash 3.2) og i GitHub Actions, så ingen GNU-kommandoer som `timeout`.
 
 ## Slik jobber vi
 
@@ -32,14 +32,14 @@ Viser det seg underveis at en oppgave treffer lista, si fra til Martin og bytt t
 
 Full spec går i denne rekkefølgen, slik at verken kriterier eller tester kan tilpasses koden:
 
-1. **Spec-PR** fra `docs/specs/_template.md`, som bare endrer `docs/specs/`. Den merges når Martin har sagt ja til kriteriene. Senere endringer i kriteriene går samme vei.
+1. **Spec-PR** fra `docs/specs/_template.md`, som bare endrer `docs/specs/`. Den merges når Martin har sagt ja til kriteriene, og PR-beskrivelsen lenker til svaret. Senere endringer i kriteriene går samme vei.
 2. **Låse-commit.** Implementasjons-PR-en starter med commiten «Lås akseptansetester: <funksjon>», som bare har testfila. Minst én test per AK, med nummeret først i navnet (`test('AK1: ...')`). Testene skal feile da, unntatt AK merket «(virker som før)». Kjør lint før du låser.
 3. **Martins ja til testene.** Vis hvilke tester som dekker hvilke AK, og vent på svaret før du skriver kode.
 4. **Implementasjon.** Testfila røres ikke etter låsen. Er en test feil, spør Martin, for den raskeste veien til grønt er ellers å svekke testen.
 
-**Uavhengig review** i en egen tråd, med `docs/review.md` som instruks, kreves når `pr-sjekk` skriver «Review påkrevd: ja», og på full spec som ikke bare skyldes størrelse. Grunnen er at repoet er offentlig, og at feil der lekker data, ikke kan angres eller svekker vaktene selv. Høye og middels funn rettes før merge.
+**Uavhengig review** i en egen tråd, med `docs/review.md` som instruks, kreves på full spec som ikke bare skyldes størrelse, og alltid når endringen rører tilgang, database, nøkler, avhengigheter, en låst test som allerede ligger på `main`, `.github/`, `.claude/`, `scripts/`, config-filer, `package.json`, `CLAUDE.md`, `docs/review.md` eller spec-malen. `pr-sjekk` melder fra om dette, men lista gjelder uansett hva den skriver, fordi en PR kan endre `pr-sjekk` selv. Grunnen er at repoet er offentlig, og at feil der lekker data, ikke kan angres eller svekker vaktene selv. Høye og middels funn rettes før merge.
 
-**Merge.** Tråden merger selv når CI er grønn og påkrevd review er godkjent (Martins stående tillatelse, 28.12.2026). Martin spørres alltid om nye eller endrede låste tester, kriteriene i en spec, og steg han må gjøre i Supabase. SQL som appen trenger, kjøres før merge.
+**Merge.** Tråden merger selv når CI er grønn og påkrevd review er godkjent (Martins stående tillatelse, 28.12.2026). Martin spørres alltid om nye eller endrede låste tester, kriteriene i en spec, nye biblioteker eller tjenester i appen, og steg han må gjøre i Supabase. SQL som appen trenger, kjøres før merge.
 
 Specene fra oktober 2026 nevner `/ship`, auto-merge og eskalering. Det er historikk, ikke instrukser.
 
