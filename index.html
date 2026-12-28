@@ -941,7 +941,7 @@ const KINDS={
 const speciesColor=(o)=>o.kind==='vilt'?'#d8c39a':/fjell/i.test(o.species||'')?'#c9b6f2':'#f1f4f7';
 const isGame=o=>o.kind==='rype'||o.kind==='vilt';
 /* drakten på rypene i et treff. null og ukjente verdier betyr at den ikke er registrert, og da tegnes rypene brunspraglete. */
-const DRAKTER={hvit:'Hvit',brunspraglet:'Brunspraglet'};
+const DRAKTER={__proto__:null,hvit:'Hvit',brunspraglet:'Brunspraglet'};
 const isPending=o=>o.kind==='rype'&&!o.habitat&&!o.outcome&&!o.species&&!DRAKTER[o.plumage];
 /* Figuren for et treff: lirype er en sirkel, fjellrype en rombe, usikker og annet vilt en firkant. Mangler detaljene, er firkanten rød i kanten. */
 const FIGUR={lir:['#1b201e','#fff','<circle cx="17" cy="17" r="13.5"'],fje:['#fff','#1b201e','<path d="M17 1.5L32.5 17L17 32.5L1.5 17Z"'],usi:['#8b938e','#fff','<rect x="4" y="4" width="26" height="26" rx="2"'],man:['#fff','#b92512','<rect x="4" y="4" width="26" height="26" rx="2"']};
