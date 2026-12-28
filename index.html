@@ -2065,7 +2065,13 @@ function onMapClick(e){
     return;
   }
   const o=!ts&&map.queryRenderedFeatures(box,{layers:['obs-circle']})[0];if(o){openLogObs(o.properties.id);return;}
-  if(map.queryRenderedFeatures(box,{layers:['route-hit']}).length){const nn=nearestOnTrack(e.lngLat.lat,e.lngLat.lng);setProgress(nn.d/state.T.total,true);}
+  const nn=nearestOnTrack(e.lngLat.lat,e.lngLat.lng);
+  if(map.queryRenderedFeatures(box,{layers:['route-hit']}).length||ruteUnderveis(e.point,nn.i,r))setProgress(nn.d/state.T.total,true);
+}
+/* rett etter at turen er åpnet, er ruten ikke klar i kartet på en treg maskin. Da måles avstanden til sporet (11 er halve bredden av route-hit) */
+function ruteUnderveis(pt,i,r){
+  if(map.isSourceLoaded('route')||!$('#routeToggle').checked)return false;
+  const p=state.T.pts[i],q=map.project([p.lon,p.lat]);return Math.hypot(q.x-pt.x,q.y-pt.y)<=r+11;
 }
 
 /* ---------- trip panel ---------- */
