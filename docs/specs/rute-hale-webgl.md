@@ -5,7 +5,7 @@ Godkjent av: Martin, 2026-10-24 (endringen av AK7 og AK9: Martin, 2026-10-26)
 
 ## Mål
 
-I 3D følger den oransje ruten markøren i Safari like tett som i 2D. Den korte halen fra enden av `route-done` til markøren tegnes i samme bilde som markøren, uten å vente på MapLibres workers, og den skjules bak terreng på samme måte som `route-done`.
+I 3D følger den røde ruten markøren i Safari like tett som i 2D. Den korte halen fra enden av `route-done` til markøren tegnes i samme bilde som markøren, uten å vente på MapLibres workers, og den skjules bak terreng på samme måte som `route-done`.
 
 ## Ikke-mål
 
@@ -24,15 +24,15 @@ AK1–AK5 måles i Safari med `scripts/safari-maling.mjs` på Grunnfjorden, med 
 1. **AK1 (Safari, 3D):** Gitt Grunnfjorden i 3D med følgekamera, når turen spilles av i 40 s, så er avstanden langs sporet mellom markøren og enden av halen som er tegnet høyst 1 sporpunkt i 98 % av bildene. Hullet mellom enden av den tegnede `route-done` (`querySourceFeatures`) og starten av halen er høyst 1 sporpunkt i 98 % av bildene. (På `main`: median 48 m, p90 197 m, maks 400 m.)
 2. **AK2 (Safari, 2D):** Det samme som AK1, i 2D, men med 99 % av bildene.
 3. **AK3 (Safari):** Bildefrekvensen i 3D og 2D er minst 95 % av det samme skriptet måler på `main` i samme økt. (På `main`: 29,2–29,7 bilder/s i 3D og 30 i 2D.)
-4. **AK4 (Safari, 3D):** Halen er synlig og sammenhengende med `route-done` ved skjøten. Gitt Grunnfjorden i 3D med følgekamera, pauset på tre steder (flatt, bratt oppover og bratt nedover), så tar skriptet et skjermbilde av skjøten og måler bredden på den oransje linjen på hver side. Begge sidene har bredde over 0 (halen synes) og samme farge (høyst 8 i hver RGB-kanal i progress-modus). Martin godkjenner de tre skjermbildene selv: ingen synlig skjøt eller luke. Kravet om høyst 1 px forskjell i bredde gjelder ikke lenger (se Notater).
-5. **AK5 (Safari, 3D):** Der ruten går bak terreng, skjules halen der `route-done` ville vært skjult. Skriptet tester de seks stedene på Grunnfjorden der halen ligger bak en fjellrygg sett fra følgekameraet (ved 23, 24, 77, 78, 82 og 84 % av turen; se Notater). På hvert sted tar det to skjermbilder av samme strekning: ett med `route-done` tegnet helt fram (fasit), og ett med `route-done` fram til halens start og halen tegnet resten. Så sammenlignes de oransje pikslene, med 2 px slingringsmonn:
-   - Av de oransje pikslene halen ville hatt uten dybdetest, og som fasiten ikke har, er minst 90 % skjult der det er minst 100 slike piksler. Der det er færre, er minst 75 % skjult, og Martin godkjenner skjermbildene selv (se Notater).
-   - Av de oransje pikslene i fasiten mangler høyst 15 % hos halen, på hvert av de seks stedene.
+4. **AK4 (Safari, 3D):** Halen er synlig og sammenhengende med `route-done` ved skjøten. Gitt Grunnfjorden i 3D med følgekamera, pauset på tre steder (flatt, bratt oppover og bratt nedover), så tar skriptet et skjermbilde av skjøten og måler bredden på den røde linjen på hver side. Begge sidene har bredde over 0 (halen synes) og samme farge (høyst 8 i hver RGB-kanal i progress-modus). Martin godkjenner de tre skjermbildene selv: ingen synlig skjøt eller luke. Kravet om høyst 1 px forskjell i bredde gjelder ikke lenger (se Notater).
+5. **AK5 (Safari, 3D):** Der ruten går bak terreng, skjules halen der `route-done` ville vært skjult. Skriptet tester de seks stedene på Grunnfjorden der halen ligger bak en fjellrygg sett fra følgekameraet (ved 23, 24, 77, 78, 82 og 84 % av turen; se Notater). På hvert sted tar det to skjermbilder av samme strekning: ett med `route-done` tegnet helt fram (fasit), og ett med `route-done` fram til halens start og halen tegnet resten. Så sammenlignes de røde pikslene, med 2 px slingringsmonn:
+   - Av de røde pikslene halen ville hatt uten dybdetest, og som fasiten ikke har, er minst 90 % skjult der det er minst 100 slike piksler. Der det er færre, er minst 75 % skjult, og Martin godkjenner skjermbildene selv (se Notater).
+   - Av de røde pikslene i fasiten mangler høyst 15 % hos halen, på hvert av de seks stedene.
    - Martin ser på skjermbildene og finner ingen del av halen som synes gjennom en fjellrygg der `route-done` er skjult.
 6. **AK6:** Kilden `route-head` og lagene `route-glow-h` og `route-done-h` finnes ikke (`map.getSource('route-head')` og `map.getLayer(…)` gir `undefined`). Gitt avspilling (3D og 2D), så oppdateres `route-done` som før (høyst hvert `RP.S`-punkt), og ingen GeoJSON-kilde får `setData` hvert bilde.
 7. **AK7:** Gitt avspilling, så slutter halen i hvert bilde nøyaktig ved markøren (samme lengde og breddegrad som `posMarker.getLngLat()`) og starter ved punkt `RP.shown`, enden av den tegnede `route-done` (± 1 sporpunkt).
 8. **AK8:** Gitt farging etter høyde, puls og fart, så har hver bit av halen samme farge som samme sted i `doneGeoJSON(T,p,0)`. Bredden og gløden regnes ut fra de samme verdiene som lagene `route-done` og `route-glow` (zoom 10 → 16).
-9. **AK9:** Gitt pause, så er gapet 0. Gitt spoling bakover og fremover, så finnes det ingen oransje bit etter markøren og ingen hull mellom start og markøren.
+9. **AK9:** Gitt pause, så er gapet 0. Gitt spoling bakover og fremover, så finnes det ingen rød bit etter markøren og ingen hull mellom start og markøren.
 10. **AK10:** Gitt eksport (`state.exporting`), så tegner `route-tail` ingenting, og `runExport` og `drawFrame` er uendret (samme sha256 som i dag).
 11. **AK11:** `route-tail` er et custom layer med `renderingMode:'3d'`, og det ligger etter alle draperte lag (`line`, `fill`, `raster`, `hillshade`, `background`) og rett før `obs-circle`. Observasjoner og markører ligger over halen.
 12. **AK12:** Gitt at ruten er slått av (`#routeToggle`), eller at visningen er jaktloggen, så tegnes ikke halen.
@@ -51,6 +51,10 @@ AK1–AK5 måles i Safari med `scripts/safari-maling.mjs` på Grunnfjorden, med 
 ## Åpne spørsmål
 
 ## Notater
+
+### Rød rute (28.12.2026)
+
+Ruten er rød (`#d8301a`, `--rute` i `docs/DESIGN.md`) i det nye designet. Martin godkjente 28.12.2026 at kravene følger fargen. Testene endres i én linje, den som sier hvilken farge de leter etter. Grensene for avstand, hull og bredde er de samme. Målingene under er gjort mens ruten var oransje.
 
 ### Avgjort av Martin (24.10.2026)
 
@@ -74,7 +78,7 @@ AK7 feilet 5 av 5 ganger lokalt på gap-kravet, også på `main`, men besto i CI
 
 **Endring (bare AK7 og AK9):** AK7 og AK9 setter farten i skjermpiksler per sekund i stedet for sporpunkter per bilde. Farten er **720 px/s**, regnet ut fra pikslene mellom sporpunktene der målingen starter. AK7 starter i tillegg 10 punkter før neste oppdatering av `route-done` (punkt `RP.B + RP.S − 10`, etter at kameraet er satt ovenfra ved 0,2), så skjøten ved `RP.shown` krysses under målingen. Uten dette sto `RP.shown` fast hele målingen, og skjøten ble aldri målt.
 
-Kravene står uendret. I AK7 gjelder fortsatt gap ≤ 4 px i minst 95 % av bildene, ingen oransje foran markøren, og høyst 1 punkt uten oransje mellom `route-done` og markøren, målt over 30 bilder. I AK9 gjelder fortsatt gap 0 og ingen oransje foran markøren på pause, og ingen gamle eller manglende biter etter spoling til 0,3 og 0,45, etter 10 bilder fra 0,6. `kalibrer()` og AK6, AK8 og AK12, som bruker den, endres ikke.
+Kravene står uendret. I AK7 gjelder fortsatt gap ≤ 4 px i minst 95 % av bildene, ikke noe rødt foran markøren, og høyst 1 punkt uten rødt mellom `route-done` og markøren, målt over 30 bilder. I AK9 gjelder fortsatt gap 0 og ikke noe rødt foran markøren på pause, og ingen gamle eller manglende biter etter spoling til 0,3 og 0,45, etter 10 bilder fra 0,6. `kalibrer()` og AK6, AK8 og AK12, som bruker den, endres ikke.
 
 Hvorfor 720 px/s (AK7, målt i proben):
 
