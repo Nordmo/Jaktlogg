@@ -2619,11 +2619,12 @@ class Film{
       const rad=[[(R.km).toLocaleString('nb-NO',{maximumFractionDigits:1,minimumFractionDigits:1}),'kilometer'],[tusen(R.opp),'høydemeter']];if(R.fugler)rad.push([String(R.fugler),R.fugler>1?'ryper':'rype']);else if(R.tur.harTid){const s=R.P[R.P.length-1][3]/3600;rad.push([`${Math.floor(s)}:${String(Math.round(s%1*60)).padStart(2,'0')}`,'timer']);}
       const h=st?190:R.asp<1.3?150:190,y0=bunn-(rad.length-1)*h*u-(R.asp>=1.3?70*u:st?0:50*u);
       rad.forEach(([v,n],i)=>{const q=myk((T-i*.22)/.7);if(q<=0)return;x.globalAlpha=q;const y=y0+i*h*u+(1-q)*60*u;f(h*1.12);const k=myk((T-i*.22)/1.1),num=/^[\d\s\u202f\u00a0]+$/.test(v)?tusen(+v.replace(/\D/g,'')*k):v;x.fillText(num,m,y);const b=x.measureText(v).width;f(64);x.fillText(n,m+b+22*u,y);});
-      const q=myk((T-.9)/.7);x.globalAlpha=q;f(50);const by=bunn+(st?84:R.asp<1.3?22:10)*u;x.fillText('Jaktlogg',m,by);const jb=x.measureText('Jaktlogg').width;f(34);x.fillText('Terreng: Mapzen, © Kartverket',m+jb+26*u,by);const mnd=new Date(R.start).toLocaleDateString('nb-NO',R.skjul?{month:'long',year:'numeric'}:{day:'numeric',month:'long',year:'numeric'}),tx=!R.tur.harDato?(R.skjul?'Rypejakt':R.tur.navn):R.skjul?mnd:`${R.tur.navn}, ${mnd}`;x.globalAlpha=myk(T/.7);f(st?64:52);x.fillText(tx[0].toUpperCase()+tx.slice(1),m,y0-h*.98*u);}
+      const q=myk((T-.9)/.7);x.globalAlpha=q;f(50);const by=bunn+(st?84:R.asp<1.3?22:10)*u;x.fillText('Jaktlogg',m,by);const jb=x.measureText('Jaktlogg').width;f(34);x.fillText('Terreng: Mapzen, © Kartverket',m+jb+26*u,by);const mnd=new Date(R.start).toLocaleDateString('nb-NO',{day:R.skjul?undefined:'numeric',month:'long',year:'numeric',timeZone:'Europe/Oslo'}),tx=!R.tur.harDato?(R.skjul?'Rypejakt':R.tur.navn):R.skjul?mnd:`${R.tur.navn}, ${mnd}`;x.globalAlpha=myk(T/.7);f(st?64:52);x.fillText(tx[0].toUpperCase()+tx.slice(1),m,y0-h*.98*u);}
     x.globalAlpha=1;
   }
   /* Det ferdige bildet: landskapet, teksten og bildet eller klippet som hører til tidspunktet. */
   async ramme(x,t){
+    for(const m of this.medier)if(m.el&&t>=m.t1)this.slippMedium(m);
     const {W,B}=this,m=this.medier.find(m=>t>=m.t0&&t<m.t1),e=m&&await this.medium(m),a=e?kl(Math.min((t-m.t0)/.35,(m.t1-t)/.35)):0;
     if(a<1){this.tegn(t);const o=this.lag||(this.lag=document.createElement('canvas'));if(o.width!==W||o.height!==B){o.width=W;o.height=B;}this.over(o.getContext('2d'),t);x.globalAlpha=1;x.drawImage(this.lerret,0,0,W,B);x.drawImage(o,0,0);}
     if(!a)return;
@@ -2634,13 +2635,16 @@ class Film{
     x.save();x.globalAlpha=a;x.imageSmoothingQuality='high';x.drawImage(l,0,0,W,B);x.fillStyle='rgba(0,0,0,.35)';x.fillRect(0,0,W,B);const lik=(W/B)/(b/h);legg(lik>.75&&lik<1.34?Math.max:Math.min,1+.03*(t-m.t0)/(m.t1-m.t0));x.restore();
   }
   async medium(m){ // leses første gang det vises
-    if(m.el!==undefined)return m.el;m.el=null;const blob=await ensureMedia(m.poi);if(!blob){this.uleste++;return null;}
+    if(m.el!==undefined)return m.el;m.el=null;const blob=await ensureMedia(m.poi);if(this.ferdig)return null;if(!blob){this.uleste++;return null;}
     const url=m.url=URL.createObjectURL(blob);let ok=false;
-    if(m.poi.media_type==='video'){const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';ok=await new Promise(r=>{v.onloadeddata=()=>r(true);v.onerror=()=>r(false);setTimeout(()=>r(false),8000);v.src=url;});if(ok)m.el=v;}
-    else{const i=new Image();i.src=url;try{await i.decode();ok=true;m.el=i;}catch(e){}}
-    if(!ok)this.uleste++;return m.el;
+    if(m.poi.media_type==='video'){const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';ok=await new Promise(r=>{v.onloadeddata=()=>r(true);v.onerror=()=>r(false);setTimeout(()=>r(false),8000);v.src=url;});m.el=v;}
+    else{const i=m.el=new Image();i.src=url;try{await i.decode();ok=true;}catch(e){}}
+    if(!ok||this.ferdig){this.slippMedium(m);m.el=null;if(!ok)this.uleste++;}return m.el;
   }
-  slipp(){for(const m of this.medier||[])if(m.url)URL.revokeObjectURL(m.url);const x=this.gl.getExtension('WEBGL_lose_context');this.ferdig=true;if(x)x.loseContext();}
+  slippMedium(m){ // et utpakket mobilbilde tar rundt 50 MB, så det slippes når det er vist
+    const e=m.el;if(m.url)URL.revokeObjectURL(m.url);m.url=null;m.el=undefined;if(!e)return;e.onerror=null;e.removeAttribute('src');if(e.tagName==='VIDEO')e.load();
+  }
+  slipp(){for(const m of this.medier||[])this.slippMedium(m);const x=this.gl.getExtension('WEBGL_lose_context');this.ferdig=true;if(x)x.loseContext();}
 }
 /* Lyden lages av turen: vind hele veien, som stilner rett før et treff, og vingeslag når fuglene letter. Ingen musikk, så ingen rettigheter å tenke på. */
 async function lagLyd(R,sr=44100){
@@ -2677,19 +2681,22 @@ async function hentHoyder(mid,S,N,avbryt){
   for(let j=0;j<N;j++)for(let i=0;i<N;i++){const a=x0+(x1-x0)*(i+.5)/N-.5,b=y0+(y1-y0)*(j+.5)/N-.5,A=Math.floor(a),B=Math.floor(b),u=a-A,v=b-B;H[j*N+i]=lerp(lerp(h(A,B),h(A+1,B),u),lerp(h(A,B+1),h(A+1,B+1),u),v);}
   return H;
 }
+const FULLT='Enheten hadde ikke nok grafikkminne.';
 const SNO={Barmark:0,'Løssnø':1,'Pakket snø':1,Skare:1,'Våt snø':1,Blandet:.56};
 /* Filmen av den åpne turen. Høydene på ruta tas fra terrenget, så linja ligger på bakken også når klokka målte feil eller ikke målte. */
 async function turfilm({skjul=true,W=1080,B=1920,media=false,avbryt}={}){
-  const T=state.T,trip=state.trip,[[a,b],[c,d]]=T.bounds,mid=[(a+c)/2,(b+d)/2],mx=111320*Math.cos(mid[1]*RAD),my=111320,S=Math.max(12000,Math.max((c-a)*mx,(d-b)*my)*1.5+6500),N=1024,H=await hentHoyder(mid,S,N,avbryt);
+  const T=state.T,trip=state.trip,pois=state.pois,[[a,b],[c,d]]=T.bounds,mid=[(a+c)/2,(b+d)/2],mx=111320*Math.cos(mid[1]*RAD),my=111320,S=Math.max(12000,Math.max((c-a)*mx,(d-b)*my)*1.5+6500),N=1024,H=await hentHoyder(mid,S,N,avbryt);
   const hv=(x,z)=>{const u=clamp((x/S+.5)*N-.5,0,N-1.001),v=clamp((z/S+.5)*N-.5,0,N-1.001),i=u|0,j=v|0,q=j*N+i;return lerp(lerp(H[q],H[q+1],u-i),lerp(H[q+N],H[q+N+1],u-i),v-j);};
   const M=clamp(Math.round(T.total/15),200,1400),spor=[],start=(T.time&&T.time[0])||tripStart(trip);
   for(let i=0;i<M;i++){const s=T.total*i/(M-1),p=posAt(T,s),x=(p.lon-mid[0])*mx,z=(mid[1]-p.lat)*my;spor.push([x,z,hv(x,z),T.time?(sampleAt(T,T.time,s)-T.time[0])/1000:s*1.4]);}
-  const paa=p=>p.d!=null||(p.seen_at&&T.time),rype=state.pois.filter(p=>p.kind==='rype'),mnd=start?new Date(start).getMonth():8,fore=SNO[(trip.conditions||{}).fore];
-  const medier=media?state.pois.filter(p=>hasMedia(p)&&p.include_in_video!==false&&paa(p)).map(p=>({id:p.id,f:revealP(p),onsket:p.media_type==='video'?clamp(p.clip_len||5,2,12):3.2,start:p.clip_start||0})).sort((a,b)=>a.f-b.f):[];
+  const paa=p=>p.d!=null||(p.seen_at&&T.time),rype=pois.filter(p=>p.kind==='rype'),mnd=start?new Date(start).getMonth():8,fore=SNO[(trip.conditions||{}).fore];
+  const medier=media?pois.filter(p=>hasMedia(p)&&p.include_in_video!==false&&paa(p)).map(p=>({id:p.id,f:revealP(p),onsket:p.media_type==='video'?clamp(p.clip_len||5,2,12):3.2,start:p.clip_start||0})).sort((a,b)=>a.f-b.f):[];
   const tur={S,navn:(trip.name||'').trim()||'Rypejakt',lat:mid[1],lon:mid[0],start:start||Date.UTC(2026,8,20,9),harDato:!!start,harTid:!!T.time,fro:hashStr(trip.id),km:T.total/1000,opp:T.hasEle?T.stats.gain:undefined,sno:fore??(mnd>9||mnd<4?1:mnd===9?.56:0),spor,medier,
     antall:rype.reduce((s,p)=>s+(p.count||1),0),treff:rype.filter(paa).map(p=>({f:revealP(p),antall:p.count||1,art:p.species,utfall:p.outcome,plumage:p.plumage}))};
-  const mobil=matchMedia('(pointer:coarse)').matches,film=new Film(document.createElement('canvas'),{kvalitet:mobil?.8:1,nett:mobil?384:512});
-  await film.last(tur,H,N,{skjul,W,B});film.medier=film.R.medier;film.medier.forEach(m=>m.poi=state.pois.find(p=>p.id===m.id));film.utelatt=film.R.utelatt;film.uleste=0;film.lerret.addEventListener('webglcontextlost',()=>{film.tapt=true;});return film;
+  const mobil=matchMedia('(pointer:coarse)').matches,lerret=document.createElement('canvas');let film;
+  try{film=new Film(lerret,{kvalitet:mobil?.8:1,nett:mobil?384:512});await film.last(tur,H,N,{skjul,W,B});}
+  catch(e){const g=lerret.getContext('webgl2'),x=g&&g.getExtension('WEBGL_lose_context');if(!g||g.isContextLost())throw new Error(FULLT,{cause:e});if(x)x.loseContext();throw e;}
+  film.medier=film.R.medier;film.medier.forEach(m=>m.poi=pois.find(p=>p.id===m.id));film.utelatt=film.R.utelatt;film.uleste=0;return film;
 }
 /* Hva nettleseren mangler for å lage turfilm, eller null. */
 async function filmMangler(){
@@ -2713,10 +2720,9 @@ const pust=(()=>{const c=new MessageChannel(),k=[];c.port1.onmessage=()=>k.shift
 async function lagTurfilm(){
   if(state.exporting)return;const [W,B]=$('input[name=tfmt]:checked').value.split('x').map(Number),skjul=$('#tfSkjul').checked,media=$('#tfMedia').checked,fps=30,navn=state.trip.name||'tur';
   state.exporting=true;state.cancelExport=false;setPlaying(false);closePoi();$('#eStart').disabled=true;$('#eCancel').hidden=false;$('#eDownload').hidden=$('#eShare').hidden=true;$('#eNote').textContent='';$('#eBar').style.width='0%';$('#eEta').textContent='';
-  if(EXP.url){URL.revokeObjectURL(EXP.url);EXP.url=null;}
-  const stopp=new AbortController(),vakt=setInterval(()=>{if(state.cancelExport)stopp.abort();},100),screen=$('#eScreen'),comp=document.createElement('canvas'),beskjed=[];
+  const stopp=new AbortController(),brutt=new Promise((_,nei)=>stopp.signal.addEventListener('abort',()=>nei(stopp.signal.reason))),vakt=setInterval(()=>{if(state.cancelExport)stopp.abort();},100),screen=$('#eScreen'),comp=document.createElement('canvas'),beskjed=[];
   comp.width=W;comp.height=B;comp.style.cssText='width:100%;height:100%;object-fit:contain';screen.style.aspectRatio=`${W}/${B}`;screen.style.setProperty('--forhold',W/B);screen.innerHTML='';screen.appendChild(comp);$('#eCancel').scrollIntoView({block:'nearest'});
-  let film=null,enc=null,blob=null,err=null,laas=null;const av=()=>state.cancelExport;
+  brutt.catch(()=>{});let film=null,enc=null,blob=null,err=null,laas=null;const av=()=>state.cancelExport,sjekk=()=>{if(film.gl.isContextLost())throw new Error(FULLT);};
   try{
     if(navigator.wakeLock)laas=await navigator.wakeLock.request('screen').catch(()=>null);
     $('#eStat').textContent='Henter terrenget';film=await turfilm({skjul,W,B,media,avbryt:stopp.signal});
@@ -2724,15 +2730,15 @@ async function lagTurfilm(){
     if(!lk)beskjed.push('Filmen lages uten lyd, fordi nettleseren ikke kan kode AAC.');if(film.utelatt)beskjed.push(`${film.utelatt} av bildene og klippene fikk ikke plass.`);$('#eNote').textContent=beskjed.join(' ');
     const target=new Mp4Muxer.ArrayBufferTarget(),muxer=new Mp4Muxer.Muxer({target,video:{codec:'avc',width:W,height:B,frameRate:fps},...(lk?{audio:{codec:'aac',sampleRate:lk.sampleRate,numberOfChannels:2}}:{}),fastStart:'in-memory'});
     let kf=null;enc=new VideoEncoder({output:(k,m)=>muxer.addVideoChunk(k,m),error:e=>kf=e});enc.configure(c);
-    if(lk&&!av()){$('#eStat').textContent='Lager lyden';await kodLyd(await lagLyd(film.R),lk,muxer);}
+    if(lk&&!av()){$('#eStat').textContent='Lager lyden';await kodLyd(await Promise.race([lagLyd(film.R),brutt]),lk,muxer);}
     const t0=performance.now();
     for(let i=0;i<n&&!av();i++){
-      await film.ramme(ctx,i/fps);if(film.tapt)throw new Error('Enheten hadde ikke nok grafikkminne.');if(kf)throw kf;
+      await Promise.race([film.ramme(ctx,i/fps),brutt]);sjekk();if(kf)throw kf;
       const fr=new VideoFrame(comp,{timestamp:Math.round(i*1e6/fps),duration:Math.round(1e6/fps)});enc.encode(fr,{keyFrame:i%(fps*2)===0});fr.close();while(enc.encodeQueueSize>6&&!av()&&!kf)await sleep(4);
       if(i%3===0||i===n-1){const q=(i+1)/n,s=(performance.now()-t0)/1000;$('#eBar').style.width=(q*100).toFixed(1)+'%';$('#eStat').textContent=`Bilde ${i+1} av ${n}`;$('#eEta').textContent=i>10?`Omtrent ${fmtDur(s/q-s)} igjen`:'';}
       await pust();
     }
-    if(!av()){await enc.flush();if(kf)throw kf;muxer.finalize();blob=new Blob([utenDato(target.buffer)],{type:'video/mp4'});if(film.uleste)beskjed.push(`${film.uleste} av bildene og klippene kunne ikke leses.`);}
+    if(!av()){await enc.flush();if(kf)throw kf;sjekk();muxer.finalize();blob=new Blob([utenDato(target.buffer)],{type:'video/mp4'});if(film.uleste)beskjed.push(`${film.uleste} av bildene og klippene kunne ikke leses.`);}
   }catch(x){if(!av()){err=x;console.error(x);}}
   clearInterval(vakt);if(enc&&enc.state!=='closed')try{enc.close();}catch(e){}if(film)film.slipp();if(laas)laas.release().catch(()=>{});
   state.exporting=false;map.triggerRepaint();$('#eStart').disabled=false;$('#eCancel').hidden=true;$('#eEta').textContent='';
@@ -2745,6 +2751,15 @@ const filNavn=s=>s.toLowerCase().replace(/[^a-z0-9æøå]+/gi,'-').replace(/^-|-
 const filmFil=()=>new File([EXP.blob],`${EXP.navn}.mp4`,{type:'video/mp4'});
 function kanDele(){try{return !!(navigator.canShare&&navigator.share&&navigator.canShare({files:[filmFil()]}));}catch(e){return false;}}
 async function delFilm(){try{await navigator.share({files:[filmFil()]});}catch(e){if(e.name!=='AbortError')toast('Fikk ikke delt filmen. Last den ned i stedet.');}}
+/* En ferdig film fjernes når valgene endres eller dialogen åpnes, så «Skjul stedet» aldri står på over en film som viser stedet. */
+function tomResultat(){
+  if(EXP.url)URL.revokeObjectURL(EXP.url);EXP.url=EXP.blob=EXP.navn=null;const v=$('#eScreen video');if(v){v.removeAttribute('src');v.load();}
+  $('#eScreen').innerHTML='<div class="ph"></div>';$('#eShare').hidden=$('#eDownload').hidden=true;$('#eBar').style.width='0%';$('#eStat').textContent=$('#eEta').textContent=$('#eNote').textContent='';
+}
+async function lagVideo(e){ // valgene er låst mens videoen lages, så de stemmer med den ferdige fila
+  e.preventDefault();if(state.exporting)return;tomResultat();const opp=$$('#slagFilm,#slagKart,#tfValg input').filter(i=>!i.disabled);
+  const jobb=$('#slagFilm').checked?lagTurfilm():runExport(e);opp.forEach(i=>i.disabled=true);try{await jobb;}finally{opp.forEach(i=>i.disabled=false);}
+}
 /* Dialogen: turfilm er valgt og stedet skjult hver gang den åpnes. */
 function visFilmvalg(){const film=$('#slagFilm').checked,ph=$('#eScreen .ph');$('#tfValg').hidden=!film;$('#kartValg').hidden=film;$('#tfRoper').hidden=!$('#tfSkjul').checked;
   if(!state.exporting&&!EXP.url){const [w,h]=$(`input[name=${film?'tfmt':'fmt'}]:checked`).value.split('x'),s=$('#eScreen').style;s.aspectRatio=`${w}/${h}`;s.setProperty('--forhold',w/h);}
@@ -2758,7 +2773,7 @@ async function nullstillFilmvalg(){
 /* ---------- video export ---------- */
 const EXP={blob:null,url:null,ext:'mp4'};
 function openExport(){
-  if(!state.T||state.exporting){if(state.exporting)$('#exportModal').hidden=false;return;}setPlaying(false);$('#exportModal').hidden=false;$('#eStart').disabled=false;nullstillFilmvalg();
+  if(!state.T||state.exporting){if(state.exporting)$('#exportModal').hidden=false;return;}setPlaying(false);$('#exportModal').hidden=false;$('#eStart').disabled=false;tomResultat();nullstillFilmvalg();
   const T=state.T,miss={hr:!T.hr,time:!T.time,speed:!T.speed,wx:!(state.trip&&state.trip.weather),birds:!state.pois.some(p=>p.kind==='rype')};
   $$('#eStats input').forEach(i=>{const no=!!miss[i.value];i.disabled=no;i.closest('label').style.opacity=no?.4:'';i.closest('label').title=no?'Turen mangler data for dette':'';});
   const hrOpt=$('#eProfile option[value=hr]');hrOpt.disabled=!T.hr;if(!T.hr&&$('#eProfile').value==='hr')$('#eProfile').value='ele';
@@ -3432,7 +3447,7 @@ function bindUI(){
   $('#acctBtn').addEventListener('click',e=>{e.stopPropagation();toggleMenu();});
   document.addEventListener('click',e=>{if(!e.target.closest('#menu'))$('#menu').hidden=true;});
   for(const id of ['poiModal','tripModal','cfgModal','pwModal'])$$('[data-close]',$('#'+id)).forEach(b=>b.addEventListener('click',()=>$('#'+id).hidden=true));
-  $('#expForm').addEventListener('submit',e=>{e.preventDefault();$('#eShare').hidden=true;EXP.navn=null;if($('#slagFilm').checked)lagTurfilm();else{$('#eNote').textContent='';runExport(e);}});$('#expForm').addEventListener('change',visFilmvalg);$('#eShare').addEventListener('click',delFilm);
+  $('#expForm').addEventListener('submit',lagVideo);$('#expForm').addEventListener('change',()=>{if(EXP.url)tomResultat();visFilmvalg();});$('#eShare').addEventListener('click',delFilm);
   $('#expClose').addEventListener('click',()=>{if(state.exporting)state.cancelExport=true;$('#exportModal').hidden=true;});
   $('#eCancel').addEventListener('click',()=>state.cancelExport=true);
   $('#eDownload').addEventListener('click',()=>{if(!EXP.url)return;const a=document.createElement('a');a.href=EXP.url;a.download=EXP.navn?`${EXP.navn}.${EXP.ext}`:`${filNavn(state.trip.name||'tur')}-hoydespor.${EXP.ext}`;document.body.appendChild(a);a.click();a.remove();});
