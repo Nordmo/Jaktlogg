@@ -3,6 +3,8 @@
 Status: godkjent
 Godkjent av: Martin, 2026-10-20
 
+Endret 25.12.2026 (AK3 til AK6) fordi det nye designet ikke har etiketter over overskrifter. Endringen er godkjent når Martin merger PR-en.
+
 ## Mål
 
 Tellelinjen over turlisten leses som vanlig tekst med små bokstaver («3 turer» i stedet for «3 TURER») og har litt mer luft ned til første turkort.
@@ -10,9 +12,7 @@ Tellelinjen over turlisten leses som vanlig tekst med små bokstaver («3 turer�
 ## Ikke-mål
 
 - Teksten i linjen endres ikke («3 turer», «2 av 3 turer», «1 tur»). Det gjør heller ikke når den vises eller skjules.
-- Andre `.eyebrow`-elementer (f.eks. «Jaktlogg» øverst i panelet) endres ikke.
-- Skrift, størrelse og farge på tellelinjen endres ikke.
-- Avstanden over tellelinjen, avstanden mellom turkortene og turkortene selv endres ikke.
+- Utseendet på turradene styres av `docs/DESIGN.md`, ikke av denne specen.
 
 ## Akseptansekriterier
 
@@ -20,10 +20,10 @@ Testene kjører i lokal modus med de tre eksempelturene og sesong «Alle».
 
 1. **AK1:** Gitt jaktloggen vises, når tellelinjen `#tripCount` leses som synlig tekst (`innerText`), så er den nøyaktig «3 turer» med små bokstaver, og beregnet `text-transform` er `none`.
 2. **AK2:** Gitt samme utgangspunkt, så er beregnet `letter-spacing` på `#tripCount` `normal` eller `0px`.
-3. **AK3:** Gitt samme utgangspunkt, så har `#tripCount` samme beregnede `font-family`, `font-size` og `color` som «Jaktlogg»-linjen (`#pane-log .eyebrow` som ikke er `#tripCount`).
-4. **AK4:** Gitt samme utgangspunkt, så er den loddrette avstanden fra bunnen av `#tripCount` til toppen av første `.trip` 26 px (±1 px).
-5. **AK5:** Gitt samme utgangspunkt, så er den loddrette avstanden fra bunnen av elementet rett før `#tripCount` til toppen av `#tripCount` 18 px (±1 px), som før.
-6. **AK6:** Gitt samme utgangspunkt, så har «Jaktlogg»-linjen fortsatt `text-transform: uppercase`.
+3. **AK3:** Gitt samme utgangspunkt, så har `#tripCount` samme beregnede `font-family`, `font-size` og `color` som teksten i turradene (datoen i første `.trip`).
+4. **AK4:** Gitt samme utgangspunkt, så er den loddrette avstanden fra bunnen av `#tripCount` til toppen av første `.trip` 8 px (±1 px).
+5. **AK5:** Gitt samme utgangspunkt, så er den loddrette avstanden fra bunnen av elementet rett før `#tripCount` til toppen av `#tripCount` 16 px (±1 px).
+6. **AK6:** Gitt samme utgangspunkt, så har jaktloggen ingen etikett over overskriften (ingen synlig `.eyebrow` i `#pane-log`).
 7. **AK7:** Gitt sesong 2025 er valgt, så viser `innerText` «2 av 3 turer», og AK4 gjelder fortsatt.
 8. **AK8:** Ingen JavaScript-feil (`pageerror`) i løpet av testene.
 
