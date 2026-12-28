@@ -12,8 +12,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        arm: ["JSC_useConcurrentGC=0", "JSC_useConcurrentJIT=0", "JSC_useFTLJIT=0", "JSC_useDFGJIT=0"]
-        nr: [1, 2]
+        arm: ["1.63.0 Malloc=1", "1.65.2 ALM=1", "1.66.1 ALM=1"]
+        nr: [1, 2, 3]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Mål
@@ -23,12 +23,13 @@ jobs:
           echo '/cores/core.%e.%p' | sudo tee /proc/sys/kernel/core_pattern
           sudo dmesg -C
           cat > /tmp/kjor.sh <<'S'
-          npm ci >/dev/null 2>&1
+          npm ci >/dev/null 2>&1; npm i --no-save @playwright/test@$PWV >/dev/null 2>&1; npx playwright --version
           npx playwright test --project=mobil-webkit --repeat-each=3 --retries=0 --reporter=list > /tmp/ut.log 2>&1
           grep -aE '✘|passed|[0-9]+ failed|did not run' /tmp/ut.log | cut -c1-160
           grep -aE '^ +Error: ' /tmp/ut.log | sort | uniq -c
           echo "--- antall krasj"
           ls -la /cores | grep -c core. 
           S
-          docker run --rm --ulimit core=-1 -e CI=1 -e "${{ matrix.arm }}" -v "$PWD:/w" -w /w -v /tmp/cores:/cores -v /tmp/kjor.sh:/kjor.sh mcr.microsoft.com/playwright:v1.63.0-noble bash /kjor.sh
+set -- ${{ matrix.arm }}
+          docker run --rm --ulimit core=-1 -e CI=1 -e PWV=$1 -e "$2" -v "$PWD:/w" -w /w -v /tmp/cores:/cores -v /tmp/kjor.sh:/kjor.sh mcr.microsoft.com/playwright:v$1-noble bash /kjor.sh
           echo "--- dmesg"; sudo dmesg | grep -iE 'segfault|trap|oom|killed|general protection' | tail -20 || true
