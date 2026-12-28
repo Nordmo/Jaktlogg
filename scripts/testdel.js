@@ -1,5 +1,5 @@
 // Kjører én av flere deler av Playwright-testene, slik at CI kan fordele dem på flere maskiner.
-// Bruk: node scripts/testdel.js 2/6
+// Bruk: node scripts/testdel.js 2/6 [--list]   (--list skriver bare ut testene i delen)
 //
 // Testene deles ut etter tur (del 2 av 6 får test 2, 8, 14 ...). Playwrights egen --shard deler lista i sammenhengende
 // biter, og da havner de tunge mobiltestene på samme maskin.
@@ -32,5 +32,6 @@ writeFileSync(fil, mine.join('\n') + '\n');
 const valgt = list('--test-list', fil);
 if (valgt.join('\n') !== mine.join('\n')) stopp(`Playwright valgte ${valgt.length} tester fra lista, men delen skal ha ${mine.length}.`);
 
+if (process.argv[3] === '--list') { console.log(mine.join('\n')); process.exit(0); }
 console.log(`Del ${del}/${antall}: ${mine.length} av ${alle.length} tester`);
 process.exit(spawnSync('npx', ['playwright', 'test', '--test-list', fil], { stdio: 'inherit' }).status ?? 1);

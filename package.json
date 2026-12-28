@@ -10,7 +10,7 @@
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "@garmin/fitsdk": "21.218.0",
-    "@playwright/test": "1.63.0",
+    "@playwright/test": "1.65.2",
     "@supabase/supabase-js": "2.117.2",
     "eslint": "10.16.0",
     "eslint-plugin-html": "8.2.1",
