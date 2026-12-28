@@ -1011,7 +1011,9 @@ const KINDS={
 /* fargene i KINDS og speciesColor brukes i videoen. I appen skilles artene med form (docs/DESIGN.md). */
 const speciesColor=(o)=>o.kind==='vilt'?'#d8c39a':/fjell/i.test(o.species||'')?'#c9b6f2':'#f1f4f7';
 const isGame=o=>o.kind==='rype'||o.kind==='vilt';
-const isPending=o=>o.kind==='rype'&&!o.habitat&&!o.outcome&&!o.species;
+/* drakten på rypene i et treff. null og ukjente verdier betyr at den ikke er registrert, og da tegnes rypene brunspraglete. */
+const DRAKTER={__proto__:null,hvit:'Hvit',brunspraglet:'Brunspraglet'};
+const isPending=o=>o.kind==='rype'&&!o.habitat&&!o.outcome&&!o.species&&!DRAKTER[o.plumage];
 /* Figuren for et treff: lirype er en sirkel, fjellrype en rombe, usikker og annet vilt en firkant. Mangler detaljene, er firkanten rød i kanten. */
 const FIGUR={lir:['#1b201e','#fff','<circle cx="17" cy="17" r="13.5"'],fje:['#fff','#1b201e','<path d="M17 1.5L32.5 17L17 32.5L1.5 17Z"'],usi:['#8b938e','#fff','<rect x="4" y="4" width="26" height="26" rx="2"'],man:['#fff','#b92512','<rect x="4" y="4" width="26" height="26" rx="2"']};
 const figurAv=o=>isPending(o)?'man':/fjell/i.test(o.species||'')?'fje':/lirype/i.test(o.species||'')?'lir':'usi';
@@ -1027,7 +1029,7 @@ const CAMS=[{id:'overview',label:'Hele turen',key:'1'},{id:'follow',label:'Følg
 
 /* ---------- storage: local (IndexedDB) ---------- */
 const TRIP_FIELDS=['id','name','area','started_at','gpx','distance_m','gain_m','duration_s','participants','with_dog','dogs','bag','notes','conditions','weather','weather_summary','track_simple','effort','source_id'];
-const OBS_FIELDS=['id','trip_id','kind','name','species','count','dog_point','shot','note','habitat','outcome','ele','slope','aspect','wx','lat','lon','d','seen_at','media_path','media_type','include_in_video','clip_start','clip_len'];
+const OBS_FIELDS=['id','trip_id','kind','name','species','count','dog_point','shot','note','habitat','outcome','plumage','ele','slope','aspect','wx','lat','lon','d','seen_at','media_path','media_type','include_in_video','clip_start','clip_len'];
 const pick=(o,keys)=>{const r={};for(const k of keys)if(o[k]!==undefined)r[k]=o[k];return r;};
 const Local={name:'local',db:null,mem:{trips:new Map(),obs:new Map()},
   open(){return new Promise(res=>{try{const r=indexedDB.open('hoydespor-jakt',1);r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('trips',{keyPath:'id'});d.createObjectStore('obs',{keyPath:'id'}).createIndex('trip','trip_id');};r.onsuccess=()=>{this.db=r.result;res(true);};r.onerror=()=>res(false);r.onblocked=()=>res(false);}catch(e){res(false);}});},
@@ -1043,9 +1045,9 @@ const Local={name:'local',db:null,mem:{trips:new Map(),obs:new Map()},
   async deleteTrip(id){for(const o of await this.listObs(id))await this._del('obs',o.id);await this._del('trips',id);},
   async listObs(tripId){if(!this.db)return[...this.mem.obs.values()].filter(o=>o.trip_id===tripId).map(o=>({...o,mine:true}));return (await this._r(this._s('obs','readonly').index('trip').getAll(tripId))).map(o=>({...o,mine:true}));},
   async listAllObs(){return (await this._all('obs')).map(o=>({...o,media:undefined}));},
-  async saveObs(o,file){const rec=pick(o,OBS_FIELDS);rec.media=file!==undefined?file:o.media||null;if(file!==undefined)rec.media_type=file?(file.type.startsWith('video')?'video':'image'):null;await this._put('obs',rec);return {...rec,mine:true};},
+  async saveObs(o,file){const rec={plumage:null,...pick(o,OBS_FIELDS)};rec.media=file!==undefined?file:o.media||null;if(file!==undefined)rec.media_type=file?(file.type.startsWith('video')?'video':'image'):null;await this._put('obs',rec);return {...rec,mine:true};},
   /* alle observasjonene i én transaksjon: enten lagres alle, eller ingen */
-  async saveObsAll(list){const recs=list.map(o=>({...pick(o,OBS_FIELDS),media:null}));if(!this.db){for(const r of recs)this.mem.obs.set(r.id,r);return;}
+  async saveObsAll(list){const recs=list.map(o=>({plumage:null,...pick(o,OBS_FIELDS),media:null}));if(!this.db){for(const r of recs)this.mem.obs.set(r.id,r);return;}
     const tx=this.db.transaction('obs','readwrite');for(const r of recs)tx.objectStore('obs').put(r);await new Promise((res,rej)=>{tx.oncomplete=()=>res();tx.onabort=tx.onerror=()=>rej(tx.error);});},
   async deleteObs(o){await this._del('obs',o.id);},
   async media(o){if(o.media)return o.media;const r=await this._get('obs',o.id);return r&&r.media||null;},
@@ -1054,7 +1056,7 @@ const Local={name:'local',db:null,mem:{trips:new Map(),obs:new Map()},
 /* ---------- storage: cloud (Supabase) ---------- */
 let sb=null,user=null;
 const TRIP_LIST='id,owner,name,area,started_at,distance_m,gain_m,duration_s,participants,with_dog,dogs,bag,notes,conditions,weather_summary,track_simple,effort,source_id';
-const OBS_LIST='id,trip_id,owner,kind,name,species,count,shot,dog_point,habitat,outcome,ele,slope,aspect,wx,lat,lon,seen_at';
+const OBS_LIST='id,trip_id,owner,kind,name,species,count,shot,dog_point,habitat,outcome,plumage,ele,slope,aspect,wx,lat,lon,seen_at';
 const chk=({data,error})=>{if(error)throw error;return data;};
 const Cloud={name:'cloud',mediaCache:new Map(),
   async listTrips(){return chk(await sb.from('trips').select(TRIP_LIST).order('started_at',{ascending:false,nullsFirst:false})).map(t=>({...t,mine:t.owner===user.id}));},
@@ -1940,7 +1942,7 @@ const vaerTekst=w=>w?`${nfT(w.t)} °C, ${nf0.format(w.ws)} m/s ${dirText(w.wd)}`
 function poiInnhold(p){
   const e=poiEle(p),time=poiTime(p),w=time&&state.trip.weather?wxAt(state.trip.weather,time):null,url=mediaURL(p);
   const media=url?(p.media_type==='video'?`<video src="${url}" controls playsinline muted loop autoplay></video>`:`<img src="${url}" alt="${esc(obsName(p))}">`):hasMedia(p)?`<div class="empty"><i class="spin"></i><br>Henter media</div>`:'';
-  const detaljer=isGame(p)&&!isPending(p)?[['Miljø',p.habitat?HAB[p.habitat]:null],['Skudd',p.outcome?OUTCOMES[p.outcome]+(p.outcome==='traff'&&p.shot>1?`, ${p.shot} felt`:''):null],['Felt',p.kind==='vilt'&&p.shot?p.shot:null],['Stand',p.dog_point?'Ja':null]]:[];
+  const detaljer=isGame(p)&&!isPending(p)?[['Drakt',p.kind==='rype'?DRAKTER[p.plumage]:null],['Miljø',p.habitat?HAB[p.habitat]:null],['Skudd',p.outcome?OUTCOMES[p.outcome]+(p.outcome==='traff'&&p.shot>1?`, ${p.shot} felt`:''):null],['Felt',p.kind==='vilt'&&p.shot?p.shot:null],['Stand',p.dog_point?'Ja':null]]:[];
   const facts=fakta([['Klokkeslett',time?fmtClock(time):null],['Høyde',e!=null?`${nf0.format(e)} moh.`:null],['Avstand',p.d!=null?`${fmtKm(p.d)} km`:null],...detaljer,['Vær',vaerTekst(w)]]);
   return {media,facts};
 }
@@ -2020,7 +2022,7 @@ async function savePoi(e){
   o.kind=$('#fKind').value;o.name=$('#fName').value.trim()||null;o.note=$('#fNote').value.trim()||null;
   if(isGame(o)){o.species=$('#fSpecies').value.trim()||null;o.count=Math.max(1,+$('#fCount').value||1);o.shot=Math.max(0,+$('#fShot').value||0);o.dog_point=$('#fDog').checked;}
   else{o.species=null;o.count=null;o.shot=0;o.dog_point=false;}
-  o.include_in_video=$('#fInclude').checked;o.clip_start=Math.max(0,+$('#fClipStart').value||0);o.clip_len=clamp(+$('#fClipLen').value||5,2,12);
+  o.plumage=null;o.include_in_video=$('#fInclude').checked;o.clip_start=Math.max(0,+$('#fClipStart').value||0);o.clip_len=clamp(+$('#fClipLen').value||5,2,12);
   if(!o.seen_at&&o.d!=null&&state.T.time)o.seen_at=new Date(sampleAt(state.T,state.T.time,o.d)).toISOString();
   enrichObs(o);
   $('#fSave').disabled=true;$('#fSave').textContent=pendingMedia?'Laster opp':'Lagrer';$('#fErr').hidden=true;
@@ -3436,7 +3438,7 @@ const HAB=Object.fromEntries(HABITATS);
 const OUTCOMES={traff:'Traff',bom:'Bom',ikke:'Skjøt ikke'};
 /* Miljøene med kort tekst på knappene. Verdiene som lagres, og navnene i analysen og CSV-fila er de samme. */
 const HAB_KORT={steinur:'Steinur',bart:'Bart fjell',lyng:'Lyng',vier:'Vier',bjork:'Bjørk',myr:'Myr',gress:'Gress',sno:'Snø'};
-function freshObs(lat,lon,d,kind){const T=state.T;return {id:uuid(),trip_id:state.trip.id,kind,species:null,count:1,shot:0,dog_point:false,name:null,note:null,habitat:null,outcome:null,lat,lon,d,seen_at:d!=null&&T.time?new Date(sampleAt(T,T.time,d)).toISOString():null,media_path:null,media_type:null,include_in_video:true,clip_start:0,clip_len:5,mine:true};}
+function freshObs(lat,lon,d,kind){const T=state.T;return {id:uuid(),trip_id:state.trip.id,kind,species:null,count:1,shot:0,dog_point:false,name:null,note:null,habitat:null,outcome:null,plumage:null,lat,lon,d,seen_at:d!=null&&T.time?new Date(sampleAt(T,T.time,d)).toISOString():null,media_path:null,media_type:null,include_in_video:true,clip_start:0,clip_len:5,mine:true};}
 function obsAtPoint(lngLat){const nn=nearestOnTrack(lngLat.lat,lngLat.lng),snap=nn.dist<150,pos=snap?posAt(state.T,nn.d):{lat:lngLat.lat,lon:lngLat.lng};return {pos,d:snap?nn.d:null,near:nn.dist<800?nn.d:null};}
 /* nytt treff på et sted i kartet (langt trykk) og der markøren på ruten står */
 function treffPaaSted(lngLat){if(flytt||state.view!=='trip'||!state.T||state.exporting)return;stopAdd();if(ts){tsTilPunkt(lngLat);return;}
@@ -3491,6 +3493,7 @@ function tegnSkjema(){
     ${gr('tsgA','Antall fugler','k7',[1,2,3,4,5,6].map(n=>kn('antall',n,n,!ts.mange&&ts.antall===n)).join('')+kn('antall',7,'7+',ts.mange),ts.mange?`<label class="ts-tall"><span>Antall</span><input class="inp" type="number" id="tsAntall" min="1" max="200" inputmode="numeric" value="${ts.antall||7}"></label>`:'')}
     ${gr('tsgS','Skudd','k3',Object.entries(OUTCOMES).map(([k,l])=>kn('outcome',k,l,o.outcome===k)).join(''),o.outcome==='traff'?`<label class="ts-tall"><span>Antall felt</span><input class="inp" type="number" id="tsFelt" min="1" max="50" inputmode="numeric" value="${Math.max(1,o.shot||1)}"></label>`:'')}
     ${gr('tsgR','Art','k3',kn('species','Lirype','Lirype',o.species==='Lirype')+kn('species','Fjellrype','Fjellrype',o.species==='Fjellrype')+kn('species','','Usikker',ts.usikker))}
+    ${gr('tsgD','Drakt','k3',Object.entries(DRAKTER).map(([k,l])=>kn('plumage',k,l,o.plumage===k)).join(''))}
     ${gr('tsgH','Hvor satt de?','k4',HABITATS.map(([k])=>kn('habitat',k,HAB_KORT[k],o.habitat===k)).join(''))}
     ${hund?`<label class="toggle"><span>Hunden tok stand</span><input type="checkbox" id="tsStand" ${o.dog_point?'checked':''}></label>`:''}
     <button type="button" class="btn ts-mer" id="tsMer" aria-expanded="${ts.mer}" aria-controls="tsMerFelt">Mer</button>
@@ -3520,8 +3523,8 @@ function tsVelg(f,v){
 }
 async function saveSkjema(){
   if(!ts||$('#tsLagre').disabled)return;lesSkjema();
-  if(!ts.valgt&&!ts.o.note&&!ts.media&&!ts.o.dog_point){toast('Velg antall, skudd, art eller miljø først, så lagres treffet.');return;}
-  const S=ts,o={...S.o,kind:'rype',name:null,count:S.antall||1};if(o.outcome!=='traff')o.shot=0;enrichObs(o);
+  if(!ts.valgt&&!ts.o.note&&!ts.media&&!ts.o.dog_point){toast('Velg antall, skudd, art, drakt eller miljø først, så lagres treffet.');return;}
+  const S=ts,o={...S.o,kind:'rype',name:null,count:S.antall||1,plumage:DRAKTER[S.o.plumage]?S.o.plumage:null};if(o.outcome!=='traff')o.shot=0;enrichObs(o);
   const btn=$('#tsLagre'),err=$('#tsErr');btn.disabled=true;btn.textContent=S.media?'Laster opp':'Lagrer';err.hidden=true;
   try{
     const saved=await store.saveObs(o,S.media);
