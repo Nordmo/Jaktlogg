@@ -12,8 +12,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        arm: ["ALM=1", "LP_NUM_THREADS=1"]
-        nr: [1, 2, 3]
+        arm: ["JSC_useConcurrentGC=0", "JSC_useConcurrentJIT=0", "JSC_useFTLJIT=0", "JSC_useDFGJIT=0"]
+        nr: [1, 2]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Mål
@@ -24,18 +24,11 @@ jobs:
           sudo dmesg -C
           cat > /tmp/kjor.sh <<'S'
           npm ci >/dev/null 2>&1
-          (apt-get update && apt-get install -y gdb) >/dev/null 2>&1
-          DEBUG=pw:browser npx playwright test --project=mobil-webkit --repeat-each=3 --retries=0 --reporter=list > /tmp/ut.log 2>&1
+          npx playwright test --project=mobil-webkit --repeat-each=3 --retries=0 --reporter=list > /tmp/ut.log 2>&1
           grep -aE '✘|passed|[0-9]+ failed|did not run' /tmp/ut.log | cut -c1-160
           grep -aE '^ +Error: ' /tmp/ut.log | sort | uniq -c
-          echo "--- stderr fra nettleseren"
-          grep -a 'pw:browser' /tmp/ut.log | grep -a '\[err\]' | sed -E 's/^.*\[err\]//; s/[0-9]{3,}/N/g' | sort | uniq -c | sort -rn | head -25
-          ls -la /cores
-          for c in $(ls /cores/* | head -4); do
-            exe=$(find /ms-playwright -name "$(basename "$c" | cut -d. -f2)*" -type f -perm -u+x | head -1)
-            echo "--- $c $exe"
-            gdb -batch -ex 'set print frame-arguments none' -ex 'info program' -ex 'bt 25' "$exe" "$c" 2>&1 | grep -aE '^#|signal|terminated' | cut -c1-200
-          done
+          echo "--- antall krasj"
+          ls -la /cores | grep -c core. 
           S
           docker run --rm --ulimit core=-1 -e CI=1 -e "${{ matrix.arm }}" -v "$PWD:/w" -w /w -v /tmp/cores:/cores -v /tmp/kjor.sh:/kjor.sh mcr.microsoft.com/playwright:v1.63.0-noble bash /kjor.sh
           echo "--- dmesg"; sudo dmesg | grep -iE 'segfault|trap|oom|killed|general protection' | tail -20 || true
