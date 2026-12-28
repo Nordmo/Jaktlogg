@@ -88,6 +88,8 @@ for (const r of treff) {
   else varsler.push(linje);
 }
 
+// Martin godkjenner kriteriene, ikke testene. Derfor må reviewen sjekke at testene måler dem.
+if (type === 'implementasjon') reviewGrunner.push('Implementasjon av full spec');
 const grunner = [...treff.filter(r => REVIEW.includes(r.id)).map(r => r.title), ...reviewGrunner];
 const review = { pakrevd: grunner.length > 0, grunner };
 const report = { ok: feil.length === 0, base, type, feil, varsler, avkrysset: checked, review };
@@ -96,6 +98,6 @@ console.log(JSON.stringify(report, null, 2));
 if (process.env.GITHUB_STEP_SUMMARY) {
   const list = a => a.length ? a.map(l => `- ${l}`).join('\n') : '- Ingen';
   appendFileSync(process.env.GITHUB_STEP_SUMMARY,
-    `## PR-sjekk: ${report.ok ? 'ingen brudd' : 'brudd'}\n\nType: ${type}\n\nReview påkrevd: ${review.pakrevd ? `ja (${grunner.join(', ')})` : 'nei, med mindre specen sier at andres data kan bli synlige eller egne data forsvinne'}\n\n### Brudd\n\n${list(feil)}\n\n### Varsler\n\n${list(varsler)}\n`);
+    `## PR-sjekk: ${report.ok ? 'ingen brudd' : 'brudd'}\n\nType: ${type}\n\nReview påkrevd: ${review.pakrevd ? `ja (${grunner.join(', ')})` : 'nei'}\n\n### Brudd\n\n${list(feil)}\n\n### Varsler\n\n${list(varsler)}\n`);
 }
 process.exit(report.ok ? 0 : 1);

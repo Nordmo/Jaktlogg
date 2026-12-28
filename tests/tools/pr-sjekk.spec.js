@@ -174,7 +174,7 @@ test.describe('implementasjons-PR', () => {
     const { code, out } = check();
     expect(code).toBe(0);
     expect(out.varsler.join()).toMatch(/Kamera, terreng.*Reglene agenten dømmes etter/);
-    expect(out.review).toEqual({ pakrevd: true, grunner: ['Reglene agenten dømmes etter'] });
+    expect(out.review).toEqual({ pakrevd: true, grunner: ['Reglene agenten dømmes etter', 'Implementasjon av full spec'] });
   });
 
   test('nytt tredjepartsskript som ikke er krysset av, er et brudd, men en skriftlinje er det ikke', () => {
@@ -237,11 +237,11 @@ test.describe('review påkrevd for vaktene', () => {
     lockedPr(); merge();
     pr('spec/fugl-2'); write('docs/specs/fugl.md', spec() + '\nAK1 endret.\n'); commit('Spec: fugl, AK1 endret'); merge();
     pr('endre'); write('tests/acceptance/fugl.spec.js', "test('AK1: y', () => { expect(2).toBe(2); });\n"); commit('Lås akseptansetester: fugl');
-    expect(check().out.review).toEqual({ pakrevd: true, grunner: ['Låst test endret: tests/acceptance/fugl.spec.js'] });
+    expect(check().out.review).toEqual({ pakrevd: true, grunner: ['Låst test endret: tests/acceptance/fugl.spec.js', 'Implementasjon av full spec'] });
   });
 
-  test('ny låst test krever ikke review', () => {
+  test('implementasjon av full spec krever alltid review', () => {
     lockedPr(); write('index.html', '<p>fugl</p>\n'); commit('kode');
-    expect(check().out.review).toEqual({ pakrevd: false, grunner: [] });
+    expect(check().out.review).toEqual({ pakrevd: true, grunner: ['Implementasjon av full spec'] });
   });
 });
