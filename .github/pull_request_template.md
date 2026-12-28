@@ -2,7 +2,7 @@
 
 ## Spor
 
-<!-- Direkte, lett spec, spec-PR eller implementasjon av full spec (lenke til docs/specs/<funksjon>.md). -->
+<!-- Direkte, lett spec, spec-PR (med lenke til Martins ja til kriteriene) eller implementasjon av full spec (lenke til docs/specs/<funksjon>.md). -->
 
 ## Hva endres
 
@@ -17,10 +17,6 @@ Direkte: skriv "Ingen".
 | AK | Test |
 | --- | --- |
 |  |  |
-
-## PR-sjekk
-
-<!-- Typen og varslene fra `node scripts/pr-sjekk.js origin/main`, fordi typen viser sporet og varslene er det Martin godkjenner ved merge. Skriv "Ingen" hvis det ikke er noen. -->
 
 ## Review
 

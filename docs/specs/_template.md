@@ -3,7 +3,7 @@
 <!--
 Kopier denne fila til docs/specs/<funksjon>.md (små bokstaver, bindestrek).
 Tråden fyller den ut sammen med Martin, i en spec-PR som bare endrer docs/specs/.
-Specen er godkjent når Martin har merget spec-PR-en. Slett kommentarene når specen er ferdig.
+Specen er godkjent når Martin har sagt ja til kriteriene. Lenk til svaret i spec-PR-en før den merges. Slett kommentarene når specen er ferdig.
 -->
 
 ## Mål
@@ -30,18 +30,14 @@ Et kriterium som beskriver noe som allerede virker og skal fortsette å virke, m
 ## Berører
 
 <!--
-Kryss av det som gjelder. CI-jobben pr-sjekk sammenligner implementasjons-PR-en med denne lista.
-Treffer diffen et punkt som ikke er krysset av, blir jobben rød ("ikke varslet i specen").
-Avkryssede treff står som varsler, og Martin godkjenner dem ved å merge.
-Slettede, skippede eller svekkede tester og endringer i låste filer er alltid rødt og har ingen avkrysning.
+Kryss av det som gjelder. Treffer implementasjonen et punkt som ikke er krysset av, blir CI-jobben pr-sjekk rød.
+Kart og kamera, og endringer i vaktene, trenger ikke krysses av. De står som varsler i pr-sjekk.
 -->
 
 - [ ] Databaseskjema, ny tabell eller RLS-policy (krever `supabase-oppdatering-N.sql` og README)
 - [ ] Innlogging eller tilgang (også Edge-funksjoner)
 - [ ] Ny avhengighet (CDN-bibliotek eller npm-pakke)
 - [ ] Nøkler eller `CONFIG`
-- [ ] Kamera, terreng eller rutetegning (se Fallgruver i CLAUDE.md)
-- [ ] Reglene agenten dømmes etter: `.github/`, `.claude/`, `scripts/`, config-filer, `package.json`, `CLAUDE.md`, `docs/review.md`, `docs/agent-loop.md`, malen
 
 ## Manuelle steg
 

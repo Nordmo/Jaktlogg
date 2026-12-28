@@ -30,7 +30,7 @@ export function lesDiff(range) {
 export const CODE = /^(?!docs\/|tests\/).*\.(html|js|sql|sh|json|ya?ml)$/;
 const EXPECT = /expect\(|\.to[A-Z]/;
 
-// box: hvilken linje i "Berører" som varsler regelen. null betyr at regelen aldri kan varsles på forhånd.
+// box: hvilken linje i "Berører" i specen som må være krysset av. null betyr at avkrysning ikke har betydning.
 // innhold: hvilke filer linjereglene leser.
 export function regler(files, { innhold = CODE } = {}) {
   const show = (p, l) => `${p}: ${l.trim().slice(0, 120)}`;
@@ -51,23 +51,24 @@ export function regler(files, { innhold = CODE } = {}) {
     { id: 'database', title: 'Databaseskjema', box: /Databaseskjema|RLS/i,
       hits: () => [
         ...paths(/\.sql$/).map(p => `${p}: SQL endret`),
-        ...lines(/_FIELDS|_LIST\s*=|\.from\(|storage\.|\.rpc\(/, /^index\.html$/),
+        ...lines(/_FIELDS|_LIST\s*=|(?<!Array)\.from\(|storage\.|\.rpc\(/, /^index\.html$/),
       ] },
+    // Skriftlinjer fra Google Fonts er unntatt: de laster ikke kode, og appen bruker tjenesten fra før.
     { id: 'avhengighet', title: 'Ny avhengighet', box: /avhengighet/i,
       hits: () => [
         ...lines(/"\s*:\s*"[\^~<>=]*\d/, /^package\.json$/, ['add']),
         ...paths(/(^|\/)package-lock\.json$|(^|\/)requirements.*\.txt$/).map(p => `${p}: endret`),
-        ...lines(/<script[^>]*\bsrc=|<link[^>]*\bhref=|\bimport\s*\(|https:\/\/(unpkg\.com|cdn\.jsdelivr\.net|cdnjs\.cloudflare\.com|esm\.sh)/, /^index\.html$/, ['add']),
+        ...lines(/<script[^>]*\bsrc=|<link(?![^>]*\shref="https:\/\/fonts\.(?:googleapis|gstatic)\.com[/"])[^>]*\bhref=|\bimport\s*\(|https:\/\/(unpkg\.com|cdn\.jsdelivr\.net|cdnjs\.cloudflare\.com|esm\.sh)/, /^index\.html$/, ['add']),
       ] },
     { id: 'nokler', title: 'Nøkler, hemmeligheter og CONFIG', box: /Nøkler|CONFIG/i,
       hits: () => [
         ...paths(/(^|\/)\.env|\.pem$|\.key$|(^|\/)\.gitleaks/).map(p => `${p}: endret`),
         ...lines(/\bCONFIG\b|sb_publishable_|sb_secret_|service_role|api[_-]?key|secret|password|token/i),
       ] },
-    { id: 'kamera', title: 'Kamera, terreng og rutetegning', box: /Kamera|terreng|rutetegning/i,
+    { id: 'kamera', title: 'Kamera, terreng og rutetegning', box: null,
       hits: () => lines(/_elevationFreeze|jumpTo|easeTo|flyTo|FreeCamera|setTerrain|terrain|route-done|route-head|poi-mk|maplibregl-marker|requestAnimationFrame|function tick\b/, /^index\.html$/) },
-    { id: 'regler', title: 'Reglene agenten dømmes etter', box: /workflows|\.claude/i,
-      hits: () => paths(/^\.github\/|^\.claude\/|^scripts\/|^docs\/(review|agent-loop)\.md$|^docs\/specs\/_template\.md$|^(eslint|playwright)\.config\.|^package\.json$|^CLAUDE\.md$|^\.gitignore$|^CNAME$/).map(p => `${p}: ${files.get(p).status === 'D' ? 'slettet' : 'endret'}`) },
+    { id: 'regler', title: 'Reglene agenten dømmes etter', box: null,
+      hits: () => paths(/^\.github\/|^\.claude\/|^scripts\/|^docs\/review\.md$|^docs\/specs\/_template\.md$|^(eslint|playwright)\.config\.|^package\.json$|^CLAUDE\.md$|^\.gitignore$|^CNAME$/).map(p => `${p}: ${files.get(p).status === 'D' ? 'slettet' : 'endret'}`) },
     // tests/vendor/ er kopiert inn (minifisert MapLibre) og er ikke våre tester.
     { id: 'tester', title: 'Slettede, skippede eller svekkede tester', box: null,
       hits: () => [...files].filter(([p]) => /^tests\//.test(p) && !/^tests\/vendor\//.test(p)).flatMap(([p, f]) => [

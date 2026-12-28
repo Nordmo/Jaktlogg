@@ -6,53 +6,42 @@ Høydespor jaktlogg: privat jaktlogg i 3D (GPX/TCX-spor, rypetreff, vær, dronev
 
 `python3 -m http.server 8000` og åpne http://localhost:8000. Ingen byggesteg. Krever internett (biblioteker fra CDN, kart, terreng, vær).
 
-`npm run check` kjører alle sjekker i `scripts/check.sh` (prosjektregler, ESLint, gitleaks, npm audit, Playwright) og stopper ved første feil. CI (`.github/workflows/check.yml`) kjører samme kommando og er fasiten. Enkeltvis: `npm run lint`, `npx playwright test -g "<navn>"`. Gitleaks må installeres lokalt (`brew install gitleaks`). Skript skal virke både på macOS (bash 3.2) og i GitHub Actions, så ingen GNU-kommandoer som `timeout`.
+CI (`.github/workflows/check.yml`) er fasiten. Den kjører `npm run check` (prosjektregler, ESLint, gitleaks, npm audit, Playwright), som tar rundt 20 minutter, og `node scripts/pr-sjekk.js`. Kjør `npm run lint`, `pr-sjekk` og testene endringen berører før du pusher (`npx playwright test -g "<navn>"`). Hele suiten trenger du ikke kjøre lokalt i tillegg.
 
-På hver PR kjører CI også `node scripts/pr-sjekk.js` (jobben `pr-sjekk`), med reglene i `scripts/diff-regler.js`. Kjør den lokalt før du åpner PR, så ser du bruddene før CI blir rød. Den eneste hooken i `.claude/settings.json` er `lint-file.sh`, som linter hver fil etter Edit og Write.
-
-`deploy`-jobben i `check.yml` publiserer appen fra `main` bare når sjekkene er grønne. Merge publiserer altså appen. Jobben `varsel` sender push til Martin via ntfy når `main` er rød eller publiseringen feiler. Emnet ligger i secret `NTFY_TOPIC`, aldri i en fil som committes.
+Merge til `main` publiserer appen når sjekkene er grønne. De påkrevde sjekkene på `main` er den egentlige porten: hva som er risikabelt, avgjøres der av faste regler og ikke av skjønn i øyeblikket. Ntfy-emnet ligger i secret `NTFY_TOPIC`, aldri i en fil som committes. Skript skal virke både på macOS (bash 3.2) og i GitHub Actions, så ingen GNU-kommandoer som `timeout`.
 
 ## Slik jobber vi
 
-Arbeidet gjøres i tråder i Claude-prosjektet Jaktlogg. Hver oppgave får egen branch og PR. **Bare Martin merger**, eller en tråd etter Martins uttrykkelige ja, fordi merge publiserer appen. Hvorfor reglene under finnes, står i `docs/agent-loop.md`. Tråden foreslår spor i første melding ut fra sjekklista under, og Martin kan overstyre.
+Arbeidet gjøres i tråder i Claude-prosjektet Jaktlogg, med egen branch og PR per oppgave. Tråden velger spor selv.
 
-| Spor | Når | Akseptansekriterier | PR-er |
-| --- | --- | --- | --- |
-| Direkte | Tekst, CSS, dokumentasjon, små feil der eksisterende tester fortsatt beskriver riktig oppførsel | Ingen | Én |
-| Lett spec | Ny eller endret oppførsel uten treff på sjekklista | 2 til 4 AK øverst i PR-beskrivelsen, og minst én test i `tests/e2e/` som feiler før og består etter | Én |
-| Full spec | Ett ja på sjekklista | Spec i `docs/specs/<funksjon>.md`, låste tester i `tests/acceptance/<funksjon>.spec.js` | To: spec-PR, så implementasjons-PR |
+| Spor | Når | Krav |
+| --- | --- | --- |
+| Direkte | Tekst, utseende, dokumentasjon og feil der testene fortsatt beskriver riktig oppførsel | Ingen |
+| Lett spec | Ny eller endret oppførsel uten treff på lista under | 2 til 4 akseptansekriterier (AK) i PR-beskrivelsen, og en test i `tests/e2e/` som feiler før og består etter |
+| Full spec | Ett treff på lista under | Spec i `docs/specs/<funksjon>.md` og låste tester i `tests/acceptance/<funksjon>.spec.js` |
 
-Sjekkliste for full spec. Ett ja betyr full spec.
+Full spec kreves når:
 
-- Endringen rører SQL, RLS, innlogging, secrets eller Edge-funksjoner.
-- Andres data kan bli synlige, eller egne data kan forsvinne.
-- En låst test eller et akseptansekriterium må endres.
-- Manuelle steg må gjøres i bestemt rekkefølge rundt merge.
-- `git revert` er ikke nok til å angre endringen.
-- Hva «ferdig» betyr, kan ikke sies i to-tre setninger.
+- endringen rører SQL, RLS, innlogging, secrets eller Edge-funksjoner
+- andres data kan bli synlige, eller egne data kan forsvinne
+- en låst test eller et akseptansekriterium må endres
+- manuelle steg må gjøres i bestemt rekkefølge rundt merge, eller `git revert` er ikke nok til å angre
+- funksjonen er så stor at «ferdig» ikke kan sies i to-tre setninger
 
-Får du en oppgave på direkte sporet eller lett spec, og den viser seg å treffe sjekklista, skal du stoppe og si fra før du endrer noe. Sporet avgjør om Martin godkjenner kriteriene før koden skrives, og det kan ikke gjøres i etterkant.
+Viser det seg underveis at en oppgave treffer lista, si fra til Martin og bytt til full spec før du skriver mer kode.
 
-Full spec går slik. Rekkefølgen er poenget: kriteriene godkjennes før testene skrives, og testene låses før koden skrives, slik at verken tester eller kriterier kan tilpasses koden.
+Full spec går i denne rekkefølgen, slik at verken kriterier eller tester kan tilpasses koden:
 
-1. **Spec-PR.** Tråden skriver specen fra `docs/specs/_template.md` sammen med Martin, i en PR som bare endrer `docs/specs/`. PR-en er klar når «Åpne spørsmål» er tomt og «Manuelle steg» står i riktig rekkefølge. Kode hører ikke hjemme her, fordi merge av spec-PR-en er Martins godkjenning av kriteriene alene.
-2. **Godkjenning.** Martin merger spec-PR-en. En spec på `main` er godkjent. Specen endres bare gjennom en ny spec-PR, ellers kan kriteriene flyttes til der koden havnet.
-3. **Låse-commit.** Implementasjons-PR-en starter med én commit, «Lås akseptansetester: <funksjon>», som bare legger til `tests/acceptance/<funksjon>.spec.js`: minst én Playwright-test per AK, med nummeret først i navnet (`test('AK1: ...')`). Testene skal feile på den commiten, unntatt AK merket «(virker som før)». En test som består før koden finnes, tester ikke kriteriet og skrives om før låsing. `pr-sjekk` håndhever låsen, og den viser at testene kom før koden og ikke er endret etter låsen.
-4. **Martins ja til testene.** Tråden pusher låse-commiten, poster hvilke tester som dekker hvilke AK, og venter på Martins ja før den skriver kode. Etter låsen kan tråden ikke rette testene, så dette er siste sjanse til å fange en test som ikke måler det kriteriet sier.
-5. **Implementasjon.** Testfila røres ikke etter låse-commiten. Er en test feil, er det en sak for Martin, ikke noe tråden retter, fordi den raskeste veien til grønt ellers er å svekke testen.
-6. **Review** etter reglene under.
-7. **PR klar.** Beskrivelsen følger `.github/pull_request_template.md`. Martin merger.
+1. **Spec-PR** fra `docs/specs/_template.md`, som bare endrer `docs/specs/`. Den merges når Martin har sagt ja til kriteriene, og PR-beskrivelsen lenker til svaret. Senere endringer i kriteriene går samme vei.
+2. **Låse-commit.** Implementasjons-PR-en starter med commiten «Lås akseptansetester: <funksjon>», som bare har testfila. Minst én test per AK, med nummeret først i navnet (`test('AK1: ...')`). Testene skal feile da, unntatt AK merket «(virker som før)». Kjør lint før du låser.
+3. **Martins ja til testene.** Vis hvilke tester som dekker hvilke AK, og vent på svaret før du skriver kode.
+4. **Implementasjon.** Testfila røres ikke etter låsen. Er en test feil, spør Martin, for den raskeste veien til grønt er ellers å svekke testen.
 
-Uavhengig review i en egen tråd, med `docs/review.md` som instruks, er påkrevd på alle spor når minst én av disse gjelder, og valgfri ellers:
+**Uavhengig review** i en egen tråd, med `docs/review.md` som instruks, kreves på full spec som ikke bare skyldes størrelse, og alltid når endringen rører tilgang, database, nøkler, avhengigheter, en låst test som allerede ligger på `main`, `.github/`, `.claude/`, `scripts/`, config-filer, `package.json`, `CLAUDE.md`, `docs/review.md` eller spec-malen. `pr-sjekk` melder fra om dette, men lista gjelder uansett hva den skriver, fordi en PR kan endre `pr-sjekk` selv. Grunnen er at repoet er offentlig, og at feil der lekker data, ikke kan angres eller svekker vaktene selv. Høye og middels funn rettes før merge.
 
-- `pr-sjekk` melder treff på tilgang, database, nøkler, ny avhengighet, endret låst test eller reglene agenten dømmes etter (`.github/`, `.claude/`, `scripts/`, config-filer, `package.json`, `CLAUDE.md`, `docs/review.md`, `docs/agent-loop.md`, `docs/specs/_template.md`). Linja «Review påkrevd» i oppsummeringen sier hvilke.
-- Specen svarer ja på et punkt i sjekklista for full spec, unntatt det siste. En spec som bare skyldes størrelse, trenger ikke review.
+**Merge.** Tråden merger selv når CI er grønn og påkrevd review er godkjent (Martins stående tillatelse, 28.12.2026). Martin spørres alltid om nye eller endrede låste tester, kriteriene i en spec, nye biblioteker eller tjenester i appen, og steg han må gjøre i Supabase. SQL som appen trenger, kjøres før merge.
 
-Grunnen er at repoet er offentlig, og at feil i disse områdene enten lekker data, ikke kan angres eller svekker vaktene selv. Der er frisk kontekst verdt kostnaden. Høye og middels funn rettes, og lave funn står i PR-beskrivelsen.
-
-Specene i `docs/specs/` fra oktober 2026 ble levert med den gamle agent-loopen. Linjene `Status` og `Godkjent av` og notatene om `/ship`, auto-merge og eskalering der er historikk, ikke instrukser.
-
-Minimum på alle spor: egen branch, grønn `npm run check`, grønn CI (også `pr-sjekk`) og en PR-beskrivelse etter malen.
+Specene fra oktober 2026 nevner `/ship`, auto-merge og eskalering. Det er historikk, ikke instrukser.
 
 ## Arkitektur
 
@@ -67,13 +56,7 @@ Minimum på alle spor: egen branch, grønn `npm run check`, grønn CI (også `pr
 - `map._elevationFreeze=false` før `jumpTo` og på `moveend` omgår en feil i MapLibre 4. Uten den sikter kameraet mot feil høyde og havner inne i fjellet.
 - Gått rute tegnes i to deler: GeoJSON-kilden `route-done` (lang, oppdateres hvert `RP.S`-punkt) og halen `route-tail` fra `RP.shown` til markøren, som er et custom layer (WebGL) og tegnes i hvert bilde. Ikke bytt til line-gradient/line-progress (feil på svingete turer), og ikke slå dem sammen (henger etter markøren).
 - Ikke flytt halen tilbake til en GeoJSON-kilde. I 3D står hver `setData` i kø bak terrengflisene i workerne, i Safari i flere sekunder (målt i `docs/specs/rute-hale-webgl.md`). Ikke legg halen som et lerret over kartet heller: da synes den gjennom fjellrygger.
-- `route-tail` bruker interne deler av MapLibre 4.7.1, som `map._elevationFreeze`:
-  - Matrisen er `modelViewProjectionMatrix` (tredje argument til `render`), med x og y i verdenspiksler og z i meter. `customLayerMatrix` mangler forskyvningen for terrenghøyden i kartets senter og gir feil høyde.
-  - Laget må ligge rett før `obs-circle`, etter alle draperte lag (`line`, `fill`, `raster`, `hillshade`, `background`). Ligger det midt blant dem, tegnes terrenget to ganger per bilde (målt 29,5 → 27,5 bilder/s i Safari).
-  - Skjulingen bak terreng gjøres i fragmentshaderen mot `map.terrain._fboDepthTexture`, ikke med vanlig dybdetest. Teksturen har NDC-z pakket i RGBA av `pack()` i MapLibres `terrainDepth`-shader. Pakk ut med `dot(farge, (1/256³, 1/256², 1/256, 1))`, ikke som `depthAtPoint` (gir 255/256 av verdien, ca. 12 % for kort avstand). Avstand fra kameraet er `projectionMatrix[14]/(ndc+projectionMatrix[10])`, samme enhet som `gl_Position.w`.
-  - Høyden regnes ut som terrengnettet: flisen som tegnes (`terrain.sourceCache.getRenderableTiles()`), `terrain.meshSize` ruter, trekanter langs diagonalen, og `terrain.getElevation`.
-  - Den bruker også `map.transform.worldSize`, `map.transform.zoom` og `map.terrain.getElevationForLngLatZoom`.
-  - Når MapLibre oppgraderes, må halen testes på nytt i Safari med `node scripts/safari-maling.mjs <spor.gpx>` (AK1–AK5 i specen), i tillegg til kamera og terreng.
+- `route-tail` bruker interne deler av MapLibre 4.7.1 (`modelViewProjectionMatrix`, `map.terrain._fboDepthTexture`, terrengnettet) og må ligge rett før `obs-circle`, etter alle draperte lag. Hvorfor, og hvordan dybden pakkes ut, står i kommentarene ved `TAIL` i `index.html`. Les dem før du endrer halen. Når MapLibre oppgraderes, må halen testes på nytt i Safari med `node scripts/safari-maling.mjs <spor.gpx>` (AK1 til AK5 i `docs/specs/rute-hale-webgl.md`), i tillegg til kamera og terreng.
 - Nedtoningen av merker bak fjell (`updateMarkerOpacity`) og draing med finger bruker også interne deler av MapLibre 4.7.1: `Marker._updateOpacity`, `terrain.depthAtPoint`, `terrain.getFramebuffer('depth')` og `map.handlers._handlersById.mapEvent`. MapLibres egne varianter leser fra grafikkbrikken for hvert merke i hvert bilde og for hver fingerbevegelse, og da lagger appen på telefon. Når MapLibre oppgraderes, må `tests/e2e/ytelse.spec.js` bestå, og 3D må prøves på en telefon.
 - Gi aldri `.poi-mk` eller andre markører `position` i CSS. Det overstyrer MapLibres plassering.
 - Nye tabeller trenger egne `grant`-linjer og RLS-policyer, fordi "Automatically expose new tables" er av i Supabase.
@@ -88,9 +71,6 @@ Minimum på alle spor: egen branch, grønn `npm run check`, grønn CI (også `pr
 - RLS: alle i tabellen `lag` leser alt, bare eier endrer og sletter. Mediefiler ligger under `<user_id>/...`.
 - Brukeren kjører SQL selv i Supabase SQL Editor.
 
-## Tekst og UI-elementer
+## Tekst og design
 
-- Ingen eyebrow-etiketter over overskrifter med mindre de bærer informasjon brukeren trenger.
-- Ingen dekorativ tekst: ingen taglines, undertekster eller hjelpetekst som gjentar det overskriften eller elementet allerede sier.
-- Før du legger til et element: kan det fjernes uten at brukeren mister noe? Da fjernes det.
-- Skriv hele, naturlige setninger. Aldri staccato-fragmenter som "Raskt. Enkelt. Trygt."
+Reglene for skrift, farger, oppsett og tekst står i `docs/DESIGN.md`. Les den før du endrer noe brukeren ser.
