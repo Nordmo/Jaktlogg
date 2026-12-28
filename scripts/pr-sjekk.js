@@ -98,6 +98,6 @@ console.log(JSON.stringify(report, null, 2));
 if (process.env.GITHUB_STEP_SUMMARY) {
   const list = a => a.length ? a.map(l => `- ${l}`).join('\n') : '- Ingen';
   appendFileSync(process.env.GITHUB_STEP_SUMMARY,
-    `## PR-sjekk: ${report.ok ? 'ingen brudd' : 'brudd'}\n\nType: ${type}\n\nReview påkrevd: ${review.pakrevd ? `ja (${grunner.join(', ')})` : 'nei'}\n\n### Brudd\n\n${list(feil)}\n\n### Varsler\n\n${list(varsler)}\n`);
+    `## PR-sjekk: ${report.ok ? 'ingen brudd' : 'brudd'}\n\nType: ${type}\n\nReview påkrevd: ${review.pakrevd ? `ja (${grunner.join(', ')})` : 'nei, med mindre PR-en implementerer en full spec'}\n\n### Brudd\n\n${list(feil)}\n\n### Varsler\n\n${list(varsler)}\n`);
 }
 process.exit(report.ok ? 0 : 1);
