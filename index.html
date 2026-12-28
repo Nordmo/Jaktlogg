@@ -380,7 +380,7 @@ textarea.inp{min-height:76px;resize:vertical;display:block}
    arket og over kartet. Kartet slutter der det lukkede arket begynner, så det ikke tegnes under det. */
 .fane,.ark,.over-kart,.flytt,.sikte,.mini{display:none}
 @media (max-width:819.98px),(max-height:499.98px){
-  :root{--fane:calc(64px + env(safe-area-inset-bottom,0px));--lav:calc(180px + env(safe-area-inset-bottom,0px));--topp:max(12px,env(safe-area-inset-top,0px));--gli:.24s cubic-bezier(.2,.8,.2,1)}
+  :root{--fane:calc(64px + env(safe-area-inset-bottom,0px));--lav:calc(180px + env(safe-area-inset-bottom,0px));--topp:max(12px,env(safe-area-inset-top,0px));--gli:.18s cubic-bezier(.2,.8,.2,1)}
   .app{display:block;position:relative}
   .top{display:none}
   .stage{position:absolute;inset:0 0 var(--lav)}
@@ -451,7 +451,7 @@ textarea.inp{min-height:76px;resize:vertical;display:block}
   #arkHandtak::after{content:"";position:absolute;left:26px;top:25px;width:44px;height:5px;border-radius:2px;background:var(--tone)}
   .ark-inn{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:4px max(16px,env(safe-area-inset-right,0px)) calc(24px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:grid;gap:24px;align-content:start}
   .ark-inn>*,.ark-inn .pane>*{min-width:0}
-  .ark-lukket .ark-inn{visibility:hidden;transition:visibility 0s .24s}
+  .ark-lukket .ark-inn{visibility:hidden;transition:visibility 0s .18s}
   .ark .pane{padding:0}
   .ark-tur,.ark-mer,.ark-treff{display:grid;gap:24px;min-width:0}
   .ark-mer>*{min-width:0}
@@ -506,7 +506,7 @@ textarea.inp{min-height:76px;resize:vertical;display:block}
   :root{--ark-b:min(46%,440px)}
   .view-trip .stage,.present .stage{left:var(--ark-b);bottom:0}
   .view-trip .ark,.ts,.flytt{right:auto;width:var(--ark-b);border-radius:0}
-  .view-trip .ark{transform:none!important;height:100%!important}
+  .view-trip .ark{transform:none!important;height:100%!important;transition:none}
   .ts{top:0;max-height:none}
   .flytt{top:0;justify-content:flex-start;padding-top:var(--topp)}
   #arkHandtak{display:none}
@@ -2335,7 +2335,8 @@ function fitLog(){
   const pts=filteredTrips().flatMap(t=>t.track_simple||[]);
   if(!pts.length){map.easeTo({center:[19.0,69.64],zoom:10.5,pitch:50,bearing:0,duration:1200});return;}
   let a=[180,90],b=[-180,-90];for(const [x,y] of pts){a=[Math.min(a[0],x),Math.min(a[1],y)];b=[Math.max(b[0],x),Math.max(b[1],y)];}
-  map.easeTo({...boundsCam([a,b],0,48,.12),duration:1400});
+  /* på telefon ligger turlista eller analysen over kartet, og da flyttes det uten bevegelse som ingen ser */
+  const cam=boundsCam([a,b],0,48,.12);if(TLF.matches&&(state.anaOpen||$('#side').classList.contains('open'))){map._elevationFreeze=false;map.jumpTo(cam);}else map.easeTo({...cam,duration:1400});
 }
 function openLogObs(id){
   const o=state.allObs.find(x=>x.id===id);if(!o)return;const t=state.trips.find(x=>x.id===o.trip_id);
