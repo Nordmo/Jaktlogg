@@ -1952,9 +1952,9 @@ async function deleteTrip(){
   catch(err){toast(errText(err),7000);}
 }
 
-/* ---------- trips from the watch (intervals.icu) ---------- */
-// Hentes bare innlogget, via edge-funksjonen klokke. Se docs/specs/turer-fra-klokka.md.
-const KLOKKE={acts:null,skip:new Set(),error:false,showHidden:false};
+/* ---------- trips from the watch (Garmin) ---------- */
+// Hentes bare innlogget, via edge-funksjonen klokke. Se docs/specs/garmin-kobling.md og turer-fra-klokka.md.
+const KLOKKE={acts:null,skip:new Set(),error:'',showHidden:false};
 const osloParts=ms=>Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Oslo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(ms).map(p=>[p.type,p.value]));
 const osloDay=ms=>{const p=osloParts(ms);return `${p.year}-${p.month}-${p.day}`;};
 const fmtOslo=ms=>new Date(ms).toLocaleString('nb-NO',{timeZone:'Europe/Oslo',weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
@@ -1969,7 +1969,9 @@ async function fetchKlokke(){
     try{localStorage.setItem('hoydespor.klokke','1');}catch(e){}
   } else if(status===401||status===403)return;
   else {let before=false;try{before=localStorage.getItem('hoydespor.klokke')==='1';}catch(e){}
-    if(!error||status||before)KLOKKE.error=true;else return;}
+    if(error&&!status&&!before)return;
+    let kode=null;try{kode=(await error.context.json()).kode;}catch(e){}
+    KLOKKE.error=kode==='garmin_nokkel'?'Garmin-nøkkelen er utløpt eller slettet. Lag en ny og legg den inn i Supabase.':'Fikk ikke kontakt med klokka';}
   renderLog();
 }
 // Deler aktivitetene i nye og skjulte. Logget (egen tur med samme source_id eller start innen 5 min) vises ikke.
@@ -1983,7 +1985,7 @@ function klokkeSplit(){
 }
 function klokkeBox(){
   if(store!==Cloud)return '';
-  if(KLOKKE.error)return '<div class="klokke feil" id="klokke">Fikk ikke kontakt med klokka</div>';
+  if(KLOKKE.error)return `<div class="klokke feil" id="klokke">${KLOKKE.error}</div>`;
   const {fresh,hidden}=klokkeSplit();if(!fresh.length&&!hidden.length)return '';
   const row=(a,btns)=>`<div class="klokke-rad" data-id="${esc(a.id)}"><span>${fmtOslo(Date.parse(a.start_date))} · ${fmtKm(a.distance||0)} km</span><span>${btns}</span></div>`;
   return `<div class="klokke" id="klokke">
