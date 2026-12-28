@@ -2497,6 +2497,7 @@ async function openTrip(id,treff){
   })();
 }
 async function refineElevation(){
+  if(!map.terrain)return;/* i 2D er det ingen terrengmodell å hente høyder fra */
   const T=state.T;busy('Henter høyder fra terrengmodellen');await mapIdle(20000);
   if(state.T!==T){busy(null);return;}
   const ok=fillEleFromTerrain(T);busy(null);
