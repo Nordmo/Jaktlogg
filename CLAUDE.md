@@ -6,7 +6,7 @@ Høydespor jaktlogg: privat jaktlogg i 3D (GPX/TCX-spor, rypetreff, vær, dronev
 
 `python3 -m http.server 8000` og åpne http://localhost:8000. Ingen byggesteg. Krever internett (biblioteker fra CDN, kart, terreng, vær).
 
-CI (`.github/workflows/check.yml`) er fasiten. Den kjører `npm run check` (prosjektregler, ESLint, gitleaks, npm audit, Playwright), som tar rundt 20 minutter, og `node scripts/pr-sjekk.js`. Kjør `npm run lint`, `pr-sjekk` og testene endringen berører før du pusher (`npx playwright test -g "<navn>"`). Hele suiten trenger du ikke kjøre lokalt i tillegg.
+CI (`.github/workflows/check.yml`) er fasiten. Den kjører det samme som `npm run check` (prosjektregler, ESLint, gitleaks, npm audit, Playwright) og `node scripts/pr-sjekk.js`. Testene er delt på seks maskiner (`scripts/testdel.js`), og jobben `check` er grønn bare når alle delene er det. Kjør `npm run lint`, `pr-sjekk` og testene endringen berører før du pusher (`npx playwright test -g "<navn>"`). Hele suiten trenger du ikke kjøre lokalt i tillegg.
 
 Merge til `main` publiserer appen når sjekkene er grønne. De påkrevde sjekkene på `main` er den egentlige porten: hva som er risikabelt, avgjøres der av faste regler og ikke av skjønn i øyeblikket. Ntfy-emnet ligger i secret `NTFY_TOPIC`, aldri i en fil som committes. Skript skal virke både på macOS (bash 3.2) og i GitHub Actions, så ingen GNU-kommandoer som `timeout`.
 
