@@ -10,21 +10,14 @@ permissions:
   contents: read
 
 jobs:
-  check:
+  # Prosjektregler, ESLint, gitleaks og npm audit.
+  regler:
     runs-on: ubuntu-latest
-    # Nettleseren og systempakkene ligger i bildet, så de hentes ikke med apt fra Ubuntu-speilet (det kan ta lang tid).
-    # Versjonen må være lik @playwright/test i package.json (sjekkes i scripts/repo-rules.js).
-    container: mcr.microsoft.com/playwright:v1.63.0-noble
-    timeout-minutes: 30 # sikkerhetsmargin, ikke et mål. Kjøringer i desember 2026 tok opptil 19,8 min, og to ble stoppet av grensen på 20 min
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0 # gitleaks går gjennom hele historikken
-
-      # Testserveren bruker python3, som bildet ikke har. Liten pakke, men med grense.
-      - name: Installer python3
-        timeout-minutes: 5
-        run: command -v python3 >/dev/null || { apt-get update && apt-get install -y --no-install-recommends python3; }
 
       - name: Installer gitleaks
         env:
@@ -33,16 +26,49 @@ jobs:
         run: |
           curl -sSfL -o gitleaks.tar.gz "https://github.com/gitleaks/gitleaks/releases/download/v${VERSION}/gitleaks_${VERSION}_linux_x64.tar.gz"
           echo "${SHA256}  gitleaks.tar.gz" | sha256sum -c -
-          tar -xzf gitleaks.tar.gz -C /usr/local/bin gitleaks
+          sudo tar -xzf gitleaks.tar.gz -C /usr/local/bin gitleaks
           rm gitleaks.tar.gz
 
-      # Containeren kjører som en annen bruker enn den som sjekket ut koden. Uten dette avviser git repoet,
-      # og gitleaks går gjennom 0 commits uten å feile.
-      - name: Godta repoet for git
-        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - run: npm ci
+      - run: bash scripts/check.sh regler
+
+  # Playwright-testene fordelt på flere maskiner. Antallet deler er lengden på «del».
+  tester:
+    runs-on: ubuntu-latest
+    # Nettleseren og systempakkene ligger i bildet, så de hentes ikke med apt fra Ubuntu-speilet (det kan ta lang tid).
+    # Versjonen må være lik @playwright/test i package.json (sjekkes i scripts/repo-rules.js).
+    container: mcr.microsoft.com/playwright:v1.63.0-noble
+    timeout-minutes: 15 # sikkerhetsmargin, ikke et mål
+    strategy:
+      fail-fast: false # alle røde tester skal vises i samme kjøring
+      matrix:
+        del: [1, 2, 3, 4, 5, 6]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Testserveren bruker python3, som bildet ikke har. Liten pakke, men med grense.
+      - name: Installer python3
+        timeout-minutes: 5
+        run: command -v python3 >/dev/null || { apt-get update && apt-get install -y --no-install-recommends python3; }
 
       - run: npm ci
-      - run: npm run check
+      - run: node scripts/testdel.js ${{ matrix.del }}/${{ strategy.job-total }}
+
+  # Den påkrevde sjekken på main. Navnet må være «check», ellers kan ingen PR merges.
+  # always() trengs: uten den blir jobben hoppet over når noe over er rødt, og GitHub regner en hoppet jobb som bestått.
+  check:
+    needs: [regler, tester]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Alle sjekkene må være grønne
+        env:
+          REGLER: ${{ needs.regler.result }}
+          TESTER: ${{ needs.tester.result }}
+        run: |
+          echo "regler: $REGLER, tester: $TESTER"
+          [ "$REGLER" = success ] && [ "$TESTER" = success ]
 
   # Harde regler for PR-en: spec-PR, låste akseptansetester, svekkede tester og treff på sjekklista for full spec.
   # Ingen avhengigheter utover node og git. Leser PR-ens egne commits, ikke merge-commiten GitHub lager.
@@ -87,10 +113,13 @@ jobs:
 
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
+          name: github-pages-${{ github.run_attempt }} # eget navn per forsøk, ellers feiler en omkjøring fordi pakken finnes fra før
           path: _site
 
       - id: deploy
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
 
   # Push til telefonen når main er rød eller publiseringen feiler. Emnet ligger i secret NTFY_TOPIC.
   varsel:
