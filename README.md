@@ -38,7 +38,7 @@ Alle i laget ser alle turer og observasjoner. Hver person kan bare endre og slet
 
 - **Ny tur**: velg fila fra Garmin Connect (aktivitet → tannhjul → Eksporter til TCX eller GPX) eller Strava (aktivitet → ... → Eksporter GPX). Været for selve turen og de 24 timene før hentes automatisk.
 - **Rundeknappen på klokka blir rypetreff**: trykk Lap hver gang dere finner rype, og eksporter turen som **TCX** fra Garmin Connect. Hvert manuelt rundetrykk blir et rypetreff på riktig sted og tidspunkt, merket «Fyll ut». Automatiske runder (for eksempel hver kilometer) blir ignorert. GPX-eksporten fra Garmin tar ikke med runder eller lagrede posisjoner.
-- **Rypetreff**: trykk på knappen og så i kartet der rypene satt, bruk posisjonen på tidslinjen, eller trykk lenge (høyreklikk på PC) i kartet. Veiviseren spør om singelrype eller kull, miljø, skudd og art. Høyde, helning, eksposisjon og vær lagres automatisk med treffet.
+- **Rypetreff**: trykk på knappen for å legge treffet der du er på tidslinjen, eller trykk lenge (høyreklikk på PC) i kartet der rypene satt. Skjemaet spør om antall fugler, skudd, art og hvor de satt, og **Mer** viser resten. På telefon flytter **Flytt** treffet til et annet sted. Høyde, helning, eksposisjon og vær lagres automatisk med treffet.
 - **Annet punkt**: bilder, dronevideoer, annet vilt og notater.
 - **Lag video**: en ferdig turfilm med lyd, laget på enheten din. Stedet er skjult med mindre du slår det av. Kartvideo er den gamle videoen fra kartet.
 - **Jaktloggen** viser alle turer og ryper på ett kart, med sesongfilter og varmekart.

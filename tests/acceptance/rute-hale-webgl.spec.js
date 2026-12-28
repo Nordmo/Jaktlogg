@@ -50,7 +50,7 @@ async function installer(page) {
       H.img = x.getImageData(0, 0, g.width, g.height); H.dpr = c.width / c.clientWidth;
     };
     H.farge = pt => { const x = Math.round(pt.x * H.dpr), y = Math.round(pt.y * H.dpr), im = H.img; if (x < 0 || y < 0 || x >= im.width || y >= im.height) return null; const k = (y * im.width + x) * 4; return [im.data[k], im.data[k + 1], im.data[k + 2]]; };
-    H.oransje = c => !!c && c[0] > 200 && c[1] > 135 && c[1] < 215 && c[2] < 120;
+    H.oransje = c => !!c && c[0] > 180 && c[1] < 100 && c[2] < 80; // rød, #d8301a. Fargen er endret med Martins ja 28.12.2026, navnet er beholdt.
     H.naer = (pt, r = 2) => { for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (H.oransje(H.farge({ x: pt.x + dx / H.dpr, y: pt.y + dy / H.dpr }))) return true; return false; };
     // Punkter langs sporet med 1 px mellomrom, fra markøren og bakover (retning -1) eller framover (+1), i lengde px.
     H.langs = (retning, lengde) => {

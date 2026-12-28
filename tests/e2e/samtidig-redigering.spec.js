@@ -49,13 +49,14 @@ async function apneSkjema(page, id) {
   await page.locator('[data-tab="obs"]').click();
   await page.locator(`.poi-row[data-id="${id}"]`).click();
   await page.locator('#poiCard [data-act="edit"]').click();
-  await expect(page.locator('#wizModal')).toBeVisible();
+  await expect(page.locator('#treffSkjema')).toBeVisible();
 }
 async function skrivNotat(page, id, notat) {
   await apneSkjema(page, id);
-  await page.locator('#wzNote').fill(notat);
-  await page.locator('#wzSave').click();
-  await expect(page.locator('#wizModal')).toBeHidden();
+  await page.locator('#tsMer').click();
+  await page.locator('#tsNotat').fill(notat);
+  await page.locator('#tsLagre').click();
+  await expect(page.locator('#treffSkjema')).toBeHidden();
 }
 
 async function apneTurMedHoldtUtfylling(page) {
@@ -80,9 +81,10 @@ test('AK1: et treff som redigeres mens et annet fylles ut, beholder endringen', 
 test('AK2: et treff som slettes under utfyllingen, kommer ikke tilbake', async ({ page }) => {
   const sky = await apneTurMedHoldtUtfylling(page);
   await apneSkjema(page, 'b');
-  await page.locator('#wzDelete').click();
-  await page.locator('#wzDelete').click();
-  await expect(page.locator('#wizModal')).toBeHidden();
+  await page.locator('#tsMer').click();
+  await page.locator('#tsSlett').click();
+  await page.locator('#tsSlett').click();
+  await expect(page.locator('#treffSkjema')).toBeHidden();
   sky.slipp();
   await expect.poll(() => sky.rad('c').ele).toBe(100);
   expect(sky.rad('b')).toBeUndefined();

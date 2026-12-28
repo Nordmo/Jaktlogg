@@ -4,15 +4,27 @@ import { createHash } from 'node:crypto';
 
 // Akseptansetester for docs/specs/mobil.md. Kjører i prosjektene mobil-chromium og mobil-webkit (playwright.config.js),
 // med isMobile, hasTouch og deviceScaleFactor 3. Vinduet settes per test. Appen startes i 2D som i resten av testene.
-// AK16 og AK17 gjør Martin på egen iPhone. Testene for mus (1280×720 uten berøring) passer på at PC-en er som i dag,
-// og består derfor også på main.
-/* global location, history, map, state, setTerrain, setProgress, setPlaying, mapIdle, openTrip, posMarker, openWizard:writable, window, document, devicePixelRatio, getComputedStyle, innerWidth, innerHeight, matchMedia, CSS, MouseEvent */
+// AK16 og AK17 gjør Martin på egen iPhone.
+//
+// Testene finner elementene med id-ene som finnes i dag (#playBtn, #scrub, #gpxInput, #tripModal, .trip, .poi-mk …)
+// og disse nye:
+//   #fane            menyen nederst (Turer, Kart, Analyse)
+//   #ark             arket i en åpnet tur, og #arkHandtak håndtaket (aria-expanded)
+//   #arkTreff        ett rypetreff vist i arket (data-id)
+//   #tilbake         tilbakeknappen med navnet på turen
+//   #kartBtn         åpner kartvalgene, #kartvalg er panelet
+//   #treffSkjema     skjemaet for rypetreff. Valgene er knapper med aria-pressed i grupper med navn (role=group)
+//   #tsLagre, #tsMer, #tsFlytt, #tsLukk   knappene i skjemaet
+//   #flytt           panelet ved plassering, #sikte siktet, #flyttOk «Bruk stedet», #flyttAvbryt «Avbryt»
+//   .flokk           lerretet med ryper, med data-fugler og data-fjaer (antall som tegnes)
+/* global location, history, map, state, store, setTerrain, setProgress, setPlaying, mapIdle, openTrip, loadLog, anaData, posMarker, window, document, devicePixelRatio, getComputedStyle, innerWidth, innerHeight, matchMedia, CSS, MouseEvent, MutationObserver, requestAnimationFrame */
 
 const STAAENDE = [[390, 844], [360, 800]], LIGGENDE = [[844, 390], [800, 360]], ALLE = [...STAAENDE, ...LIGGENDE];
 const vp = ([width, height]) => ({ width, height });
 const navn = ([w, h]) => `${w}×${h}`;
-// Vinduene er delt mellom nettleserne (playwright.config.js, avgjort av Martin 28.10.2026). AK5 går gjennom vinduene til sin nettleser.
+// Vinduene er delt mellom nettleserne (playwright.config.js, avgjort av Martin 28.10.2026).
 const NETTLESER = { '390×844': 'webkit', '844×390': 'webkit', '360×800': 'chromium', '800×360': 'chromium' };
+const mittVindu = (browserName, liggende = false) => ALLE.find(v => NETTLESER[navn(v)] === browserName && (v[0] > v[1]) === liggende);
 const TUR = 'Rypejakt Tromsdalstinden (eksempel)';
 const MUS = { viewport: { width: 1280, height: 720 }, isMobile: false, hasTouch: false, deviceScaleFactor: 1 };
 const kilde = readFileSync('index.html', 'utf8');
@@ -43,33 +55,57 @@ async function etterInnlogging(page) {
 }
 const trykk = async loc => (await loc.page().evaluate(() => matchMedia('(pointer: coarse)').matches)) ? loc.tap({ timeout: 10_000 }) : loc.click({ timeout: 10_000 });
 const forste = page => page.evaluate(() => { const t = document.querySelector('.trip'); return !!t && window.__m.innenfor(t) && window.__m.treffer(t); });
-const skuffSynlig = page => page.evaluate(() => {
-  const s = document.querySelector('#side'), r = s.getBoundingClientRect();
-  const x0 = Math.max(r.left, 0), x1 = Math.min(r.right, innerWidth), y0 = Math.max(r.top, 0), y1 = Math.min(r.bottom, innerHeight);
-  if (x1 - x0 < 40 || y1 - y0 < 40) return false;
-  const h = document.elementFromPoint((x0 + x1) / 2, (y0 + y1) / 2);
-  return !!h && s.contains(h);
-});
+const fane = (page, tekst) => trykk(page.locator('#fane button', { hasText: tekst }));
+const arkAapent = page => page.evaluate(() => document.querySelector('#arkHandtak')?.getAttribute('aria-expanded') === 'true');
+async function aapneArk(page) {
+  if (await page.locator('#arkHandtak').isVisible() && !(await arkAapent(page))) { await trykk(page.locator('#arkHandtak')); await expect.poll(() => arkAapent(page)).toBe(true); }
+  await page.waitForTimeout(400);
+}
+async function lukkArk(page) {
+  if (await page.locator('#arkHandtak').isVisible() && await arkAapent(page)) { await trykk(page.locator('#arkHandtak')); await expect.poll(() => arkAapent(page)).toBe(false); }
+  await page.waitForTimeout(400);
+}
 // Åpner turen med trykk i lista, slik brukeren gjør.
 async function aapneTur(page) {
   await trykk(page.locator('.trip', { hasText: TUR }));
   await page.waitForFunction(() => state.view === 'trip' && !!state.T);
   await page.evaluate(() => mapIdle(30000));
 }
-// Åpner turen uten lista, for testene som gjelder kartet. Står skuffen åpen etterpå, lukkes den med ☰.
+// Åpner turen uten lista, for testene som gjelder kartet. Leser alt på nytt fra lageret.
 async function aapneTurDirekte(page) {
   await page.evaluate(async n => { await openTrip(state.trips.find(t => t.name === n).id); await mapIdle(30000); }, TUR);
-  if (await page.locator('#panelToggle').isVisible() && await skuffSynlig(page)) { await trykk(page.locator('#panelToggle')); await expect.poll(() => skuffSynlig(page)).toBe(false); }
+  await page.waitForFunction(() => state.view === 'trip' && !!state.T);
 }
-// «Annet punkt» ligger øverst i Tur-fanen under 560 px (forslag B, avgjort av Martin 29.10.2026).
-async function annetPunkt(page) {
-  await trykk(page.locator('#panelToggle'));
-  await expect.poll(() => skuffSynlig(page)).toBe(true);
-  await trykk(page.locator('.tab[data-tab="tur"]'));
-  await trykk(page.locator('#pane-tur button:visible', { hasText: 'Annet punkt' }));
-  await expect.poll(() => skuffSynlig(page)).toBe(false);
+const tilbake = page => trykk(page.locator('#tilbake'));
+// En knapp i skjemaet, valgt etter gruppens navn og knappens tekst.
+const valg = (page, gruppe, tekst) => page.locator('#treffSkjema').getByRole('group', { name: gruppe }).getByRole('button', { name: tekst, exact: true });
+// Legger rypetreff rett i lageret på turen, på andelen f av ruten, og åpner turen på nytt. Uten detaljer blir de som fra klokka.
+async function leggTilTreff(page, liste) {
+  const ider = await page.evaluate(async ([n, liste]) => {
+    const t = state.trips.find(x => x.name === n), T = state.T, ut = [];
+    for (const { f, ...o } of liste) {
+      const p = T.pts[Math.round(f * (T.n - 1))], id = crypto.randomUUID();
+      await store.saveObs({ id, trip_id: t.id, kind: 'rype', species: null, count: 1, habitat: null, outcome: null, shot: 0, dog_point: false, name: null, note: null, lat: p.lat, lon: p.lon, d: f * T.total, ele: 500, seen_at: t.started_at, include_in_video: true, clip_start: 0, clip_len: 5, ...o }, null);
+      ut.push(id);
+    }
+    return ut;
+  }, [TUR, liste]);
+  await aapneTurDirekte(page);
+  return ider;
 }
-const tilbake = page => trykk(page.locator('#crumbLog:visible, #brand:visible').first());
+// Fjerner alle rypetreffene på turen, så en test kan legge inn sine egne.
+async function toemTreff(page) {
+  await page.evaluate(async () => { for (const p of state.pois.filter(p => p.kind === 'rype')) await store.deleteObs(p); });
+}
+// Finger i skjermkoordinater. Ekte berøring finnes bare i Chromium (CDP).
+async function dra(page, fra, til, { steg = 8, ms = 20 } = {}) {
+  const cdp = await page.context().newCDPSession(page), send = (type, p) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: p ? [p] : [] });
+  await send('touchStart', fra);
+  for (let i = 1; i <= steg; i++) { await send('touchMove', { x: fra.x + (til.x - fra.x) * i / steg, y: fra.y + (til.y - fra.y) * i / steg }); await page.waitForTimeout(ms); }
+  await send('touchEnd');
+  await page.waitForTimeout(500);
+}
+const midt = (page, sel) => page.evaluate(s => { const r = document.querySelector(s).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, l: r.left, r: r.right, t: r.top, b: r.bottom, w: r.width, h: r.height }; }, sel);
 
 /* ---------- hjelpere i siden ---------- */
 function installer() {
@@ -158,13 +194,50 @@ function installer() {
     }
     return [...feil];
   };
+  // AK26: skrift, vekt og størrelse på all synlig tekst. Kildehenvisningen i kartet er unntatt.
+  M.skrift = omr => {
+    const feil = new Set();
+    for (const { el } of M.tekstbiter(omr)) {
+      if (el.closest('.maplibregl-ctrl-attrib')) continue;
+      const cs = getComputedStyle(el), fs = parseFloat(cs.fontSize);
+      if (!/^["']?Barlow["']?\s*(,|$)/.test(cs.fontFamily)) feil.add(`${M.navn(el)}: ${cs.fontFamily}`);
+      if (!['400', '700'].includes(cs.fontWeight)) feil.add(`${M.navn(el)}: vekt ${cs.fontWeight}`);
+      if (![14, 16, 20, 28].includes(fs)) feil.add(`${M.navn(el)}: ${fs} px`);
+    }
+    return [...feil];
+  };
+  // AK27: kontrasten mellom teksten og flaten den står på (nærmeste forelder med tett bakgrunn).
+  const farge = s => { const m = s.match(/[\d.]+/g).map(Number); return { r: m[0], g: m[1], b: m[2], a: m[3] ?? 1 }; };
+  const over = (f, b) => ({ r: f.r * f.a + b.r * (1 - f.a), g: f.g * f.a + b.g * (1 - f.a), b: f.b * f.a + b.b * (1 - f.a), a: 1 });
+  M.lys = c => { const k = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * k(c.r) + 0.7152 * k(c.g) + 0.0722 * k(c.b); };
+  M.flate = el => {
+    const lag = [];
+    for (let p = el; p; p = p.parentElement) { const c = farge(getComputedStyle(p).backgroundColor); if (c.a > 0) lag.push(c); if (c.a === 1) return lag.reduceRight((b, f) => over(f, b)); }
+    return null;
+  };
+  M.kontrast = omr => {
+    const feil = new Set();
+    for (const { el } of M.tekstbiter(omr)) {
+      if (el.closest('.maplibregl-ctrl-attrib, [disabled], svg, .poi-mk')) continue;
+      const b = M.flate(el);
+      if (!b) { feil.add(`${M.navn(el)}: står ikke på en tett flate`); continue; }
+      const f = over(farge(getComputedStyle(el).color), b), x = M.lys(f), y = M.lys(b), k = (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+      if (k < 4.5) feil.add(`${M.navn(el)}: ${k.toFixed(1)}:1`);
+    }
+    return [...feil];
+  };
+  // AK26: formen, fargen og tallet i et merke tegnet som SVG.
+  M.merke = el => {
+    const s = el && [...el.querySelectorAll('svg circle, svg path, svg polygon, svg rect')].find(e => getComputedStyle(e).fill.startsWith('rgb')); if (!s) return null;
+    const c = farge(getComputedStyle(s).fill), l = M.lys(c), r = c.r - Math.max(c.g, c.b) > 90;
+    return { form: s.tagName === 'circle' ? 'sirkel' : s.tagName === 'rect' ? 'firkant' : 'rombe', farge: r ? 'rød' : l < 0.1 ? 'mørk' : l > 0.9 ? 'hvit' : 'grå', tekst: el.textContent.trim().match(/^[\d?]+/)?.[0] ?? '' };
+  };
   // Et punkt i kartet (skjermkoordinater) som treffer kartlerretet, ligger minst 40 px fra kanten og fra merkene.
   M.kartpunkt = () => {
-    const T = state.T, r = map.getContainer().getBoundingClientRect(), merker = [...document.querySelectorAll('.poi-mk')].map(m => m.getBoundingClientRect());
+    const T = state.T, r = map.getContainer().getBoundingClientRect();
     for (let k = 0; k < T.n; k += 7) {
       const i = (Math.floor(T.n / 2) + k) % T.n, q = map.project([T.pts[i].lon, T.pts[i].lat]), x = r.left + q.x, y = r.top + q.y;
       if (x < r.left + 40 || x > r.right - 40 || y < r.top + 40 || y > r.bottom - 40) continue;
-      void merker;
       if ([-22, 0, 22].every(dx => [-22, 0, 22].every(dy => { const h = document.elementFromPoint(x + dx, y + dy); return h && h.classList.contains('maplibregl-canvas'); }))) return { x, y, i };
     }
     return null;
@@ -203,43 +276,136 @@ test('Oppsett: playwright.config.js har prosjektene mobil-chromium og mobil-webk
   for (const x of andre) expect(x.use && x.use.isMobile, `${x.name} skal ikke være mobil`).toBeFalsy();
 });
 
-/* ---------- AK1 og AK2: skuffen, avspilling og liggende ---------- */
-async function skuffFlyt(page) {
-  await expect.poll(() => forste(page), { message: 'første tur synes ikke når jaktloggen vises' }).toBe(true);
+/* ---------- alle visningene (AK6, AK7, AK18, AK26 og AK27) ---------- */
+// Går gjennom visningene slik brukeren gjør, og kaller sjekk(navn, områder) i hver av dem.
+async function visninger(page, sjekk) {
+  await sjekk('innloggingen', ['#auth']);
+  await lokal(page);
+  await sjekk('turlista', ['#side', '#fane']);
+  await fane(page, 'Analyse');
+  await expect(page.locator('#ana')).toBeVisible();
+  await sjekk('analysen', ['#ana', '#fane']);
+  await fane(page, 'Turer');
   await aapneTur(page);
-  await expect.poll(() => skuffSynlig(page), { message: 'skuffen lukkes ikke når turen åpnes' }).toBe(false);
+  await leggTilTreff(page, [{ f: 0.5 }]);
+  await lukkArk(page);
+  await sjekk('turen', ['#stage', '#ark']);
+  await aapneArk(page);
+  await sjekk('arket', ['#ark']);
+  await lukkArk(page);
+  await trykk(page.locator('#kartBtn'));
+  await expect(page.locator('#kartvalg')).toBeVisible();
+  await sjekk('kartvalgene', ['#kartvalg']);
+  await trykk(page.locator('#kartvalg [data-close]').first());
+  await expect(page.locator('#kartvalg')).toBeHidden();
+  await trykk(page.locator('#addPoiBtn'));
+  await expect(page.locator('#treffSkjema')).toBeVisible();
+  await sjekk('rypetreffskjemaet', ['#treffSkjema']);
+  await trykk(page.locator('#tsMer'));
+  await sjekk('rypetreffskjemaet med Mer', ['#treffSkjema']);
+  await trykk(page.locator('#tsFlytt'));
+  await expect(page.locator('#flytt')).toBeVisible();
+  await sjekk('flytting', ['#flytt']);
+  await trykk(page.locator('#flyttAvbryt'));
+  await expect(page.locator('#flytt')).toBeHidden();
+  await trykk(page.locator('#tsLukk'));
+  await expect(page.locator('#treffSkjema')).toBeHidden();
+  await aapneArk(page);
+  await trykk(page.locator('#ark button:visible', { hasText: 'Rediger turen' }));
+  await expect(page.locator('#tripModal')).toBeVisible();
+  await sjekk('turdialogen', ['#tripModal']);
+  await trykk(page.locator('#tripModal [data-close]').first());
+  await aapneArk(page);
+  await trykk(page.locator('#ark button:visible', { hasText: 'Annet punkt' }));
+  await expect(page.locator('#flytt')).toBeVisible();
+  await trykk(page.locator('#flyttOk'));
+  await expect(page.locator('#poiModal')).toBeVisible();
+  await sjekk('observasjonsdialogen', ['#poiModal']);
+  await trykk(page.locator('#poiModal [data-close]').first());
+}
+
+/* ---------- AK1 og AK2: turlista, arket, avspilling og liggende ---------- */
+const listeFyller = page => page.evaluate(() => { const r = document.querySelector('.trip').closest('#side').getBoundingClientRect(), f = document.querySelector('#fane').getBoundingClientRect(); return r.left <= 1 && r.right >= innerWidth - 1 && r.top < innerHeight * 0.2 && r.bottom >= f.top - 1; });
+async function spillAv(page) {
+  await expect.poll(() => page.evaluate(() => { const e = document.querySelector('#playBtn'); return window.__m.synlig(e) && window.__m.innenfor(e) && window.__m.treffer(e); }), { message: 'avspillingsknappen er ikke synlig' }).toBe(true);
   await trykk(page.locator('#playBtn'));
   await expect.poll(() => page.evaluate(() => state.playing)).toBe(true);
   await trykk(page.locator('#playBtn'));
-  await trykk(page.locator('#panelToggle'));
-  await expect.poll(() => skuffSynlig(page), { message: '☰ åpner ikke skuffen' }).toBe(true);
-  await trykk(page.locator('#panelToggle'));
-  await expect.poll(() => skuffSynlig(page), { message: '☰ lukker ikke skuffen' }).toBe(false);
-  await tilbake(page);
-  await page.waitForFunction(() => state.view === 'log');
-  await expect.poll(() => skuffSynlig(page), { message: 'skuffen åpnes ikke igjen i jaktloggen' }).toBe(true);
-  await expect.poll(() => forste(page)).toBe(true);
+  await expect.poll(() => page.evaluate(() => state.playing)).toBe(false);
+}
+// Høydeprofilen er spolelinja: den tegnes i #scrub, og trykk og drag flytter markøren.
+async function profilSpoler(page, browserName) {
+  expect(await page.evaluate(() => [...document.querySelectorAll('#scrub canvas, #scrub svg')].some(window.__m.synlig)), 'høydeprofilen er ikke i spolelinja').toBe(true);
+  const r = await midt(page, '#scrub');
+  await page.touchscreen.tap(r.l + r.w * 0.7, r.y);
+  await expect.poll(() => page.evaluate(() => state.progress), { message: 'trykk i profilen flyttet ikke markøren' }).toBeGreaterThan(0.6);
+  expect(await page.evaluate(() => state.progress)).toBeLessThan(0.8);
+  if (browserName === 'chromium') {
+    await dra(page, { x: r.l + r.w * 0.7, y: r.y }, { x: r.l + r.w * 0.3, y: r.y });
+    expect(await page.evaluate(() => state.progress), 'drag i profilen flyttet ikke markøren').toBeLessThan(0.4);
+    expect(await page.evaluate(() => state.progress)).toBeGreaterThan(0.2);
+  }
 }
 for (const v of STAAENDE) test.describe(navn(v), () => {
   test.use({ viewport: vp(v) });
-  test(`AK1: ${navn(v)}: turene synes, en tur åpnes og spilles av med trykk, og ☰ åpner og lukker skuffen`, async ({ page }) => {
+  test(`AK1: ${navn(v)}: turlista fyller skjermen, menyen bytter side, og en tur åpnes med arket og spilles av med trykk`, async ({ page, browserName }) => {
     const feil = await start(page); await lokal(page);
-    await skuffFlyt(page);
+    await expect.poll(() => forste(page), { message: 'første tur synes ikke når jaktloggen vises' }).toBe(true);
+    expect(await listeFyller(page), 'turlista fyller ikke skjermen').toBe(true);
+    await expect(page.locator('#fane button')).toHaveText([/^\s*Turer\s*$/, /^\s*Kart\s*$/, /^\s*Analyse\s*$/]);
+    await fane(page, 'Kart');
+    await expect(page.locator('.trip').first()).toBeHidden();
+    await expect.poll(() => page.evaluate(() => { const h = document.elementFromPoint(innerWidth / 2, innerHeight / 2); return !!h && !!h.closest('#map'); }), { message: 'kartet synes ikke under Kart' }).toBe(true);
+    await fane(page, 'Analyse');
+    await expect(page.locator('#ana')).toBeVisible();
+    await fane(page, 'Turer');
+    await expect(page.locator('#ana')).toBeHidden();
+    await expect.poll(() => forste(page)).toBe(true);
+
+    await aapneTur(page);
+    await expect(page.locator('#ark')).toBeVisible();
+    await expect(page.locator('#fane')).toBeHidden();
+    await spillAv(page);
+    expect(await arkAapent(page), 'arket er ikke lukket når turen åpnes').toBe(false);
+    const lukket = await midt(page, '#ark');
+    await aapneArk(page);
+    const aapent = await midt(page, '#ark');
+    expect(aapent.t, 'håndtaket åpner ikke arket').toBeLessThan(lukket.t - 100);
+    await lukkArk(page);
+    expect(Math.abs((await midt(page, '#ark')).t - lukket.t), 'håndtaket lukker ikke arket').toBeLessThanOrEqual(2);
+    if (browserName === 'chromium') {
+      const h = await midt(page, '#arkHandtak');
+      await dra(page, h, { x: h.x, y: h.y - 300 });
+      expect((await midt(page, '#ark')).t, 'arket følger ikke fingeren opp').toBeLessThan(lukket.t - 100);
+      await lukkArk(page);
+    }
+    await profilSpoler(page, browserName);
+    await tilbake(page);
+    await page.waitForFunction(() => state.view === 'log');
+    await expect.poll(() => forste(page)).toBe(true);
     expect(feil).toEqual([]);
   });
 });
 for (const v of LIGGENDE) test.describe(navn(v), () => {
   test.use({ viewport: vp(v) });
-  test(`AK2: ${navn(v)}: som AK1, høydeprofilen er skjult og kartet er minst halve høyden, og profilen kommer tilbake stående`, async ({ page }) => {
+  test(`AK2: ${navn(v)}: arket står til venstre med detaljene, kartet er minst halve bredden og hele høyden, og profilen er spolelinja`, async ({ page, browserName }) => {
     const feil = await start(page); await lokal(page);
-    await skuffFlyt(page);
+    await expect.poll(() => forste(page), { message: 'første tur synes ikke når jaktloggen vises' }).toBe(true);
     await aapneTur(page);
-    await expect.poll(() => skuffSynlig(page)).toBe(false);
-    const ligg = await page.evaluate(() => ({ charts: window.__m.synlig(document.querySelector('#charts')), stage: document.querySelector('#stage').getBoundingClientRect().height, h: innerHeight }));
-    expect(ligg.charts, 'høydeprofilen vises når vinduet er under 500 px høyt').toBe(false);
-    expect(ligg.stage, `kartet er ${ligg.stage} px av ${ligg.h}`).toBeGreaterThanOrEqual(ligg.h / 2);
-    await page.setViewportSize({ width: 390, height: 844 });
-    await expect.poll(() => page.evaluate(() => window.__m.synlig(document.querySelector('#charts'))), { message: 'høydeprofilen vises ikke stående' }).toBe(true);
+    const a = await midt(page, '#ark'), k = await midt(page, '#map');
+    expect(a.l, 'arket står ikke til venstre').toBeLessThanOrEqual(1);
+    expect(a.t).toBeLessThanOrEqual(1);
+    expect(a.b).toBeGreaterThanOrEqual(v[1] - 1);
+    expect(v[0] - a.r, `kartet er ${v[0] - a.r} px bredt`).toBeGreaterThanOrEqual(v[0] / 2);
+    expect(k.t, 'kartet starter ikke øverst').toBeLessThanOrEqual(1);
+    expect(k.b, 'kartet går ikke helt ned').toBeGreaterThanOrEqual(v[1] - 1);
+    await expect(page.locator('#ark .poi-row').first(), 'detaljene vises ikke med en gang').toBeAttached();
+    await expect(page.locator('#arkHandtak')).toBeHidden();
+    await spillAv(page);
+    await profilSpoler(page, browserName);
+    await tilbake(page);
+    await page.waitForFunction(() => state.view === 'log');
+    await expect.poll(() => forste(page)).toBe(true);
     expect(feil).toEqual([]);
   });
 });
@@ -289,7 +455,6 @@ test.describe('390×844', () => {
     });
     expect(await plassering()).toEqual({ pe: 'none', iKartet: true, oppeTilVenstre: true, knapper: [] });
     await aapneTur(page);
-    await expect.poll(() => skuffSynlig(page)).toBe(false);
     expect(await plassering(), 'i turvisningen').toEqual({ pe: 'none', iKartet: true, oppeTilVenstre: true, knapper: [] });
     await trykk(page.locator('#playBtn'));
     await expect.poll(tall, { timeout: 10_000, message: 'telleren viser 0 under avspilling' }).toBeGreaterThan(0);
@@ -307,13 +472,13 @@ test.describe('390×844', () => {
 });
 
 /* ---------- AK5: ingen sidescrolling, ingenting utenfor ---------- */
-test('AK5: i alle fire vinduene: ingen sidescrolling, og knappene i toppraden og tidslinja overlapper ikke og ligger innenfor vinduet', async ({ page, browserName }) => {
+test('AK5: i alle fire vinduene: ingen sidescrolling, og knappene overlapper ikke og ligger innenfor vinduet', async ({ page, browserName }) => {
   const mine = ALLE.filter(v => NETTLESER[navn(v)] === browserName);
   const oppsett = (hvor, w) => page.evaluate(([hvor, w]) => {
     const M = window.__m, p = [], d = document.documentElement;
     if (d.scrollWidth > w) p.push(`${hvor}: siden er ${d.scrollWidth} px bred`);
     if (innerWidth > w) p.push(`${hvor}: innerWidth er ${innerWidth}`);
-    const els = [...document.querySelectorAll('.top button, .top select, #tl button, #tl select, #scrub')].filter(M.synlig);
+    const els = [...document.querySelectorAll('.top button, .top select, #fane button, #tilbake, #kartBtn, #addPoiBtn, #arkHandtak, #playBtn, #durSel, #scrub')].filter(M.synlig);
     for (const e of els) if (!M.innenfor(e)) p.push(`${hvor}: ${M.navn(e)} ligger utenfor vinduet`);
     for (let i = 0; i < els.length; i++) for (let j = i + 1; j < els.length; j++) {
       const a = els[i], b = els[j]; if (a.contains(b) || b.contains(a)) continue;
@@ -323,19 +488,20 @@ test('AK5: i alle fire vinduene: ingen sidescrolling, og knappene i toppraden og
     if (!document.querySelector('#auth').hidden && !M.innenfor(document.querySelector('#loginForm'))) p.push(`${hvor}: innloggingen ligger utenfor vinduet`);
     return p;
   }, [hvor, w]);
-  const rundt = async hvor => { const p = []; for (const v of mine) { await page.setViewportSize(vp(v)); await page.waitForTimeout(300); p.push(...await oppsett(`${hvor}, ${navn(v)}`, v[0])); } await page.setViewportSize(vp(mine[0])); await page.waitForTimeout(300); return p; };
+  const rundt = async hvor => { const p = []; for (const v of mine) { await page.setViewportSize(vp(v)); await page.waitForTimeout(400); p.push(...await oppsett(`${hvor}, ${navn(v)}`, v[0])); } await page.setViewportSize(vp(mine[0])); await page.waitForTimeout(400); return p; };
   await page.setViewportSize(vp(mine[0]));
   const feil = await start(page), problemer = [];
   problemer.push(...await rundt('innloggingen'));
   await lokal(page);
-  problemer.push(...await rundt('jaktloggen'));
-  await trykk(page.locator('#panelToggle'));
-  problemer.push(...await rundt('jaktloggen med skuffen byttet'));
-  await trykk(page.locator('#panelToggle'));
+  problemer.push(...await rundt('turlista'));
+  await fane(page, 'Analyse');
+  problemer.push(...await rundt('analysen'));
+  await fane(page, 'Turer');
   await aapneTur(page);
-  problemer.push(...await rundt('turen'));
-  await trykk(page.locator('#panelToggle'));
-  problemer.push(...await rundt('turen med skuffen byttet'));
+  await lukkArk(page);
+  problemer.push(...await rundt('turen med arket lukket'));
+  await aapneArk(page);
+  problemer.push(...await rundt('turen med arket åpent'));
   expect(problemer).toEqual([]);
   expect(feil).toEqual([]);
 });
@@ -344,52 +510,15 @@ test('AK5: i alle fire vinduene: ingen sidescrolling, og knappene i toppraden og
 for (const v of STAAENDE) test.describe(navn(v), () => {
   test.use({ viewport: vp(v) });
   test(`AK6 og AK7: ${navn(v)}: trykkflater på minst 44×44 px, tekst på minst 12 px og felt på minst 16 px i alle visningene`, async ({ page }) => {
-    const flater = [], tekst = [];
-    const sjekk = async (hvor, omr) => {
+    const flater = [], tekst = [], sett = [], feil = await start(page);
+    await visninger(page, async (hvor, omr) => {
+      if (hvor === 'turen') await sentrerPaaMerke(page);
+      sett.push(hvor);
       flater.push(...(await page.evaluate(o => window.__m.trykkflater(o), omr)).map(f => `${hvor}: ${f}`));
       tekst.push(...(await page.evaluate(o => window.__m.tekst(o), omr)).map(f => `${hvor}: ${f}`));
-    };
-    const feil = await start(page);
-    await sjekk('innloggingen', ['#auth']);
-    await lokal(page);
-    await sjekk('jaktloggen', ['.top', '#side']);
-    await aapneTur(page);
-    await expect.poll(() => skuffSynlig(page)).toBe(false);
-    await sentrerPaaMerke(page);
-    await sjekk('turen', ['.top', '#stage', '#tl']);
+    });
+    expect(sett.length, 'alle visningene er med').toBe(11);
     expect(await page.evaluate(() => window.__m.aleneOk), 'ingen observasjonsmerker alene med trykkflate på 44×44 px').toBe(true);
-    await trykk(page.locator('#panelToggle'));
-    for (const fane of ['tur', 'obs', 'lag']) {
-      await trykk(page.locator(`.tab[data-tab="${fane}"]`));
-      await sjekk(`fanen ${fane}`, ['#side']);
-    }
-    await trykk(page.locator('.tab[data-tab="tur"]'));
-    await trykk(page.locator('#editTripBtn'));
-    await expect(page.locator('#tripModal')).toBeVisible();
-    await sjekk('turdialogen', ['#tripModal']);
-    await trykk(page.locator('#tripModal [data-close]').first());
-    await trykk(page.locator('#panelToggle'));
-    await expect.poll(() => skuffSynlig(page)).toBe(false);
-
-    await trykk(page.locator('#addPoiBtn'));
-    let p = await kartpunkt(page);
-    await page.touchscreen.tap(p.x, p.y);
-    await expect(page.locator('#wizModal')).toBeVisible();
-    for (const [steg, valg] of [['gruppe', 'Singelrype'], ['miljø', null], ['skudd', 'Bom'], ['art', 'Lirype']]) {
-      await sjekk(`veiviseren, ${steg}`, ['#wizModal']);
-      await trykk(valg ? page.locator('#wzBody .opt', { hasText: valg }) : page.locator('#wzBody .opt').first());
-    }
-    await sjekk('veiviseren, oppsummering', ['#wizModal']);
-    await trykk(page.locator('#wizModal [data-close]').first());
-
-    await page.waitForTimeout(600);
-    await annetPunkt(page);
-    p = await kartpunkt(page);
-    await page.touchscreen.tap(p.x, p.y);
-    await expect(page.locator('#poiModal')).toBeVisible();
-    await sjekk('observasjonsdialogen', ['#poiModal']);
-    await trykk(page.locator('#poiModal [data-close]').first());
-
     expect(flater, 'trykkflater under 44×44 px (AK6)').toEqual([]);
     expect(tekst, 'tekst under 12 px eller felt under 16 px (AK7)').toEqual([]);
     expect(feil).toEqual([]);
@@ -441,8 +570,8 @@ test.describe('390×844', () => {
     const o = await obsPunkt(page, 18);
     expect(o, 'fant ikke et observasjonspunkt alene i kartet').toBeTruthy();
     await page.touchscreen.tap(o.x, o.y);
-    await expect(page.locator('#poiCard'), 'trykk 18 px fra observasjonspunktet åpnet det ikke').toBeVisible();
-    await trykk(page.locator('#poiCard [data-act="close"]'));
+    await expect(page.locator('#poiCard:visible, #arkTreff:visible').first(), 'trykk 18 px fra observasjonspunktet åpnet det ikke').toBeVisible();
+    await aapneTurDirekte(page);
     const r = await rutePunkt(page, 18);
     expect(r, 'fant ikke et punkt 18 px fra ruten').toBeTruthy();
     await page.touchscreen.tap(r.x, r.y);
@@ -452,15 +581,18 @@ test.describe('390×844', () => {
   });
 });
 
-/* ---------- AK6, AK7 og AK12 med mus: som i dag ---------- */
+/* ---------- AK6, AK7 og AK12 med mus: knapper, tekst og treffsikkerhet ---------- */
 test.describe('mus 1280×720', () => {
   test.use(MUS);
-  test('AK6, AK7 og AK12 (mus): knappene, tallraden, trykk i kartet og filvelgeren er som i dag', async ({ page }) => {
+  test('AK6, AK7 og AK12 (mus): knappene, tallraden, trykk i kartet og filvelgeren', async ({ page }) => {
     const feil = await start(page); await lokal(page);
     expect(await page.evaluate(() => document.querySelector('#gpxInput').getAttribute('accept'))).toBe('.gpx,.tcx,.fit,application/gpx+xml,application/vnd.garmin.tcx+xml,application/xml,text/xml');
     await aapneTurDirekte(page);
-    const m = await page.evaluate(() => ({ btn: document.querySelector('#presentBtn').getBoundingClientRect().height, play: document.querySelector('#playBtn').getBoundingClientRect().height, ro: getComputedStyle(document.querySelector('.ro span')).fontSize, coarse: matchMedia('(pointer: coarse)').matches }));
-    expect(m).toEqual({ btn: 34, play: 38, ro: '10px', coarse: false });
+    const m = await page.evaluate(() => ({ btn: document.querySelector('#presentBtn').getBoundingClientRect().height, play: document.querySelector('#playBtn').getBoundingClientRect().height, ro: Math.min(...[...document.querySelectorAll('.ro, .ro *')].filter(e => e.textContent.trim()).map(e => parseFloat(getComputedStyle(e).fontSize))), coarse: matchMedia('(pointer: coarse)').matches }));
+    expect(m.coarse).toBe(false);
+    expect(m.btn, 'knappene').toBeGreaterThanOrEqual(34);
+    expect(m.play, 'avspillingsknappen').toBeGreaterThanOrEqual(38);
+    expect(m.ro, 'teksten i .ro').toBeGreaterThanOrEqual(14);
     let o = await obsPunkt(page, 22);
     expect(o).toBeTruthy();
     await page.mouse.click(o.x, o.y);
@@ -527,7 +659,7 @@ const naas = (page, sel) => page.evaluate(s => { const e = document.querySelecto
 for (const v of STAAENDE) test.describe(navn(v), () => {
   test.use({ viewport: vp(v) });
 
-  test(`AK8: ${navn(v)}: innlogging med trykk viser jaktloggen med skuffen åpen`, async ({ page }) => {
+  test(`AK8: ${navn(v)}: innlogging med trykk viser turlista`, async ({ page }) => {
     const sky = lagSky();
     await page.route(url => url.href.startsWith(SUPABASE + '/'), sky.rute);
     const feil = await start(page);
@@ -538,35 +670,85 @@ for (const v of STAAENDE) test.describe(navn(v), () => {
     await expect(page.locator('.trip', { hasText: 'Skyturen' })).toBeAttached({ timeout: 30_000 });
     expect(sky.kall).toContain('POST /auth/v1/token');
     await etterInnlogging(page);
-    await expect.poll(() => skuffSynlig(page), { message: 'skuffen er ikke åpen etter innlogging' }).toBe(true);
     await expect.poll(() => forste(page)).toBe(true);
+    expect(await listeFyller(page), 'turlista fyller ikke skjermen etter innlogging').toBe(true);
     expect(feil).toEqual([]);
   });
 
-  test(`AK9: ${navn(v)}: rypetreff med knappen og trykk på ruten, gjennom alle stegene, med knappene innenfor vinduet`, async ({ page }) => {
+  test(`AK9: ${navn(v)}: et rypetreff lagres på én skjerm med seks trykk, med kartet synlig og «Lagre» innenfor vinduet`, async ({ page }) => {
     const feil = await start(page); await lokal(page); await aapneTur(page);
-    await expect.poll(() => skuffSynlig(page)).toBe(false);
-    const for0 = await page.evaluate(() => state.pois.length);
-    await trykk(page.locator('#addPoiBtn'));
-    const p = await kartpunkt(page);
-    await page.touchscreen.tap(p.x, p.y);
-    await expect(page.locator('#wizModal')).toBeVisible();
-    const fot = async steg => { for (const s of ['#wzBack', '#wzNext', '#wzSave']) { const r = await naas(page, s); if (r !== 'skjult') expect(r, `${steg}: ${s}`).toBe('ok'); } };
-    for (const [steg, valg] of [['gruppe', 'Singelrype'], ['miljø', null], ['skudd', 'Bom'], ['art', 'Lirype']]) {
-      await fot(steg);
-      await trykk(valg ? page.locator('#wzBody .opt', { hasText: valg }) : page.locator('#wzBody .opt').first());
+    await page.evaluate(() => setProgress(0.35, true));
+    const for0 = await page.evaluate(() => state.pois.map(p => p.id));
+    const lagre = async hvor => expect(await page.evaluate(() => { const e = document.querySelector('#tsLagre'); return window.__m.synlig(e) && window.__m.innenfor(e) && window.__m.treffer(e); }), `${hvor}: «Lagre» er ikke synlig`).toBe(true);
+    let antallTrykk = 0;
+    const t = async l => { antallTrykk++; await trykk(l); };
+    await t(page.locator('#addPoiBtn'));
+    await expect(page.locator('#treffSkjema')).toBeVisible();
+    await page.waitForTimeout(500);
+    for (const g of ['Antall fugler', 'Skudd', 'Art', 'Hvor satt de?']) await expect(page.locator('#treffSkjema').getByRole('group', { name: g }), g).toBeVisible();
+    expect(await page.evaluate(() => { const y = document.querySelector('#treffSkjema').getBoundingClientRect().top, h = document.elementFromPoint(innerWidth / 2, y / 2); return y > 100 && !!h && !!h.closest('#map'); }), 'kartet synes ikke over skjemaet').toBe(true);
+    await lagre('nytt skjema');
+    // Ingenting er valgt: skjemaet blir stående, og en melding sier hvorfor.
+    await trykk(page.locator('#tsLagre'));
+    await expect(page.locator('#toast')).toBeVisible();
+    await expect(page.locator('#treffSkjema')).toBeVisible();
+    expect(await page.evaluate(() => state.pois.length)).toBe(for0.length);
+    for (const [g, k] of [['Antall fugler', '3'], ['Skudd', 'Bom'], ['Art', 'Lirype'], ['Hvor satt de?', 'Vier']]) {
+      await t(valg(page, g, k));
+      await expect(valg(page, g, k)).toHaveAttribute('aria-pressed', 'true');
+      await lagre(g);
     }
-    await fot('oppsummering');
-    await trykk(page.locator('#wzSave'));
-    await expect(page.locator('#wizModal')).toBeHidden({ timeout: 15_000 });
-    expect(await page.evaluate(() => state.pois.length)).toBe(for0 + 1);
-    await trykk(page.locator('#panelToggle'));
-    await trykk(page.locator('.tab[data-tab="obs"]'));
-    await expect(page.locator('#pane-obs .poi-row')).toHaveCount(for0 + 1);
+    await t(page.locator('#tsLagre'));
+    await expect(page.locator('#treffSkjema')).toBeHidden({ timeout: 15_000 });
+    expect(antallTrykk, 'antall trykk').toBeLessThanOrEqual(6);
+    const ny = await page.evaluate(async ider => { const p = (await store.listObs(state.trip.id)).filter(p => !ider.includes(p.id)); return { n: p.length, ...p[0], andel: p[0].d / state.T.total }; }, for0);
+    expect(ny).toMatchObject({ n: 1, kind: 'rype', count: 3, species: 'Lirype', outcome: 'bom', shot: 0, habitat: 'vier' });
+    expect(ny.andel, 'treffet står ikke der markøren sto').toBeCloseTo(0.35, 2);
+    expect(ny.seen_at, 'klokkeslettet mangler').toBeTruthy();
+    expect(ny.lat && ny.lon).toBeTruthy();
+    await aapneArk(page);
+    await expect(page.locator(`#ark .poi-row[data-id="${ny.id}"]`).or(page.locator(`#arkTreff[data-id="${ny.id}"]`)).first(), 'treffet står ikke i arket').toBeAttached();
     expect(feil).toEqual([]);
   });
 
-  test(`AK10: ${navn(v)}: langt trykk på kartet åpner veiviseren én gang, kort eller flyttet trykk gjør det ikke, og kartet markerer ikke tekst`, async ({ page, browserName }) => {
+  test(`AK9: ${navn(v)}: «Mer» viser resten av feltene, stand vises bare med hund, og «Lagre og neste» går til neste treff uten detaljer`, async ({ page }) => {
+    const feil = await start(page); await lokal(page); await aapneTur(page);
+    await trykk(page.locator('#addPoiBtn'));
+    const s = page.locator('#treffSkjema');
+    await expect(s).toBeVisible();
+    await expect(s.getByText('Hunden tok stand')).toBeVisible();
+    await expect(s.getByLabel('Notat')).toBeHidden();
+    await trykk(page.locator('#tsMer'));
+    for (const felt of ['Klokkeslett', 'Bilde eller video', 'Notat', 'Ta med i video']) await expect(s.getByLabel(felt), felt).toBeAttached();
+    await s.getByLabel('Notat').fill('Satt under brattkanten');
+    await trykk(valg(page, 'Skudd', 'Skjøt ikke'));
+    await trykk(page.locator('#tsLagre'));
+    await expect(s).toBeHidden({ timeout: 15_000 });
+    expect(await page.evaluate(async () => (await store.listObs(state.trip.id)).filter(p => p.note === 'Satt under brattkanten' && p.outcome === 'ikke').length)).toBe(1);
+
+    const ider = await leggTilTreff(page, [{ f: 0.3 }, { f: 0.6 }]);
+    await aapneArk(page);
+    await trykk(page.locator('#ark button:visible', { hasText: 'Fyll ut' }).first());
+    await expect(s).toBeVisible();
+    await expect(page.locator('#tsLagre')).toHaveText(/Lagre og neste/);
+    await trykk(valg(page, 'Art', 'Fjellrype'));
+    await trykk(page.locator('#tsLagre'));
+    await expect(page.locator('#tsLagre'), 'det siste treffet har ikke et neste').toHaveText(/^\s*Lagre\s*$/);
+    await expect(valg(page, 'Art', 'Fjellrype'), 'valget fra forrige treff henger igjen').toHaveAttribute('aria-pressed', 'false');
+    await trykk(valg(page, 'Art', 'Lirype'));
+    await trykk(page.locator('#tsLagre'));
+    await expect(s).toBeHidden({ timeout: 15_000 });
+    expect(await page.evaluate(async ider => (await store.listObs(state.trip.id)).filter(p => ider.includes(p.id)).sort((a, b) => a.d - b.d).map(p => p.species), ider)).toEqual(['Fjellrype', 'Lirype']);
+
+    // En tur uten hund har ikke «Hunden tok stand».
+    await page.evaluate(async () => { await openTrip(state.trips.find(t => t.name === 'Uten hund i Tromsdalen (eksempel)').id); await mapIdle(30000); });
+    await trykk(page.locator('#addPoiBtn'));
+    await expect(s).toBeVisible();
+    await expect(s.getByText('Hunden tok stand')).toBeHidden();
+    expect(feil).toEqual([]);
+  });
+
+  test(`AK10: ${navn(v)}: langt trykk på kartet åpner skjemaet én gang på det stedet, kort eller flyttet trykk gjør det ikke, og kartet markerer ikke tekst`, async ({ page, browserName }) => {
     expect(/-webkit-touch-callout:\s*none/.test(kilde), 'index.html setter ikke -webkit-touch-callout: none').toBe(true);
     const feil = await start(page); await lokal(page); await aapneTurDirekte(page);
     const css = await page.evaluate(() => Object.fromEntries(['#map', '#map .maplibregl-canvas'].map(s => {
@@ -575,9 +757,16 @@ for (const v of STAAENDE) test.describe(navn(v), () => {
     })));
     for (const [s, c] of Object.entries(css)) expect(c, s).toEqual({ velg: 'none', meny: 'none' });
     if (browserName === 'chromium') {
-      const cdp = await page.context().newCDPSession(page), p = await kartpunkt(page);
-      await page.evaluate(() => { window.__aapnet = 0; const o = openWizard; openWizard = (...a) => { window.__aapnet++; return o(...a); }; });
+      const cdp = await page.context().newCDPSession(page);
+      // Teller hver gang skjemaet går fra skjult til synlig.
+      await page.evaluate(() => {
+        window.__aapnet = 0; let for0 = false;
+        const les = () => { const n = window.__m.synlig(document.querySelector('#treffSkjema')); if (n && !for0) window.__aapnet++; for0 = n; };
+        new MutationObserver(les).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden', 'class', 'style'] });
+      });
       const hold = async (ms, { flytt = false, meny = false } = {}) => {
+        await aapneTurDirekte(page);
+        const p = await kartpunkt(page), sted = await page.evaluate(p => { const r = map.getContainer().getBoundingClientRect(), a = map.unproject([p.x - r.left, p.y - r.top]), b = map.unproject([p.x - r.left + 1, p.y - r.top]); window.__aapnet = 0; return { lat: a.lat, lon: a.lng, px: Math.abs(b.lng - a.lng) }; }, p);
         const t0 = Date.now();
         await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: p.x, y: p.y }] });
         if (flytt) { await page.waitForTimeout(100); for (let i = 1; i <= 5; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: p.x + i * 8, y: p.y }] }); }
@@ -588,39 +777,68 @@ for (const v of STAAENDE) test.describe(navn(v), () => {
         await page.waitForTimeout(Math.max(0, ms - (Date.now() - t0)));
         await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
         await page.waitForTimeout(600);
-        const r = await page.evaluate(() => ({ aapnet: window.__aapnet, synlig: !document.querySelector('#wizModal').hidden }));
-        await page.evaluate(() => { window.__aapnet = 0; document.querySelector('#wizModal').hidden = true; });
-        return r;
+        return { sted, ...(await page.evaluate(() => ({ aapnet: window.__aapnet, synlig: window.__m.synlig(document.querySelector('#treffSkjema')) }))) };
       };
-      expect(await hold(800), 'holdt i 800 ms').toEqual({ aapnet: 1, synlig: true });
-      expect(await hold(800, { meny: true }), 'holdt i 800 ms med contextmenu underveis').toEqual({ aapnet: 1, synlig: true });
-      expect(await hold(300), 'holdt i 300 ms').toEqual({ aapnet: 0, synlig: false });
-      expect(await hold(800, { flytt: true }), 'flyttet under trykket').toEqual({ aapnet: 0, synlig: false });
+      const lukk = async () => { await trykk(page.locator('#tsLukk')); await expect(page.locator('#treffSkjema')).toBeHidden(); };
+      let r = await hold(800);
+      expect([r.aapnet, r.synlig], 'holdt i 800 ms').toEqual([1, true]);
+      // Treffet lagres der fingeren var, høyst 25 px unna.
+      const for0 = await page.evaluate(() => state.pois.map(p => p.id));
+      await trykk(valg(page, 'Art', 'Lirype'));
+      await trykk(page.locator('#tsLagre'));
+      await expect(page.locator('#treffSkjema')).toBeHidden({ timeout: 15_000 });
+      const ny = await page.evaluate(async ider => (await store.listObs(state.trip.id)).find(p => !ider.includes(p.id)), for0);
+      expect(Math.abs(ny.lon - r.sted.lon) / r.sted.px, 'treffet ligger for langt fra fingeren').toBeLessThan(25);
+      expect(Math.abs(ny.lat - r.sted.lat) / Math.cos(r.sted.lat * Math.PI / 180) / r.sted.px).toBeLessThan(25);
+      r = await hold(800, { meny: true });
+      expect([r.aapnet, r.synlig], 'holdt i 800 ms med contextmenu underveis').toEqual([1, true]);
+      await lukk();
+      r = await hold(300);
+      expect([r.aapnet, r.synlig], 'holdt i 300 ms').toEqual([0, false]);
+      r = await hold(800, { flytt: true });
+      expect([r.aapnet, r.synlig], 'flyttet under trykket').toEqual([0, false]);
     }
     expect(feil).toEqual([]);
   });
 
-  test(`AK11: ${navn(v)}: fanene i skuffen åpnes med trykk, og det siste i hver fane kan scrolles fram`, async ({ page }) => {
+  test(`AK11: ${navn(v)}: arket viser turen, treffene og knappene, et treff vises i kartet og arket, og kartvalgene er komplette`, async ({ page }) => {
     const feil = await start(page); await lokal(page); await aapneTur(page);
-    await trykk(page.locator('#panelToggle'));
-    await expect.poll(() => skuffSynlig(page)).toBe(true);
-    for (const fane of ['obs', 'lag', 'tur']) {
-      await trykk(page.locator(`.tab[data-tab="${fane}"]`));
-      await expect(page.locator(`.tab[data-tab="${fane}"]`)).toHaveClass(/\bon\b/);
-      for (const f of ['tur', 'obs', 'lag']) await (f === fane ? expect(page.locator(`#pane-${f}`)).toBeVisible() : expect(page.locator(`#pane-${f}`)).toBeHidden());
-      await expect.poll(() => page.evaluate(f => {
-        const p = document.querySelector(`#pane-${f}`); p.scrollTop = p.scrollHeight;
-        const sist = [...p.children].filter(window.__m.synlig).pop();
-        return !!sist && window.__m.innenfor(sist, 1) && window.__m.treffer(sist);
-      }, fane), { message: `det siste i fanen ${fane} kan ikke scrolles fram` }).toBe(true);
-    }
+    await aapneArk(page);
+    const sist = sel => expect.poll(() => page.evaluate(s => {
+      const rot = document.querySelector(s), e = [...rot.querySelectorAll('button, input, select, label')].filter(window.__m.synlig).pop();
+      if (!e) return false; window.__m.vis(e); return window.__m.innenfor(e, 1) && window.__m.treffer(e);
+    }, sel), { message: `det siste i ${sel} kan ikke scrolles fram` }).toBe(true);
+    for (const k of ['Rediger turen', 'Annet punkt', 'Presenter', 'Lag video']) await expect(page.locator('#ark button:visible', { hasText: k }), k).toHaveCount(1);
+    await expect(page.locator('#ark'), 'navnet på turen').toContainText(TUR);
+    await expect(page.locator('#ark .poi-row')).toHaveCount(await page.evaluate(() => state.pois.length));
+    await sist('#ark');
+    const id = await page.evaluate(() => state.pois.filter(p => p.kind === 'rype').sort((a, b) => a.d - b.d)[3].id);
+    await trykk(page.locator(`#ark .poi-row[data-id="${id}"]`));
+    await expect(page.locator(`#arkTreff[data-id="${id}"]`)).toBeVisible();
+    await expect.poll(() => page.evaluate(id => {
+      const p = state.pois.find(p => p.id === id), r = map.getContainer().getBoundingClientRect(), q = map.project([p.lon, p.lat]);
+      return r.left + q.x > 0 && r.left + q.x < innerWidth && r.top + q.y > 0 && r.top + q.y < document.querySelector('#ark').getBoundingClientRect().top;
+    }, id), { message: 'treffet synes ikke i kartet over arket', timeout: 10_000 }).toBe(true);
+
+    await aapneTurDirekte(page);
+    await lukkArk(page);
+    await trykk(page.locator('#kartBtn'));
+    const k = page.locator('#kartvalg');
+    await expect(k).toBeVisible();
+    for (const t of ['Oversikt', 'Følg', '3D', '2D', 'Satellitt', 'Kartverket', 'OpenTopoMap', 'Dag', 'Midnattssol', 'Polarnatt']) await expect(k.getByRole('button', { name: t }).first(), t).toBeAttached();
+    for (const id of ['#exag', '#hsToggle', '#routeToggle', '#poiToggle', '#otherObsToggle', '#colorMode']) await expect(k.locator(id), id).toBeAttached();
+    await sist('#kartvalg');
+    await trykk(k.getByRole('button', { name: 'Kartverket' }));
+    await expect(k.getByRole('button', { name: 'Kartverket' })).toHaveClass(/\bon\b/);
+    await trykk(k.locator('[data-close]').first());
+    await expect(k).toBeHidden();
     expect(feil).toEqual([]);
   });
 
   test(`AK12: ${navn(v)}: «Ny tur» åpner filvelgeren uten filter, en GPX-fil lagres som tur, og en feil fil gir en melding`, async ({ page }) => {
     const feil = await start(page); await lokal(page);
     expect(await page.evaluate(() => document.querySelector('#gpxInput').getAttribute('accept')), 'filvelgeren har accept på berøringsskjerm').toBeNull();
-    const velg = async fil => { const [v] = await Promise.all([page.waitForEvent('filechooser'), trykk(page.locator('#newTripBtn'))]); await v.setFiles(fil); };
+    const velg = async fil => { const [v] = await Promise.all([page.waitForEvent('filechooser'), trykk(page.locator('#newTripBtn:visible'))]); await v.setFiles(fil); };
     await velg({ name: 'mobiltur.gpx', mimeType: 'application/gpx+xml', buffer: Buffer.from(GPX) });
     await expect(page.locator('#tripModal')).toBeVisible();
     expect(await naas(page, '#tSave')).toBe('ok');
@@ -631,7 +849,6 @@ for (const v of STAAENDE) test.describe(navn(v), () => {
     await page.waitForFunction(() => state.view === 'trip' && !!state.trip && state.trip.name === 'Mobiltur (test)' && document.querySelector('#loading').hidden);
     await tilbake(page);
     await page.waitForFunction(() => state.view === 'log');
-    await expect.poll(() => skuffSynlig(page)).toBe(true);
     await expect.poll(() => page.evaluate(() => {
       const t = [...document.querySelectorAll('.trip')].find(e => e.textContent.includes('Mobiltur (test)'));
       if (!t) return false;
@@ -643,30 +860,20 @@ for (const v of STAAENDE) test.describe(navn(v), () => {
     expect(feil).toEqual([]);
   });
 
-  test(`AK13: ${navn(v)}: «Presenter» og «Lag video» ligger øverst i Tur-fanen og virker, og står i toppraden fra 560 px`, async ({ page }) => {
+  test(`AK13: ${navn(v)}: «Presenter» og «Lag video» står i arket og virker, og ligger ikke over kartet`, async ({ page }) => {
     const feil = await start(page); await lokal(page); await aapneTur(page);
-    const iTopp = () => page.evaluate(() => ['#presentBtn', '#exportBtn'].map(s => { const e = document.querySelector(s); return window.__m.synlig(e) && !!e.closest('.top') && window.__m.innenfor(e); }));
-    expect(await iTopp(), 'Presenter og Lag video står fortsatt i toppraden').toEqual([false, false]);
-    const iFanen = async tekst => {
-      await trykk(page.locator('#panelToggle'));
-      await expect.poll(() => skuffSynlig(page)).toBe(true);
-      await trykk(page.locator('.tab[data-tab="tur"]'));
-      const k = page.locator('#pane-tur button:visible', { hasText: tekst });
-      await expect(k).toHaveCount(1);
-      expect(await k.evaluate(e => { const h = document.querySelector('#pane-tur h2'); return !h || e.getBoundingClientRect().top < h.getBoundingClientRect().top; }), `«${tekst}» står ikke øverst i Tur-fanen`).toBe(true);
-      await trykk(k);
-    };
-    await iFanen('Presenter');
+    await lukkArk(page);
+    expect(await page.evaluate(() => [...document.querySelectorAll('button')].filter(b => /Presenter|Lag video/.test(b.textContent) && window.__m.synlig(b) && !b.closest('#ark')).map(window.__m.navn)), 'knappene ligger over kartet').toEqual([]);
+    await aapneArk(page);
+    await trykk(page.locator('#ark button:visible', { hasText: 'Presenter' }));
     await expect(page.locator('body')).toHaveClass(/\bpresent\b/);
     await trykk(page.locator('#exitPresent'));
     await expect(page.locator('body')).not.toHaveClass(/\bpresent\b/);
-    if (await skuffSynlig(page)) await trykk(page.locator('#panelToggle'));
-    await iFanen('Lag video');
+    await aapneArk(page);
+    await trykk(page.locator('#ark button:visible', { hasText: 'Lag video' }));
     await expect(page.locator('#exportModal')).toBeVisible();
     await trykk(page.locator('#expClose'));
-    await page.setViewportSize({ width: 844, height: 390 });
-    if (await skuffSynlig(page)) await trykk(page.locator('#panelToggle'));
-    await expect.poll(iTopp, { message: 'Presenter og Lag video står ikke i toppraden fra 560 px' }).toEqual([true, true]);
+    await expect(page.locator('#exportModal')).toBeHidden();
     expect(feil).toEqual([]);
   });
 });
@@ -687,14 +894,14 @@ test.describe('390×844', () => {
   test('AK15: etter tapt og gjenopprettet WebGL-kontekst tegnes kartet og ruten, route-tail tegner uten feil, og avspillingen virker', async ({ page }) => {
     const feil = await start(page); await lokal(page); await aapneTurDirekte(page);
     await page.evaluate(async () => { setProgress(0.5, true); await mapIdle(30000); });
-    const oransje = () => page.evaluate(async () => {
+    const rute = () => page.evaluate(async () => {
       await new Promise(r => { map.once('render', r); map.triggerRepaint(); });
       const c = map.getCanvas(), g = document.createElement('canvas'); g.width = c.width; g.height = c.height;
       const x = g.getContext('2d'); x.drawImage(c, 0, 0); const d = x.getImageData(0, 0, g.width, g.height).data; let n = 0;
-      for (let i = 0; i < d.length; i += 16) if (d[i] > 200 && d[i + 1] > 135 && d[i + 1] < 215 && d[i + 2] < 120) n++;
+      for (let i = 0; i < d.length; i += 16) if (d[i] > 180 && d[i + 1] < 100 && d[i + 2] < 80) n++;
       return n;
     });
-    expect(await oransje(), 'ruten synes ikke før konteksten mistes').toBeGreaterThan(50);
+    expect(await rute(), 'ruten synes ikke før konteksten mistes').toBeGreaterThan(50);
     await page.evaluate(() => new Promise(res => { const c = map.getCanvas(), ext = map.painter.context.gl.getExtension('WEBGL_lose_context'); window.__ext = ext; c.addEventListener('webglcontextlost', () => res(), { once: true }); ext.loseContext(); }));
     await page.waitForTimeout(300);
     await page.evaluate(() => new Promise(res => { map.getCanvas().addEventListener('webglcontextrestored', () => res(), { once: true }); window.__ext.restoreContext(); }));
@@ -711,123 +918,346 @@ test.describe('390×844', () => {
     expect(gl.kall, 'route-tail tegnet ikke etter at konteksten kom tilbake').toBeGreaterThan(0);
     expect(gl.feil, 'WebGL-feil fra route-tail').toEqual([]);
     expect(gl.progress, 'avspillingen gikk ikke framover').toBeGreaterThan(0.5);
-    expect(await oransje(), 'ruten synes ikke etter at konteksten kom tilbake').toBeGreaterThan(50);
+    expect(await rute(), 'ruten synes ikke etter at konteksten kom tilbake').toBeGreaterThan(50);
     expect(feil).toEqual([]);
   });
 });
 
-/* ---------- AK18–AK21 (lagt til av Martin 29.10.2026 etter testing på iPhone) ---------- */
-test('AK18: ingen synlige tekster i tidslinja, toppraden eller dialogene overlapper hverandre, i alle fire vinduene', async ({ page, browserName }) => {
+/* ---------- AK18: tekst overlapper ikke ---------- */
+test('AK18: ingen synlige tekster i arket, over kartet eller i dialogene overlapper hverandre, i alle fire vinduene', async ({ page, browserName }) => {
   const mine = ALLE.filter(v => NETTLESER[navn(v)] === browserName), feil = [];
-  const rundt = async (hvor, omr) => {
+  await page.setViewportSize(vp(mine[0]));
+  const err = await start(page);
+  let sett = 0;
+  await visninger(page, async (hvor, omr) => {
+    sett++;
     for (const v of mine) {
       await page.setViewportSize(vp(v)); await page.waitForTimeout(400);
       feil.push(...(await page.evaluate(o => window.__m.tekstOverlapp(o), omr)).map(f => `${hvor}, ${navn(v)}: ${f}`));
     }
     await page.setViewportSize(vp(mine[0])); await page.waitForTimeout(400);
-  };
-  await page.setViewportSize(vp(mine[0]));
-  const err = await start(page); await lokal(page); await aapneTur(page);
-  await expect.poll(() => skuffSynlig(page)).toBe(false);
-  await page.evaluate(() => setProgress(0.4, true));
-  await rundt('turen', ['#tl', '.top']);
-  await trykk(page.locator('#panelToggle'));
-  await trykk(page.locator('.tab[data-tab="tur"]'));
-  await trykk(page.locator('#editTripBtn'));
-  await expect(page.locator('#tripModal')).toBeVisible();
-  await rundt('turdialogen', ['#tripModal']);
-  await trykk(page.locator('#tripModal [data-close]').first());
-  await trykk(page.locator('#panelToggle'));
-  await expect.poll(() => skuffSynlig(page)).toBe(false);
-  await trykk(page.locator('#addPoiBtn'));
-  let p = await kartpunkt(page);
-  await page.touchscreen.tap(p.x, p.y);
-  await expect(page.locator('#wizModal')).toBeVisible();
-  for (const valg of ['Singelrype', null, 'Bom', 'Lirype']) await trykk(valg ? page.locator('#wzBody .opt', { hasText: valg }) : page.locator('#wzBody .opt').first());
-  await rundt('veiviseren', ['#wizModal']);
-  await trykk(page.locator('#wizModal [data-close]').first());
-  await page.waitForTimeout(600);
-  await annetPunkt(page);
-  p = await kartpunkt(page);
-  await page.touchscreen.tap(p.x, p.y);
-  await expect(page.locator('#poiModal')).toBeVisible();
-  await rundt('observasjonsdialogen', ['#poiModal']);
+  });
+  expect(sett).toBe(11);
   expect(feil).toEqual([]);
   expect(err).toEqual([]);
 });
 
-test('AK19: i Analyse starter den første valgknappen i hver rad på samme venstre kant, og den tomme ruta blant tallene har samme farge som de andre', async ({ page, browserName }) => {
-  const v = ALLE.find(w => NETTLESER[navn(w)] === browserName && w[1] > w[0]);
-  await page.setViewportSize(vp(v));
+/* ---------- AK19, AK20 og AK25: analysen ---------- */
+test('AK19: i Analyse starter den første valgknappen i hver rad på samme venstre kant, og en tom rute blant tallene har samme farge som de andre', async ({ page, browserName }) => {
+  await page.setViewportSize(vp(mittVindu(browserName)));
   const feil = await start(page); await lokal(page);
-  await trykk(page.locator('#logMode button[data-m="ana"]'));
+  await fane(page, 'Analyse');
   await expect(page.locator('#ana')).toBeVisible();
-  const r = await page.evaluate(() => ({
-    venstre: [...document.querySelectorAll('#ana .ana-filters .chips')].map(c => Math.round(c.querySelector('button').getBoundingClientRect().left)),
-    flate: getComputedStyle(document.querySelector('#ana .kpis')).backgroundColor,
-    rute: getComputedStyle(document.querySelector('#ana .kpis > div')).backgroundColor,
-  }));
+  const r = await page.evaluate(() => {
+    const k = document.querySelector('#ana .kpis');
+    return {
+      venstre: [...document.querySelectorAll('#ana .ana-filters .chips')].map(c => Math.round(c.querySelector('button').getBoundingClientRect().left)),
+      flate: k && getComputedStyle(k).backgroundColor, rute: k && getComputedStyle(k.querySelector(':scope > div')).backgroundColor,
+    };
+  });
   expect(r.venstre.length, 'fant ikke valgradene').toBe(3);
   expect(Math.max(...r.venstre) - Math.min(...r.venstre), `venstre kant: ${r.venstre.join(', ')}`).toBeLessThanOrEqual(1);
   expect(r.flate, 'tom rute har en annen farge enn rutene med tall').toBe(r.rute);
   expect(feil).toEqual([]);
 });
 
-test('AK20: trykk på «Analyse» lukker skuffen med turlista', async ({ page, browserName }) => {
-  await page.setViewportSize(vp(ALLE.find(w => NETTLESER[navn(w)] === browserName)));
+test('AK20: trykk på «Analyse» viser analysen i hele skjermen over menyen, uten turlista', async ({ page, browserName }) => {
+  await page.setViewportSize(vp(mittVindu(browserName)));
   const feil = await start(page); await lokal(page);
-  await expect.poll(() => skuffSynlig(page)).toBe(true);
-  await trykk(page.locator('#logMode button[data-m="ana"]'));
+  await fane(page, 'Analyse');
   await expect(page.locator('#ana')).toBeVisible();
-  await expect.poll(() => skuffSynlig(page), { message: 'skuffen står åpen over analysen' }).toBe(false);
+  await expect(page.locator('.trip').first(), 'turlista vises over eller bak analysen').toBeHidden();
+  const a = await midt(page, '#ana'), f = await midt(page, '#fane'), w = page.viewportSize().width;
+  expect(a.l).toBeLessThanOrEqual(1);
+  expect(a.r).toBeGreaterThanOrEqual(w - 1);
+  expect(a.b, 'analysen går ikke ned til menyen').toBeGreaterThanOrEqual(f.t - 1);
+  expect(await page.evaluate(() => window.__m.treffer(document.querySelector('#ana'))), 'noe dekker analysen').toBe(true);
   expect(feil).toEqual([]);
 });
 
-test('AK21: rypetreff-banneret er tekst med tydelige knapper, ingen tekst går over mer enn to linjer, og det dekker ingen ikoner', async ({ page, browserName }) => {
-  const v = ALLE.find(w => NETTLESER[navn(w)] === browserName && w[1] > w[0]);
-  await page.setViewportSize(vp(v));
+test('AK25: analysen viser ett diagram om gangen med svaret som overskrift og tekst på minst 14 px, sier fra under 50 treff, og filtrene virker', async ({ page, browserName }) => {
+  await page.setViewportSize(vp(mittVindu(browserName)));
+  const feil = await start(page); await lokal(page);
+  await fane(page, 'Analyse');
+  const ana = page.locator('#ana'), valgene = ana.getByRole('group', { name: 'Diagram' }).getByRole('button');
+  await expect(ana).toBeVisible();
+  expect(await valgene.count(), 'fant ikke valget av diagram').toBeGreaterThanOrEqual(5);
+  const svar = new Set();
+  for (let i = 0; i < await valgene.count(); i++) {
+    await trykk(valgene.nth(i));
+    await expect(valgene.nth(i)).toHaveAttribute('aria-pressed', 'true');
+    const r = await page.evaluate(() => {
+      const M = window.__m, d = [...document.querySelectorAll('#ana [data-diagram]')].filter(M.synlig);
+      // Størrelsen slik den vises: SVG-tekst skaleres med viewBox.
+      const tekst = d.flatMap(e => [...e.querySelectorAll('*')]).filter(e => M.synlig(e) && [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()));
+      const px = e => parseFloat(getComputedStyle(e).fontSize) * (e.ownerSVGElement ? Math.abs(e.getScreenCTM().a) : 1);
+      return { antall: d.length, overskrift: d[0]?.querySelector('h2')?.textContent.trim() || '', tekster: tekst.length, smaa: tekst.filter(e => px(e) < 13.95).map(e => `${M.navn(e)}: ${px(e).toFixed(1)} px`), bred: document.documentElement.scrollWidth <= innerWidth };
+    });
+    expect(r.antall, 'flere diagrammer vises samtidig').toBe(1);
+    expect(r.overskrift.length, 'svaret står ikke som overskrift').toBeGreaterThan(10);
+    expect(r.tekster).toBeGreaterThan(2);
+    expect(r.smaa, 'tekst under 14 px i diagrammet').toEqual([]);
+    expect(r.bred).toBe(true);
+    svar.add(r.overskrift);
+  }
+  expect(svar.size, 'overskriften er den samme for alle diagrammene').toBeGreaterThan(1);
+  // Eksempelturene har 21 rypetreff. Med 40 til er det over 50.
+  const n = () => page.evaluate(() => anaData().obs.length), advarsel = ana.getByText(/tilfeldige/);
+  expect(await n()).toBeLessThan(50);
+  await expect(advarsel.first()).toBeVisible();
+  const alle = await n();
+  await trykk(ana.locator('.ana-filters .chips button', { hasText: 'Fjellrype' }));
+  expect(await n(), 'filteret for art virker ikke').toBeLessThan(alle);
+  await trykk(ana.locator('.ana-filters .chips button', { hasText: 'Uten hund' }));
+  await expect(ana.locator('.ana-filters .chips button', { hasText: 'Uten hund' })).toHaveClass(/\bon\b/);
+  await page.evaluate(async () => {
+    const t = state.trips[0], o = (await store.listObs(t.id)).find(p => p.kind === 'rype');
+    for (let i = 0; i < 40; i++) await store.saveObs({ ...o, id: crypto.randomUUID() }, null);
+    state.ana.species = 'all'; state.ana.dog = 'all'; await loadLog();
+  });
+  await fane(page, 'Turer');
+  await fane(page, 'Analyse');
+  expect(await n()).toBeGreaterThanOrEqual(50);
+  await expect(advarsel).toHaveCount(0);
+  expect(feil).toEqual([]);
+});
+
+/* ---------- AK21, AK22 og AK24: over kartet, siktet og flytting ---------- */
+const siktested = page => page.evaluate(() => { const s = document.querySelector('#sikte').getBoundingClientRect(), r = map.getContainer().getBoundingClientRect(), q = map.unproject([s.left + s.width / 2 - r.left, s.top + s.height / 2 - r.top]); return { lat: q.lat, lon: q.lng, x: s.left + s.width / 2, y: s.top + s.height / 2 }; });
+for (const v of STAAENDE) test.describe(navn(v), () => {
+  test.use({ viewport: vp(v) });
+  test(`AK21: ${navn(v)}: siktet står i ro midt i kartet mens kartet flyttes, og panelet har kort tekst og tydelige knapper`, async ({ page, browserName }) => {
+    const feil = await start(page); await lokal(page); await aapneTur(page);
+    await aapneArk(page);
+    await trykk(page.locator('#ark button:visible', { hasText: 'Annet punkt' }));
+    await expect(page.locator('#flytt')).toBeVisible();
+    await expect(page.locator('#sikte')).toBeVisible();
+    await expect(page.locator('#flyttOk')).toHaveText(/Bruk stedet/);
+    await expect(page.locator('#flyttAvbryt')).toHaveText(/Avbryt/);
+    await page.waitForTimeout(600);
+    const for0 = await siktested(page), panel = await midt(page, '#flytt');
+    expect(Math.abs(for0.x - v[0] / 2), 'siktet står ikke midt i bredden').toBeLessThanOrEqual(2);
+    expect(Math.abs(for0.y - panel.t / 2), 'siktet står ikke midt i den synlige delen av kartet').toBeLessThanOrEqual(45);
+    if (browserName === 'chromium') await dra(page, { x: v[0] / 2, y: for0.y + 30 }, { x: v[0] / 2 - 80, y: for0.y - 30 });
+    else await page.evaluate(() => map.panBy([80, 60], { duration: 0 }));
+    await page.evaluate(() => mapIdle(30000));
+    const etter = await siktested(page);
+    expect([Math.round(etter.x), Math.round(etter.y)], 'siktet flyttet seg').toEqual([Math.round(for0.x), Math.round(for0.y)]);
+    expect(Math.hypot(etter.lat - for0.lat, etter.lon - for0.lon), 'kartet flyttet seg ikke under siktet').toBeGreaterThan(1e-5);
+    const r = await page.evaluate(() => {
+      const M = window.__m, h = document.querySelector('#flytt'), hr = h.getBoundingClientRect(), linjer = {};
+      for (const b of M.tekstbiter(['#flytt'])) { const k = b.n.textContent.trim(); (linjer[k] = linjer[k] || new Set()).add(Math.round(b.t)); }
+      const dekket = [...document.querySelectorAll('button, .maplibregl-ctrl button')].filter(b => !h.contains(b) && M.synlig(b)).filter(b => { const q = b.getBoundingClientRect(); return q.left < hr.right && q.right > hr.left && q.top < hr.bottom && q.bottom > hr.top; }).map(M.navn);
+      const instruks = M.tekstbiter(['#flytt']).map(b => b.el).filter(e => !e.closest('button')), panelfarge = getComputedStyle(h).backgroundColor;
+      const ramme = instruks.filter(e => { const cs = getComputedStyle(e); return e !== h && (cs.borderStyle !== 'none' || !['rgba(0, 0, 0, 0)', panelfarge].includes(cs.backgroundColor)); }).map(M.navn);
+      const knapp = s => { const cs = getComputedStyle(document.querySelector(s)); return cs.backgroundColor !== 'rgba(0, 0, 0, 0)' && cs.backgroundColor !== panelfarge; };
+      return { lange: Object.entries(linjer).filter(([, s]) => s.size > 2).map(([k, s]) => `«${k}»: ${s.size} linjer`), dekket, instruks: instruks.length, ramme, knapper: [knapp('#flyttOk'), knapp('#flyttAvbryt')] };
+    });
+    expect(r.lange, 'tekst over mer enn to linjer').toEqual([]);
+    expect(r.dekket, 'panelet dekker knapper').toEqual([]);
+    expect(r.instruks, 'instruksjonen mangler').toBeGreaterThan(0);
+    expect(r.ramme, 'instruksjonen ser ut som en knapp').toEqual([]);
+    expect(r.knapper, '«Bruk stedet» og «Avbryt» ser ikke ut som knapper').toEqual([true, true]);
+    await trykk(page.locator('#flyttOk'));
+    await expect(page.locator('#poiModal'), '«Bruk stedet» åpner ikke det nye punktet').toBeVisible();
+    expect(feil).toEqual([]);
+  });
+
+  test(`AK22: ${navn(v)}: bare turnavnet, «Kart» og «Rypetreff» ligger over kartet, og kartet får plassen`, async ({ page }) => {
+    const feil = await start(page); await lokal(page); await aapneTur(page);
+    await lukkArk(page);
+    const r = await page.evaluate(() => {
+      const M = window.__m, ark = document.querySelector('#ark').getBoundingClientRect(), k = document.querySelector('#addPoiBtn').getBoundingClientRect();
+      const over = [...document.querySelectorAll('button, a[href], select')].filter(b => M.synlig(b) && !b.closest('#ark, .maplibregl-ctrl-attrib') && !b.matches('.poi-mk')).map(b => b.id).sort();
+      return { over, tekst: ['#tilbake', '#kartBtn', '#addPoiBtn'].map(s => document.querySelector(s).textContent.trim()), hoyre: innerWidth - k.right, overArk: ark.top - k.bottom, kart: ark.top / innerHeight };
+    });
+    expect(r.over, 'det ligger noe annet over kartet').toEqual(['addPoiBtn', 'kartBtn', 'tilbake']);
+    expect(r.tekst[0]).toContain('Rypejakt Tromsdalstinden');
+    expect(r.tekst.slice(1)).toEqual(['Kart', 'Rypetreff']);
+    expect(r.hoyre, '«Rypetreff» står ikke til høyre').toBeLessThanOrEqual(24);
+    expect(r.overArk, '«Rypetreff» står ikke rett over arket').toBeGreaterThanOrEqual(0);
+    expect(r.overArk).toBeLessThanOrEqual(32);
+    if (navn(v) === '390×844') expect(r.kart, `kartet er ${Math.round(r.kart * 100)} % av vinduet`).toBeGreaterThanOrEqual(0.65);
+    expect(feil).toEqual([]);
+  });
+
+  test(`AK24: ${navn(v)}: «Flytt» fra et valgt treff og fra skjemaet lagrer det nye stedet og bare det, og «Avbryt» endrer ingenting`, async ({ page }) => {
+    const feil = await start(page); await lokal(page); await aapneTur(page);
+    const id = await page.evaluate(() => state.pois.filter(p => p.kind === 'rype').sort((a, b) => a.d - b.d)[2].id);
+    const lagret = () => page.evaluate(async id => { const { media, ...o } = (await store.listObs(state.trip.id)).find(p => p.id === id); void media; return o; }, id);
+    // Høyde, helning, retning og avstand langs ruten følger stedet. Alt annet skal være uendret.
+    const rest = o => Object.fromEntries(Object.entries(o).filter(([k]) => !['lat', 'lon', 'd', 'ele', 'slope', 'aspect', 'wx'].includes(k)));
+    const for0 = await lagret();
+    const velg = async () => { await aapneArk(page); await trykk(page.locator(`#ark .poi-row[data-id="${id}"]`)); await expect(page.locator('#arkTreff')).toBeVisible(); await page.waitForTimeout(900); };
+    const skyv = async (x, y) => { await expect(page.locator('#flytt')).toBeVisible(); await page.waitForTimeout(900); await page.evaluate(([x, y]) => map.panBy([x, y], { duration: 0 }), [x, y]); await page.evaluate(() => mapIdle(30000)); return siktested(page); };
+    const naer = (o, s) => Math.hypot((o.lat - s.lat) * 111320, (o.lon - s.lon) * 111320 * Math.cos(s.lat * Math.PI / 180));
+
+    await velg();
+    await trykk(page.locator('#arkTreff').getByRole('button', { name: 'Flytt' }));
+    await skyv(60, 40);
+    await trykk(page.locator('#flyttAvbryt'));
+    await expect(page.locator('#flytt')).toBeHidden();
+    expect(await lagret(), '«Avbryt» endret treffet').toEqual(for0);
+
+    await aapneTurDirekte(page);
+    await velg();
+    await trykk(page.locator('#arkTreff').getByRole('button', { name: 'Flytt' }));
+    let s = await skyv(70, -50);
+    await trykk(page.locator('#flyttOk'));
+    await expect(page.locator('#flytt')).toBeHidden();
+    await expect.poll(async () => naer(await lagret(), s), { message: 'det nye stedet er ikke lagret' }).toBeLessThan(5);
+    let o = await lagret();
+    expect(naer(o, for0), 'treffet ble ikke flyttet').toBeGreaterThan(5);
+    expect(rest(o), 'noe annet enn stedet er endret').toEqual(rest(for0));
+    expect(o.seen_at).toBe(for0.seen_at);
+
+    await aapneTurDirekte(page);
+    expect(await page.evaluate(id => { const p = state.pois.find(p => p.id === id); return [p.lat, p.lon]; }, id), 'treffet står ikke på det nye stedet når turen åpnes på nytt').toEqual([o.lat, o.lon]);
+    await velg();
+    await trykk(page.locator('#arkTreff').getByRole('button', { name: /Rediger|Fyll ut/ }));
+    await expect(page.locator('#treffSkjema')).toBeVisible();
+    await trykk(page.locator('#tsFlytt'));
+    s = await skyv(-60, 50);
+    await trykk(page.locator('#flyttOk'));
+    await expect(page.locator('#treffSkjema'), 'skjemaet kommer ikke tilbake etter flytting').toBeVisible();
+    await trykk(page.locator('#tsLagre'));
+    await expect(page.locator('#treffSkjema')).toBeHidden({ timeout: 15_000 });
+    o = await lagret();
+    expect(naer(o, s), 'det nye stedet fra skjemaet er ikke lagret').toBeLessThan(5);
+    expect(rest(o)).toEqual(rest(for0));
+    expect(feil).toEqual([]);
+  });
+});
+
+/* ---------- AK23 og AK28: ryper som letter, og tempoet ved treff ---------- */
+// Følger lerretene (.flokk) i siden: hvor mange fugler og fjær de sier de tegner, om noe er tegnet, og når de er borte.
+const foelgFlokk = page => page.evaluate(() => {
+  const l = window.__flokk = [], sett = new Map();
+  const steg = () => {
+    const n = performance.now();
+    for (const c of document.querySelectorAll('.flokk')) {
+      if (!sett.has(c)) { const o = { fugler: +c.dataset.fugler, fjaer: +c.dataset.fjaer, lerret: c.tagName === 'CANVAS', iKartet: !!c.closest('#stage'), pe: getComputedStyle(c).pointerEvents, tegnet: 0, start: n, slutt: null }; sett.set(c, o); l.push(o); }
+      const o = sett.get(c), t = document.createElement('canvas'); t.width = 60; t.height = 60;
+      const g = t.getContext('2d', { willReadFrequently: true }); g.drawImage(c, 0, 0, 60, 60); const d = g.getImageData(0, 0, 60, 60).data; let k = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 40) k++;
+      o.tegnet = Math.max(o.tegnet, k);
+    }
+    for (const [c, o] of sett) if (!c.isConnected && o.slutt === null) o.slutt = n;
+    requestAnimationFrame(steg);
+  };
+  steg();
+});
+const flokker = page => page.evaluate(() => window.__flokk.map(o => ({ ...o, varte: o.slutt === null ? null : o.slutt - o.start })));
+test('AK23: ryper letter når avspillingen passerer et treff og når et treff lagres, felte gir fjær, og alt er borte innen fire sekunder', async ({ page, browserName }) => {
+  await page.setViewportSize(vp(mittVindu(browserName)));
   const feil = await start(page); await lokal(page); await aapneTurDirekte(page);
+  await toemTreff(page);
+  await leggTilTreff(page, [{ f: 0.3, count: 4, species: 'Lirype', outcome: 'ikke' }, { f: 0.5 }, { f: 0.7, count: 14, species: 'Fjellrype', outcome: 'traff', shot: 1 }]);
+  await foelgFlokk(page);
+  const forbi = async f => { await page.evaluate(f => { state.duration = 20; setProgress(f - 0.03, true); setPlaying(true); }, f); await page.waitForFunction(f => state.progress > f + 0.01, f, { timeout: 30_000 }); await page.evaluate(() => setPlaying(false)); };
+  await forbi(0.3);
+  await expect.poll(async () => (await flokker(page)).length, { message: 'ingen ryper letter når avspillingen passerer treffet' }).toBe(1);
+  await expect.poll(async () => (await flokker(page))[0].varte, { timeout: 15_000, message: 'lerretet blir liggende i siden' }).not.toBeNull();
+  let f = await flokker(page);
+  expect(f[0]).toMatchObject({ fugler: 4, fjaer: 0, lerret: true, iKartet: true, pe: 'none' });
+  expect(f[0].tegnet, 'lerretet er tomt').toBeGreaterThan(5);
+  expect(f[0].varte).toBeLessThan(4000);
+  await forbi(0.5);
+  await page.waitForTimeout(500);
+  expect((await flokker(page)).length, 'et treff uten detaljer ga animasjon').toBe(1);
+  await forbi(0.7);
+  await expect.poll(async () => (await flokker(page)).length).toBe(2);
+  f = await flokker(page);
+  expect(f[1].fugler, 'høyst ti fugler').toBe(10);
+  expect(f[1].fjaer, 'felte fugler gir fjær').toBeGreaterThan(0);
+  // Å spole forbi et treff er ikke avspilling.
+  await page.waitForTimeout(4000);
+  await page.evaluate(() => { setProgress(0.2, true); setProgress(0.4, true); });
+  await page.waitForTimeout(500);
+  expect((await flokker(page)).length, 'spoling ga animasjon').toBe(2);
+  // Et nytt treff med tre fugler, én felt: to letter, og det faller fjær.
   await trykk(page.locator('#addPoiBtn'));
-  await expect(page.locator('#addHint')).toBeVisible();
-  const r = await page.evaluate(() => {
-    const M = window.__m, h = document.querySelector('#addHint'), hr = h.getBoundingClientRect(), tekst = document.querySelector('#addHintText');
-    const linjer = {};
-    for (const b of M.tekstbiter(['#addHint'])) { const k = b.n.textContent.trim(); (linjer[k] = linjer[k] || new Set()).add(Math.round(b.t)); }
-    const mange = Object.entries(linjer).filter(([, s]) => s.size > 2).map(([k, s]) => `«${k}»: ${s.size} linjer`);
-    const ikoner = [...document.querySelectorAll('#stage button, #stage .maplibregl-ctrl button, .top button')].filter(b => !h.contains(b) && M.synlig(b)).filter(b => { const q = b.getBoundingClientRect(); return q.left < hr.right && q.right > hr.left && q.top < hr.bottom && q.bottom > hr.top; }).map(M.navn);
-    const knapp = id => { const cs = getComputedStyle(document.querySelector(id)); return cs.borderStyle !== 'none' || cs.backgroundColor !== 'rgba(0, 0, 0, 0)'; };
-    const ts = getComputedStyle(tekst);
-    return { mange, ikoner, tekstSomKnapp: ts.backgroundColor !== 'rgba(0, 0, 0, 0)' || ts.borderStyle !== 'none' || getComputedStyle(h).backgroundColor === 'rgb(244, 177, 62)', knapper: [knapp('#useTimeline'), knapp('#cancelAdd')] };
-  });
-  expect(r.mange, 'tekst over mer enn to linjer').toEqual([]);
-  expect(r.ikoner, 'banneret dekker ikoner').toEqual([]);
-  expect(r.tekstSomKnapp, 'instruksjonen ser ut som en knapp').toBe(false);
-  expect(r.knapper, '«Bruk posisjonen på tidslinjen» og «Avbryt» ser ikke ut som knapper').toEqual([true, true]);
+  await trykk(valg(page, 'Antall fugler', '3'));
+  await trykk(valg(page, 'Skudd', 'Traff'));
+  await trykk(page.locator('#tsLagre'));
+  await expect.poll(async () => (await flokker(page)).length, { message: 'ingen ryper letter når treffet lagres' }).toBe(3);
+  f = await flokker(page);
+  expect(f[2].fugler).toBe(2);
+  expect(f[2].fjaer).toBeGreaterThan(0);
+  await page.waitForTimeout(4000);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await forbi(0.3);
+  await page.waitForTimeout(500);
+  expect((await flokker(page)).length, 'animasjon med «Reduser bevegelse»').toBe(3);
+  await expect(page.locator('.flokk')).toHaveCount(0);
   expect(feil).toEqual([]);
 });
 
-test('AK22: under 560 px står bare «Rypetreff» i topplinja, med tekst, og «Annet punkt» ligger øverst i Tur-fanen og virker; fra 560 px står begge i topplinja', async ({ page, browserName }) => {
-  const v = ALLE.find(w => NETTLESER[navn(w)] === browserName && w[1] > w[0]);
-  await page.setViewportSize(vp(v));
-  const feil = await start(page); await lokal(page); await aapneTur(page);
-  await expect.poll(() => skuffSynlig(page)).toBe(false);
-  const topp = () => page.evaluate(() => {
-    const M = window.__m, r = document.querySelector('#addPoiBtn'), l = r.querySelector('.lbl-s');
-    return { rype: M.synlig(r) && M.innenfor(r), tekst: !!l && M.synlig(l) ? l.textContent.trim() : null, annet: M.synlig(document.querySelector('#addOtherBtn')) };
+test('AK28: avspillingen bremser mykt til 30 % ved et rypetreff, er ellers som valgt, og gir samme forløp hver gang', async ({ page, browserName }) => {
+  await page.setViewportSize(vp(mittVindu(browserName)));
+  const feil = await start(page); await lokal(page); await aapneTurDirekte(page);
+  await toemTreff(page);
+  await leggTilTreff(page, [{ f: 0.5, count: 2, species: 'Lirype', outcome: 'ikke' }]);
+  // Kjører tick() med faste steg på 1/60 s i stedet for klokka, så målingen ikke avhenger av maskinen. Målingen går fra
+  // to sekunder før treffet til halvannet sekund etter, i vanlig avspillingstid, altså 3,5 s når farten ikke endres.
+  const kjor = sek => page.evaluate(sek => {
+    /* global tick */
+    const h = state.pois.find(p => p.kind === 'rype').d / state.T.total, ekte = window.requestAnimationFrame; window.requestAnimationFrame = () => 0;
+    state.duration = sek; state.camMode = 'free'; setProgress(h - 2 / sek, true);
+    let t = performance.now(); tick(t); setPlaying(true);
+    const p = [state.progress];
+    while (state.progress < h + 1.5 / sek && p.length < 1000) { t += 1000 / 60; tick(t); p.push(state.progress); }
+    setPlaying(false); tick(performance.now()); window.requestAnimationFrame = ekte;
+    // farten relativt til valgt avspillingstid, og avstanden til treffet i vanlig avspillingstid
+    return { tid: (p.length - 1) / 60, steg: p.slice(1).map((v, i) => ({ v: (v - p[i]) * sek * 60, a: ((v + p[i]) / 2 - h) * sek })) };
+  }, sek);
+  const a = await kjor(20), b = await kjor(20), c = await kjor(60);
+  for (const r of [a, c]) {
+    const s = r.steg.slice(1, -1), ved = (fra, til) => s.filter(x => x.a >= fra && x.a <= til).map(x => x.v);
+    const langt = [...ved(-Infinity, -1.1), ...ved(0.6, Infinity)];
+    expect(Math.min(...langt), 'farten langt fra treffet').toBeGreaterThan(0.97);
+    expect(Math.max(...langt)).toBeLessThan(1.03);
+    expect(Math.min(...s.map(x => x.v)), 'farten ved treffet').toBeGreaterThan(0.27);
+    expect(Math.min(...s.map(x => x.v))).toBeLessThan(0.33);
+    expect(Math.abs(s.reduce((m, x) => x.v < m.v ? x : m).a), 'lavest fart er ikke ved treffet').toBeLessThan(0.1);
+    expect(Math.max(...s.slice(1).map((x, i) => Math.abs(x.v - s[i].v))), 'farten hopper').toBeLessThan(0.1);
+  }
+  expect(Math.abs(a.tid - b.tid), 'to like avspillinger tar ulik tid').toBeLessThan(0.05);
+  expect(a.tid - 3.5, 'ett treff forlenger avspillingen').toBeGreaterThan(0.7);
+  expect(a.tid - 3.5).toBeLessThan(2);
+  expect(Math.abs(a.tid - c.tid), 'forlengelsen avhenger av avspillingstiden').toBeLessThan(0.15);
+  expect(feil).toEqual([]);
+});
+
+/* ---------- AK26 og AK27: designet, lyst og mørkt ---------- */
+test('AK26: bare Barlow i 400 og 700 og fire størrelser i alle visningene, og artene skilles med form i kartet og i arket', async ({ page, browserName }) => {
+  await page.setViewportSize(vp(mittVindu(browserName)));
+  const feil = await start(page), skrift = [];
+  await visninger(page, async (hvor, omr) => skrift.push(...(await page.evaluate(o => window.__m.skrift(o), omr)).map(f => `${hvor}: ${f}`)));
+  expect(skrift).toEqual([]);
+  await aapneTurDirekte(page);
+  await toemTreff(page);
+  const ider = await leggTilTreff(page, [{ f: 0.2, count: 3, species: 'Lirype' }, { f: 0.4, count: 5, species: 'Fjellrype' }, { f: 0.6, count: 2, habitat: 'vier' }, { f: 0.8 }]);
+  await aapneArk(page);
+  const fasit = [{ form: 'sirkel', farge: 'mørk', tekst: '3' }, { form: 'rombe', farge: 'hvit', tekst: '5' }, { form: 'firkant', farge: 'grå', tekst: '2' }, { farge: 'rød', tekst: '?' }];
+  for (const [i, id] of ider.entries()) {
+    const m = await page.evaluate(id => ({ kart: window.__m.merke(document.querySelector(`.poi-mk[data-id="${id}"]`)), ark: window.__m.merke(document.querySelector(`#ark .poi-row[data-id="${id}"]`)) }), id);
+    expect(m.kart, 'merket i kartet').toMatchObject(fasit[i]);
+    expect(m.ark, 'merket i arket').toMatchObject(fasit[i]);
+  }
+  expect(feil).toEqual([]);
+});
+
+for (const skjema of ['light', 'dark']) test(`AK27: ${skjema === 'light' ? 'lyst' : 'mørkt'} utseende følger telefonen, og teksten har minst 4,5:1 i kontrast i alle visningene`, async ({ page, browserName }) => {
+  await page.setViewportSize(vp(mittVindu(browserName)));
+  await page.emulateMedia({ colorScheme: skjema });
+  const feil = await start(page), svak = [], flater = [];
+  await visninger(page, async (hvor, omr) => {
+    svak.push(...(await page.evaluate(o => window.__m.kontrast(o), omr)).map(f => `${hvor}: ${f}`));
+    if (hvor === 'arket') flater.push(await page.evaluate(() => window.__m.lys(window.__m.flate(document.querySelector('#ark')))));
   });
-  expect(await topp()).toEqual({ rype: true, tekst: 'Rypetreff', annet: false });
-  await trykk(page.locator('#panelToggle'));
-  await expect.poll(() => skuffSynlig(page)).toBe(true);
-  await trykk(page.locator('.tab[data-tab="tur"]'));
-  const k = page.locator('#pane-tur button:visible', { hasText: 'Annet punkt' });
-  await expect(k).toHaveCount(1);
-  expect(await k.evaluate(e => { const h = document.querySelector('#pane-tur h2'); return !h || e.getBoundingClientRect().top < h.getBoundingClientRect().top; }), '«Annet punkt» står ikke øverst i Tur-fanen').toBe(true);
-  await trykk(k);
-  await expect.poll(() => skuffSynlig(page), { message: 'skuffen lukkes ikke' }).toBe(false);
-  await expect(page.locator('#addHint')).toBeVisible();
-  expect(await page.evaluate(() => state.addMode && state.addKind)).toBe('other');
-  await trykk(page.locator('#cancelAdd'));
-  await page.setViewportSize({ width: 844, height: 390 });
-  await expect.poll(() => page.evaluate(() => window.__m.synlig(document.querySelector('#addOtherBtn'))), { message: '«Annet punkt» står ikke i topplinja fra 560 px' }).toBe(true);
+  expect(svak, 'kontrast under 4,5:1').toEqual([]);
+  expect(flater.length).toBe(1);
+  if (skjema === 'light') expect(flater[0], 'arket er ikke lyst').toBeGreaterThan(0.7);
+  else expect(flater[0], 'arket er ikke mørkt').toBeLessThan(0.1);
   expect(feil).toEqual([]);
 });
