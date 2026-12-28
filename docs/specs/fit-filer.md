@@ -22,7 +22,7 @@ Testene kjører i lokal modus. FIT-fila lages av et skript i testene med `@garmi
 2. **AK2:** Gitt AK1, når «Lagre tur» trykkes, så har turen nøyaktig 2 rypetreff som venter på utfylling. Tidspunktene (`seen_at`) ligger innen 3 sekunder fra de manuelle rundetrykkene i fila, og posisjonene ligger på sporet.
 3. **AK3:** Gitt samme fil, så gir verken den automatiske runden eller `sessionEnd`-runden noe rypetreff.
 4. **AK4:** Gitt den samme FIT-fila gzip-pakket, når den velges, så blir resultatet det samme som i AK1 og AK2.
-5. **AK5:** Gitt en tur lagret fra FIT, når siden lastes på nytt og turen åpnes, så er distansen den samme som før lagring. Det lagrede sporet (`gpx`-feltet) er TCX (`TrainingCenterDatabase`) og har både høyde og puls.
+5. **AK5:** Gitt en tur lagret fra FIT, når siden lastes på nytt og turen åpnes fra turlista, så er distansen den samme som før lagring. Det lagrede sporet (`gpx`-feltet) er TCX (`TrainingCenterDatabase`) og har både høyde og puls. Var turen åpen, åpnes den igjen når siden lastes på nytt (`stor-skjerm.md`, AK4), og da går brukeren til turlista med «Alle turer» først.
 6. **AK6:** Gitt en fil med `.fit`-endelse som ikke er gyldig FIT, når den velges, så vises en norsk feilmelding som toast. Ingen tur lagres, og det oppstår ingen `pageerror`.
 7. **AK7:** Gitt at appen startes og ingen FIT-fil er valgt, så har siden ikke gjort noen forespørsel etter `@garmin/fitsdk`.
 8. **AK8:** Gitt en GPX-fil og en TCX-fil, når de velges, så åpnes turdialogen som før. Det oppstår ingen `pageerror` i løpet av testene.
