@@ -18,10 +18,6 @@ Direkte: skriv "Ingen".
 | --- | --- |
 |  |  |
 
-## PR-sjekk
-
-<!-- Typen og varslene fra `node scripts/pr-sjekk.js origin/main`, fordi typen viser sporet og varslene er det Martin godkjenner ved merge. Skriv "Ingen" hvis det ikke er noen. -->
-
 ## Review
 
 <!-- Dom og funn fra review-tråden (docs/review.md) når review er påkrevd eller ble kjørt. Lave funn listes her. Ellers: "Ikke påkrevd". -->

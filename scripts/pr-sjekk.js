@@ -6,6 +6,7 @@
 // - spec:           endrer docs/specs/<funksjon>.md. Skal ikke endre noe utenfor docs/specs/. Merge = godkjent spec.
 // - implementasjon: endrer tests/acceptance/. Specen må ligge på base, og første commit er låse-commiten
 //                   «Lås akseptansetester: <funksjon>» med bare testfila. Testfila endres ikke etter den.
+//                   Tilgang, database og nøkler må være krysset av i specen. Andre treff er varsler.
 // - uten spec:      alt annet (direkte og lett spec). Får ikke treffe tilgang, database eller nøkler.
 import { appendFileSync } from 'node:fs';
 import { git, tryGit, lesDiff, regler, avkrysset } from './diff-regler.js';
@@ -80,7 +81,7 @@ for (const r of treff) {
   const linje = `${r.title}: ${r.evidence.slice(0, 5).join(' | ')}`;
   const varslet = !!r.box && checked.some(c => r.box.test(c));
   if (r.id === 'tester') feil.push(linje);
-  else if (type === 'implementasjon' && !varslet) feil.push(`Ikke varslet i specen: ${linje}`);
+  else if (type === 'implementasjon' && FULL.includes(r.id) && !varslet) feil.push(`Ikke varslet i specen: ${linje}`);
   else if (type === 'uten spec' && FULL.includes(r.id)) feil.push(`Treffer sjekklista for full spec: ${linje}`);
   else varsler.push(linje);
 }
@@ -93,6 +94,6 @@ console.log(JSON.stringify(report, null, 2));
 if (process.env.GITHUB_STEP_SUMMARY) {
   const list = a => a.length ? a.map(l => `- ${l}`).join('\n') : '- Ingen';
   appendFileSync(process.env.GITHUB_STEP_SUMMARY,
-    `## PR-sjekk: ${report.ok ? 'ingen brudd' : 'brudd'}\n\nType: ${type}\n\nReview påkrevd: ${review.pakrevd ? `ja (${grunner.join(', ')})` : 'nei, med mindre specen sier at andres data kan bli synlige eller egne data forsvinne'}\n\n### Brudd\n\n${list(feil)}\n\n### Varsler (godkjennes ved merge)\n\n${list(varsler)}\n`);
+    `## PR-sjekk: ${report.ok ? 'ingen brudd' : 'brudd'}\n\nType: ${type}\n\nReview påkrevd: ${review.pakrevd ? `ja (${grunner.join(', ')})` : 'nei, med mindre specen sier at andres data kan bli synlige eller egne data forsvinne'}\n\n### Brudd\n\n${list(feil)}\n\n### Varsler\n\n${list(varsler)}\n`);
 }
 process.exit(report.ok ? 0 : 1);

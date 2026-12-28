@@ -21,10 +21,10 @@ jobs:
         with:
           fetch-depth: 0 # gitleaks går gjennom hele historikken
 
-      # Testserveren bruker python3 og hook-testene jq. Bildet har dem ikke. Små pakker, men med grense.
-      - name: Installer python3 og jq
+      # Testserveren bruker python3, som bildet ikke har. Liten pakke, men med grense.
+      - name: Installer python3
         timeout-minutes: 5
-        run: command -v python3 >/dev/null && command -v jq >/dev/null || { apt-get update && apt-get install -y --no-install-recommends python3 jq; }
+        run: command -v python3 >/dev/null || { apt-get update && apt-get install -y --no-install-recommends python3; }
 
       - name: Installer gitleaks
         env:
@@ -78,7 +78,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      # Bare selve appen publiseres, ikke docs/, .claude/ eller SQL.
+      # Bare selve appen publiseres, ikke docs/ eller SQL.
       - name: Lag nettstedet
         run: |
           mkdir _site

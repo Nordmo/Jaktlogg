@@ -53,6 +53,13 @@ test.describe('uten spec', () => {
     expect(out.feil.join()).toMatch(/Treffer sjekklista for full spec: Databaseskjema/);
   });
 
+  test('Array.from er ikke et databasekall, men .from( er det', () => {
+    pr('array'); write('index.html', '<script>Array.from(x)</script>\n'); commit('array');
+    expect(check()).toMatchObject({ code: 0, out: { feil: [], varsler: [] } });
+    write('index.html', "<script>sb.from('trips')</script>\n"); commit('kall');
+    expect(check().out.feil.join()).toMatch(/Databaseskjema/);
+  });
+
   test('Edge-funksjon treffer sjekklista for full spec', () => {
     pr('edge'); write('supabase/functions/klokke/index.ts', 'export {};\n'); commit('edge');
     expect(check().out.feil.join()).toMatch(/Innlogging og tilgang/);
@@ -160,6 +167,19 @@ test.describe('implementasjons-PR', () => {
     const { code, out } = check();
     expect(code).toBe(0);
     expect(out.varsler.join()).toMatch(/Databaseskjema/);
+  });
+
+  test('ny avhengighet og endrede vakter som ikke er krysset av, er varsler og krever review', () => {
+    lockedPr(); write('index.html', '<p>hei</p>\n<script src="https://unpkg.com/fugl@1.0.0/fugl.js"></script>\n'); write('scripts/ny.js', 'const x = 1;\n'); commit('kode');
+    const { code, out } = check();
+    expect(code).toBe(0);
+    expect(out.varsler.join()).toMatch(/Ny avhengighet.*Reglene agenten dømmes etter/);
+    expect(out.review).toEqual({ pakrevd: true, grunner: ['Ny avhengighet', 'Reglene agenten dømmes etter'] });
+  });
+
+  test('innlogging og nøkler som ikke er krysset av, er brudd', () => {
+    lockedPr(); write('index.html', "<script>sb.auth.signOut();const CONFIG={}</script>\n"); commit('kode');
+    expect(check().out.feil.join()).toMatch(/Ikke varslet i specen: Innlogging og tilgang.*Ikke varslet i specen: Nøkler/);
   });
 
   test('låst test kan bare endres når specen er endret etter testen', () => {
