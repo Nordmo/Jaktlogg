@@ -94,3 +94,22 @@ test('rypene får et nytt lerret når nettleseren har tatt grafikken', async ({ 
   });
   expect(nytt).toEqual({ nytt: true, virker: true });
 });
+
+test.describe('berøring', () => {
+  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  // Hovedtråden er opptatt i 400 ms når fingeren settes ned. Trykket er likevel holdt lenge nok, eller for kort.
+  for (const [ms, aapner] of [[800, true], [450, false]]) {
+    test(`trykk på ${ms} ms på en treg telefon ${aapner ? 'åpner' : 'åpner ikke'} skjemaet`, async ({ page }) => {
+      await startLocal(page);
+      await apneTur(page);
+      const cdp = await page.context().newCDPSession(page);
+      await page.evaluate(() => { setTimeout(() => { const t = performance.now(); while (performance.now() - t < 400); }, 50); });
+      await page.waitForTimeout(70);
+      const t0 = Date.now(), ned = cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 195, y: 400 }] });
+      await page.waitForTimeout(Math.max(0, ms - (Date.now() - t0)));
+      await Promise.all([ned, cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })]);
+      await page.waitForTimeout(500);
+      await expect(page.locator('#treffSkjema')).toBeVisible({ visible: aapner });
+    });
+  }
+});

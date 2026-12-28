@@ -1312,10 +1312,12 @@ function initMap(){
     map.on('moveend',()=>{map._elevationFreeze=false;flyttInfo();});
     map.on('click',onMapClick);
     /* langt trykk: tidsuret åpner skjemaet. Android sender også contextmenu under trykket, og den overses mens en finger
-       er nede, så skjemaet åpnes én gang. */
-    let lp=null,touching=false;const lpStop=()=>{clearTimeout(lp);lp=null;};
+       er nede, så skjemaet åpnes én gang. Tiden regnes fra tidsstempelet på trykket, så et langt trykk teller også når
+       telefonen er opptatt og hverken trykket eller tidsuret blir behandlet med en gang. */
+    const LANGT=650;let lp=null,touching=false,lpT=0,lpLl=null;const lpStop=()=>{clearTimeout(lp);lp=null;};
     map.on('contextmenu',e=>{if(state.view==='trip'){e.preventDefault();if(!touching)treffPaaSted(e.lngLat);}});
-    map.on('touchstart',e=>{lpStop();touching=true;if(state.view!=='trip'||!e.points||e.points.length!==1)return;const ll=e.lngLat;lp=setTimeout(()=>{lp=null;treffPaaSted(ll);},650);});
+    map.on('touchstart',e=>{lpStop();touching=true;if(state.view!=='trip'||!e.points||e.points.length!==1)return;lpT=e.originalEvent.timeStamp;lpLl=e.lngLat;lp=setTimeout(()=>{lp=null;treffPaaSted(lpLl);},Math.max(50,LANGT-(performance.now()-lpT)));});
+    map.on('touchend',e=>{if(lp==null||e.originalEvent.timeStamp-lpT<LANGT)return;lpStop();treffPaaSted(lpLl);});
     for(const ev of ['touchmove','touchend','touchcancel','movestart'])map.on(ev,lpStop);
     for(const ev of ['touchend','touchcancel'])map.on(ev,()=>{touching=false;});
     /* MapLibre lager en hendelse med posisjon for hver touchmove, og i 3D koster det to readPixels (ventetid på grafikkbrikken)
