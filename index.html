@@ -1750,7 +1750,7 @@ function tick(now){
   if(state.view==='trip'&&state.T&&!state.exporting){
     if(state.playing){let p=state.progress+dt/state.duration*tempoVedTreff(state.progress,state.treff,state.duration);if(p>=1){p=1;setPlaying(false);}setProgress(p);}
     const m=state.camMode;if(m==='orbit')state.orbitT+=dt;
-    const driven=['follow','drone','side','orbit','top'].includes(m)&&(state.playing||state.camDirty||m==='orbit');
+    const driven=['follow','drone','side','orbit','top'].includes(m)&&(state.playing||state.camDirty||m==='orbit')&&(state.playing||!ARK.glir);
     if(driven){let target=camFor(m,state.progress,state.orbitT);
       if(m!=='top'){const sp=1/state.duration*tempoVedTreff(state.progress,state.treff,state.duration),pa=Math.min(1,state.progress+(state.playing?sp*0.9:0));
         if(!state.adjAt||now-state.adjAt>220){state.adjAt=now;state.adjTarget=chooseAdj({cam:target,tg:viewTargets(state.progress)},state.playing?{cam:camFor(m,pa,state.orbitT+0.9),tg:viewTargets(pa)}:null,state.adjTarget);}
@@ -2454,7 +2454,7 @@ function settFane(v){closePoi();visKartvalg(false);setLogMode(v==='analyse'?'ana
 
 /* Arket i en tur: lukket (bare avspillingen), halvt eller helt åpent. Det flyttes med transform. Høyden settes når det står
    stille, så innholdet kan rulles helt ned. */
-const ARK={pos:'lav',h:0,t:0};
+const ARK={pos:'lav',h:0,t:0,k:0,f:0,glir:false};
 const arkMaal=pos=>{const H=innerHeight,lav=$('#arkHode').offsetHeight;return pos==='lav'?lav:pos==='hel'?H-68:Math.min(Math.round(H*.56),lav+$('#arkInn').scrollHeight);};
 /* hvor mye av kartet som er dekket nedenfra, av arket eller skjemaet */
 function dekket(){if(LIGG.matches||flytt)return 0;const lav=$('#arkHode').offsetHeight||innerHeight-$('#stage').clientHeight;return Math.round(Math.max(0,Math.min(ts?$('#treffSkjema').offsetHeight:ARK.h,innerHeight*.78)-lav));}
@@ -2465,7 +2465,9 @@ function settArk(pos,ms=300){
   else if(!ts&&!flytt){const h=ARK.h=arkMaal(pos),opp=pos==='hel'?0:h-arkMaal('lav');
     ark.style.height=Math.max(h,parseFloat(ark.style.height)||0)+'px';ark.style.transform=`translateY(${innerHeight-h}px)`;clearTimeout(ARK.t);ARK.t=setTimeout(()=>{ark.style.height=h+'px';},280);
     overArk(opp);}
-  settPolstring(ms);
+  /* Arket glir ferdig før kartet flyttes. Tegnes begge samtidig, hakker arket på trege telefoner. */
+  clearTimeout(ARK.k);cancelAnimationFrame(ARK.f);if(!ms||state.playing){ARK.glir=false;settPolstring(ms);return;}
+  ARK.glir=true;ARK.f=requestAnimationFrame(()=>{ARK.k=setTimeout(()=>{ARK.glir=false;settPolstring(ms);},200);});
 }
 /* «Rypetreff» og kildehenvisningen ligger rett over arket */
 function overArk(px){for(const e of [$('#addPoiBtn'),$('.maplibregl-ctrl-bottom-right')])if(e)e.style.transform=px?`translateY(${-px}px)`:'';}
@@ -2475,7 +2477,7 @@ function settPolstring(ms){
   if(!ms||state.playing||!['free','overview'].includes(state.camMode)){map._elevationFreeze=false;map.setPadding({bottom});state.camDirty=true;return;}
   map.easeTo({...(state.camMode==='overview'?overviewCam(0,bottom):{}),padding:{bottom},duration:ms,essential:true});
 }
-function visSted(ll,zoom,ms=700){setCamMode('free',{quiet:true});map.easeTo({center:[ll.lon,ll.lat],zoom:Math.max(zoom,map.getZoom()),pitch:state.terrainOn?50:0,padding:{bottom:dekket()},duration:ms,essential:true});}
+function visSted(ll,zoom,ms=700){clearTimeout(ARK.k);cancelAnimationFrame(ARK.f);ARK.glir=false;setCamMode('free',{quiet:true});map.easeTo({center:[ll.lon,ll.lat],zoom:Math.max(zoom,map.getZoom()),pitch:state.terrainOn?50:0,padding:{bottom:dekket()},duration:ms,essential:true});}
 function bindArk(){
   const hode=$('#arkHode'),ark=$('#ark');let y0=null,t0,sist,b0,drar=false;
   $('#arkHandtak').addEventListener('click',()=>{if(ARK.pos!=='lav'&&state.openPoi)closePoi();settArk(ARK.pos==='lav'?'halv':'lav');});

@@ -60,7 +60,8 @@ test('kartet viser stedet som ble trykket, og polstringen fra arket blir ikke me
   expect(avstand).toBeLessThan(150);
   await page.locator('#tsLukk').click();
   await expect(page.locator('#treffSkjema')).toBeHidden();
-  expect(await page.evaluate(() => map.getPadding().bottom)).toBeGreaterThan(0);
+  await page.locator('#arkHandtak').click();
+  await expect.poll(() => page.evaluate(() => map.getPadding().bottom)).toBeGreaterThan(0);
   await page.locator('#tilbake').click();
   expect(await page.evaluate(() => map.getPadding().bottom)).toBe(0);
 });
