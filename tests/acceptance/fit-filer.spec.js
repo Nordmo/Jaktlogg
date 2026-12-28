@@ -127,6 +127,7 @@ test('AK5: lagret FIT-tur er TCX med høyde og puls og samme distanse etter ny l
   await expect(local.or(page.locator('.trip').first())).toBeVisible({ timeout: 30_000 });
   if (await local.isVisible()) await local.click();
   await expect(page.locator('.trip')).toHaveCount(4, { timeout: 30_000 });
+  await page.locator('#crumbLog').click(); // turen åpnes igjen når siden lastes på nytt
   await page.locator(`.trip[data-id="${id}"]`).click();
   await expect(page.locator('#playBtn')).toBeVisible({ timeout: 30_000 });
   const after = await page.evaluate(async id => {
