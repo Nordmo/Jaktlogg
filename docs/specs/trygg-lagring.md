@@ -24,7 +24,7 @@ Testene kjører innlogget mot en falsk Supabase, som i `turer-fra-klokka.spec.js
 3. **AK3:** Gitt at databasen lagret turen, men svaret aldri kom fram, når brukeren trykker «Lagre tur» igjen, så finnes turen én gang med alle observasjonene. Dette gjelder både en tur fra klokka og en opplastet fil, og brukeren får ikke meldingen «Turen er allerede lagt inn.»
 4. **AK4:** Gitt at samme klokketur allerede er lagret som en annen tur, for eksempel fra en annen fane, når brukeren trykker «Lagre tur», så vises «Turen er allerede lagt inn.», og ingen ny tur lagres. (virker som før)
 5. **AK5:** Gitt at siden ble lukket etter at turen var lagret, men før observasjonene var det, når eieren åpner turen, så vises «Observasjonene fra fila ble ikke lagret.» med knappene «Legg inn» og «Ikke legg inn». Beskjeden synes over kartet også på 390×844, uten at skuffen åpnes. «Legg inn» lagrer alle observasjonene fra fila én gang hver.
-6. **AK6:** Beskjeden i AK5 vises ikke når turen har minst én observasjon, når fila ikke har rundetrykk eller veipunkter, når turen eies av en annen, eller når brukeren har valgt «Ikke legg inn» for turen i samme nettleser. Hver test viser først at beskjeden kommer på en tur der den skal vises.
+6. **AK6:** Beskjeden i AK5 vises ikke når turen har minst én observasjon, når fila ikke har rundetrykk eller veipunkter, når turen eies av en annen, eller når brukeren har valgt «Ikke legg inn» for turen i samme nettleser. Valget huskes også når siden lastes på nytt, både når turen da åpnes igjen (`stor-skjerm.md`, AK4) og når den åpnes fra turlista. Hver test viser først at beskjeden kommer på en tur der den skal vises.
 
 **Gjenoppretting fra sikkerhetskopi**
 
