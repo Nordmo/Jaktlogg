@@ -21,7 +21,7 @@ Feltet heter `plumage` og er `hvit`, `brunspraglet` eller `null`. `null` betyr a
 2. **AK2 (valgfritt):** Gitt et treff uten valgt drakt, når det lagres, så blir `plumage` `null`, og lagringen stoppes ikke. Er drakt det eneste som er valgt på et treff fra klokka, regnes treffet som utfylt.
 3. **AK3 (rette drakten):** Gitt et lagret treff, når jegeren åpner det for redigering, så er den lagrede drakten valgt, og den kan endres. Drakten vises sammen med de andre opplysningene om treffet når den er registrert, og ikke ellers.
 4. **AK4 (bare rype):** Drakt vises ikke for annet vilt eller andre punkter, og de lagres med `plumage` lik `null`.
-5. **AK5 (rypa får drakten):** Gitt et treff med hvit drakt, når rypene letter, så er kropp, vinger og stjert helt hvite. Bare øyet, nebbet, kammen og skyggene som gir form, har en annen farge. Gitt brunspraglet drakt, så er kroppen brun med mørke og lyse spraglinger. Fjærene fra felte fugler har samme farger som drakten.
+5. **AK5 (rypa får drakten):** Gitt et treff med hvit drakt, når rypene letter, så er kropp og vinger helt hvite, og de ytre stjertfjærene er svarte. Bare øyet, nebbet, kammen og skyggene som gir form, har ellers en annen farge. Gitt brunspraglet drakt, så er kroppen brun med mørke og lyse spraglinger. Fjærene fra felte fugler har samme farger som drakten.
 6. **AK6 (uten drakt):** Gitt et treff der drakten ikke er registrert eller har en ukjent verdi, når rypene letter, så ser de ut som brunspraglete.
 7. **AK7 (innlogget):** Gitt en innlogget bruker, når et treff lagres, så sendes `plumage` til tabellen `observations`, og drakten er der når turen hentes igjen.
 8. **AK8 (sikkerhetskopi):** Gitt en sikkerhetskopi med drakt, når den gjenopprettes, så har treffene den samme drakten. En eldre kopi uten feltet gjenopprettes som før, med `null`.
@@ -47,8 +47,9 @@ Feltet heter `plumage` og er `hvit`, `brunspraglet` eller `null`. `null` betyr a
 ## Notater
 
 - Avgjort av Martin 25.12.2026: Jegeren velger drakten. Hvite ryper skal være helt hvite, og ellers skal de være brunspraglete. Det gjelder både i videoen og i appen.
+- Avgjort av Martin 28.12.2026: De hvite rypene skal ha svart stjert, som ekte ryper i vinterdrakt.
 - Kolonnen er `text` uten `check`, som `species` og `habitat`. En ukjent verdi i en sikkerhetskopi skal ikke kunne stoppe gjenopprettingen, så appen behandler den som ikke registrert (AK6).
 - Kolonnen følger de samme RLS-reglene som resten av raden: alle i tabellen `lag` leser, og bare eieren endrer.
-- Modellen av rypa lages i oppgaven om turvideo og brukes uendret i appen. Der er fargen på stjerten et eget valg, fordi levende vinterryper har svart stjert.
+- Modellen av rypa lages i oppgaven om turvideo og brukes uendret i appen.
 - Skjemaet er felles for telefon og stor skjerm. Drakten legges inn etter at det er på plass.
 - Trolig endret: `OBS_FIELDS`, `OBS_LIST`, `isPending`, `freshObs`, skjemaet, visningen av et treff, `supabase-oppsett.sql`, `supabase-oppdatering-4.sql` og README.
