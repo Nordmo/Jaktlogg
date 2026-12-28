@@ -71,6 +71,7 @@ alter table public.observations add column if not exists ele real;
 alter table public.observations add column if not exists slope real;
 alter table public.observations add column if not exists aspect real;
 alter table public.observations add column if not exists wx jsonb;
+alter table public.observations add column if not exists plumage text;
 
 -- 4. Tilgang: alle i laget ser alt, men endrer og sletter bare sitt eget.
 alter table public.trips enable row level security;
