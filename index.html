@@ -100,7 +100,9 @@ button{cursor:pointer}
 .legend .ln{display:inline-block;width:18px;height:3px;border-radius:2px;background:var(--amber);margin-right:6px;vertical-align:3px}
 
 .hint{position:absolute;left:50%;top:14px;transform:translateX(-50%);z-index:6;padding:8px 8px 8px 14px;border-radius:12px;background:var(--glass);border:1px solid var(--line-2);color:var(--text);font-size:14px;display:flex;gap:10px;align-items:center;box-shadow:0 6px 24px rgba(0,0,0,.4);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.adding #lostObs,.present #lostObs{display:none}
 .hint .btn{white-space:normal;height:auto;min-height:34px;padding:6px 12px;line-height:1.25;text-align:center}
+#lostObs .btn{white-space:nowrap;justify-content:center}
 .loading{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:6;padding:7px 14px;border-radius:999px;background:var(--glass);border:1px solid var(--line);font-size:13px;color:var(--muted);display:flex;gap:8px;align-items:center}
 .spin{width:12px;height:12px;border-radius:50%;border:2px solid var(--line-2);border-top-color:var(--amber);animation:spin 1s linear infinite;display:inline-block}
 @keyframes spin{to{transform:rotate(360deg)}}
@@ -479,6 +481,7 @@ textarea.inp{min-height:76px;resize:vertical}
       <button class="iconbtn" id="fsBtn" aria-label="Fullskjerm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
     </div>
     <div class="hint" id="addHint" hidden><span id="addHintText">Trykk i kartet der rypene satt</span><button id="useTimeline" class="btn primary">Bruk posisjonen på tidslinjen</button><button id="cancelAdd" class="btn">Avbryt</button></div>
+    <div class="hint" id="lostObs" hidden><span>Observasjonene fra fila ble ikke lagret.</span><button id="lostYes" class="btn primary">Legg inn</button><button id="lostNo" class="btn">Ikke legg inn</button></div>
     <div class="loading" id="loading" hidden><i class="spin"></i><span id="loadingText">Laster</span></div>
     <div class="tip" id="tip" hidden></div>
     <article class="card" id="poiCard" hidden></article>
@@ -568,6 +571,7 @@ textarea.inp{min-height:76px;resize:vertical}
       <label class="field"><span>Notater</span><textarea class="inp" id="tNotes" maxlength="2000" placeholder="Hvordan gikk jakta? Hvor satt fuglen, hvordan jobbet hunden?"></textarea></label>
       <div class="note" id="tWxNote">Været hentes automatisk for tid og sted når turen lagres.</div>
     </div>
+    <div class="err" id="tErr" role="alert" hidden style="padding:0 18px 12px"></div>
     <footer><button type="button" class="btn danger left" id="tDelete" hidden>Slett turen</button><button type="button" class="btn" data-close>Avbryt</button><button type="submit" class="btn primary" id="tSave">Lagre tur</button></footer>
   </form>
 </div>
@@ -832,6 +836,9 @@ const Local={name:'local',db:null,mem:{trips:new Map(),obs:new Map()},
   async listObs(tripId){if(!this.db)return[...this.mem.obs.values()].filter(o=>o.trip_id===tripId).map(o=>({...o,mine:true}));return (await this._r(this._s('obs','readonly').index('trip').getAll(tripId))).map(o=>({...o,mine:true}));},
   async listAllObs(){return (await this._all('obs')).map(o=>({...o,media:undefined}));},
   async saveObs(o,file){const rec=pick(o,OBS_FIELDS);rec.media=file!==undefined?file:o.media||null;if(file!==undefined)rec.media_type=file?(file.type.startsWith('video')?'video':'image'):null;await this._put('obs',rec);return {...rec,mine:true};},
+  /* alle observasjonene i én transaksjon: enten lagres alle, eller ingen */
+  async saveObsAll(list){const recs=list.map(o=>({...pick(o,OBS_FIELDS),media:null}));if(!this.db){for(const r of recs)this.mem.obs.set(r.id,r);return;}
+    const tx=this.db.transaction('obs','readwrite');for(const r of recs)tx.objectStore('obs').put(r);await new Promise((res,rej)=>{tx.oncomplete=()=>res();tx.onabort=tx.onerror=()=>rej(tx.error);});},
   async deleteObs(o){await this._del('obs',o.id);},
   async media(o){if(o.media)return o.media;const r=await this._get('obs',o.id);return r&&r.media||null;},
 };
@@ -844,9 +851,14 @@ const chk=({data,error})=>{if(error)throw error;return data;};
 const Cloud={name:'cloud',mediaCache:new Map(),
   async listTrips(){return chk(await sb.from('trips').select(TRIP_LIST).order('started_at',{ascending:false,nullsFirst:false})).map(t=>({...t,mine:t.owner===user.id}));},
   async getTrip(id){const t=chk(await sb.from('trips').select('*').eq('id',id).single());return {...t,mine:t.owner===user.id};},
-  async saveTrip(t,isNew){
+  /* resume: et nytt forsøk på å lagre en ny tur. Turen kan være lagret selv om svaret ble borte, og da oppdateres den. */
+  async saveTrip(t,isNew,resume=false){
     const row=pick(t,TRIP_FIELDS);row.updated_at=new Date().toISOString();
-    if(isNew){const r=chk(await sb.from('trips').insert(row).select('*').single());return {...r,mine:true};}
+    if(isNew){
+      const {data,error}=await sb.from('trips').insert(row).select('*').single();if(!error)return {...data,mine:true};
+      if(!resume||error.code!=='23505')throw error;
+      const [old]=chk(await sb.from('trips').select('id,owner').eq('id',t.id));if(!old||old.owner!==user.id)throw error;
+    }
     delete row.gpx;delete row.id;
     const r=chk(await sb.from('trips').update(row).eq('id',t.id).select('*').single());return {...r,mine:r.owner===user.id};
   },
@@ -856,7 +868,6 @@ const Cloud={name:'cloud',mediaCache:new Map(),
   async saveObs(o,file){
     const row=pick(o,OBS_FIELDS);
     if(file!==undefined){
-      if(o.media_path){await sb.storage.from('media').remove([o.media_path]);row.media_path=null;}
       if(file){
         if(file.size>50*1048576)throw new Error('Fila er større enn 50 MB, som er grensen på gratisnivået i Supabase. Kort ned klippet eller komprimer det først.');
         const ext=(file.name&&file.name.includes('.')?file.name.split('.').pop():(file.type.split('/')[1]||'bin')).toLowerCase().replace(/[^a-z0-9]/g,'');
@@ -867,8 +878,12 @@ const Cloud={name:'cloud',mediaCache:new Map(),
       } else {row.media_path=null;row.media_type=null;}
     }
     const r=chk(await sb.from('observations').upsert(row).select('*').single());
+    /* den gamle fila slettes sist. En ny fil slettes aldri ved feil: svaret kan være borte selv om observasjonen peker på den. */
+    if(file!==undefined&&o.media_path&&o.media_path!==row.media_path)await sb.storage.from('media').remove([o.media_path]);
     return {...r,mine:true,media:file!==undefined?file:o.media};
   },
+  /* ett kall, så databasen lagrer alle eller ingen. defaultToNull:false gir felter som mangler i eldre kopier, standardverdien. */
+  async saveObsAll(list){if(list.length)chk(await sb.from('observations').upsert(list.map(o=>pick(o,OBS_FIELDS)),{defaultToNull:false}));},
   async deleteObs(o){if(o.media_path)await sb.storage.from('media').remove([o.media_path]);chk(await sb.from('observations').delete().eq('id',o.id));},
   async media(o){if(o.media)return o.media;if(!o.media_path)return null;if(this.mediaCache.has(o.media_path))return this.mediaCache.get(o.media_path);const b=chk(await sb.storage.from('media').download(o.media_path));this.mediaCache.set(o.media_path,b);return b;},
 };
@@ -1647,7 +1662,7 @@ function renderPoiList(){
   $$('.poi-row').forEach(b=>b.addEventListener('click',()=>{const p=state.pois.find(x=>x.id===b.dataset.id);if(p&&isPending(p)&&p.mine!==false){flyToPoi(p);openWizard(p,false);}else openPoi(b.dataset.id,true);}));
   $('#addPoi2').addEventListener('click',()=>startAdd('rype'));
 }
-function refreshPois(){state.pace=state.T?buildPace(state.T,state.pois):null;renderPoiMarkers();renderPoiList();buildScrub();drawCharts();syncTripObs();renderTripPanel();}
+function refreshPois(){if(state.pois.length)$('#lostObs').hidden=true;state.pace=state.T?buildPace(state.T,state.pois):null;renderPoiMarkers();renderPoiList();buildScrub();drawCharts();syncTripObs();renderTripPanel();}
 function wxLine(w){if(!w)return '';return `<div class="wxline"><span>${ICON.temp}${nfT(w.t)} °C</span><span>${arrowSvg(w.wd||0)}${nf0.format(w.ws)} m/s ${dirText(w.wd)}${w.wg?` (kast ${nf0.format(w.wg)})`:''}</span>${wxText(w.wc)?`<span>${wxText(w.wc)}</span>`:''}</div>`;}
 async function openPoi(id,fly=false){
   const p=state.pois.find(x=>x.id===id);if(!p)return;state.openPoi=id;
@@ -1874,36 +1889,47 @@ function openTripModal(trip,isNew){
   if(!hasTime){const s=trip.started_at?new Date(trip.started_at):new Date();$('#tDate').value=`${s.getFullYear()}-${String(s.getMonth()+1).padStart(2,'0')}-${String(s.getDate()).padStart(2,'0')}`;$('#tTime').value=s.toTimeString().slice(0,5);}
   const st=T.stats;$('#tSummary').textContent=`${fmtKm(T.total)} km · ${nf0.format(st.gain)} høydemeter${st.start?' · '+fmtDate(st.start)+' kl. '+fmtClock(st.start):''}${isNew&&T.wpts.length?` · ${T.wpts.length} veipunkt${T.wpts.length===1?'':'er'} blir observasjoner`:''}${isNew&&T.laps.length?` · ${T.laps.length} trykk på rundeknappen blir rypetreff du fyller ut`:''}`;
   $('#tDelete').hidden=isNew;$('#tDelete').textContent='Slett turen';$('#tDelete').dataset.c='';
-  $('#tWxNote').hidden=!isNew;$('#tSave').disabled=false;$('#tSave').textContent=isNew?'Lagre tur':'Lagre';
+  $('#tErr').hidden=true;$('#tWxNote').hidden=!isNew;$('#tSave').disabled=false;$('#tSave').textContent=isNew?'Lagre tur':'Lagre';
   $('#tripModal').hidden=false;setTimeout(()=>$('#tName').focus(),30);
+}
+/* rundetrykk og veipunkter i fila, som observasjoner på den lagrede turen */
+function obsFromFile(T,saved){
+  const out=[];
+  for(const w of T.wpts){const nn=nearestOnTrackT(T,w.lat,w.lon);const onTrack=nn.dist<300;const p=onTrack?posAt(T,nn.d):{lat:w.lat,lon:w.lon};
+    const game=/ryp|rype|lirype|fjellrype/i.test(w.name);
+    const wo={id:uuid(),trip_id:saved.id,kind:game?'rype':'note',species:game?(/fjell/i.test(w.name)?'Fjellrype':'Lirype'):null,count:game?(+(w.name.match(/\d+/)||[1])[0]||1):null,shot:0,dog_point:false,name:game?null:w.name,note:w.note||null,lat:p.lat,lon:p.lon,d:onTrack?nn.d:null,seen_at:w.time?new Date(w.time).toISOString():(onTrack&&T.time?new Date(sampleAt(T,T.time,nn.d)).toISOString():null),include_in_video:true,clip_start:0,clip_len:5,habitat:null,outcome:null};
+    if(onTrack)wo.ele=Math.round(sampleAt(T,T.ele,nn.d));
+    if(saved.weather&&wo.seen_at){const ww=wxAt(saved.weather,Date.parse(wo.seen_at));if(ww)wo.wx={t:Math.round(ww.t*10)/10,ws:Math.round(ww.ws*10)/10,wd:ww.wd};}
+    out.push(wo);
+  }
+  for(const ms of T.laps){const d=distAtTime(T,ms);if(d==null)continue;const p=posAt(T,d);
+    const lo={id:uuid(),trip_id:saved.id,kind:'rype',species:null,count:1,shot:0,dog_point:false,name:null,note:null,habitat:null,outcome:null,lat:p.lat,lon:p.lon,d,seen_at:new Date(ms).toISOString(),ele:Math.round(sampleAt(T,T.ele,d)),include_in_video:true,clip_start:0,clip_len:5};
+    if(saved.weather){const ww=wxAt(saved.weather,ms);if(ww)lo.wx={t:Math.round(ww.t*10)/10,ws:Math.round(ww.ws*10)/10,wd:ww.wd};}
+    out.push(lo);}
+  return out;
 }
 async function saveTripModal(e){
   e.preventDefault();const dr=tripDraft;if(!dr)return;
   const fields={with_dog:$('#tWithDog').checked,name:$('#tName').value.trim()||'Tur',area:$('#tArea').value.trim()||null,participants:$('#tPeople').value.trim()||null,dogs:$('#tDogs').value.trim()||null,bag:Math.max(0,+$('#tBag').value||0),notes:$('#tNotes').value.trim()||null,conditions:{fore:$('#tFore').value||null,sikt:$('#tSikt').value||null}};
   const T=dr.isNew?dr.T:state.T;let startedAt=null;
   if(!T.time&&$('#tDate').value){startedAt=new Date(`${$('#tDate').value}T${$('#tTime').value||'08:00'}`).toISOString();}
-  $('#tSave').disabled=true;$('#tSave').textContent='Lagrer';
+  $('#tSave').disabled=true;$('#tSave').textContent='Lagrer';$('#tErr').hidden=true;
   try{localStorage.setItem('hoydespor.lastDog',fields.with_dog?'1':'0');}catch(e){}
   try{
     if(dr.isNew){
-      const trip={id:uuid(),gpx:dr.gpx,...fields,...tripStatsFrom(T,startedAt)};if(dr.source_id)trip.source_id=dr.source_id;
+      const resume=!!dr.id,trip={id:dr.id=dr.id||uuid(),gpx:dr.gpx,...fields,...tripStatsFrom(T,startedAt)};if(dr.source_id)trip.source_id=dr.source_id;
       const win=tripWindow(T,trip);
       if(win){$('#tSave').textContent='Henter vær';const mid=posAt(T,T.total/2);const w=await fetchWeather(mid.lat,mid.lon,win[0],win[1]);if(w){trip.weather=w;trip.weather_summary=summarizeWeather(w,T,trip);}}
       $('#tSave').textContent='Lagrer';
       trip.effort=computeEffort(T,trip.weather||null,false);
-      const saved=await store.saveTrip(trip,true);
-      state.T=T;
-      for(const w of T.wpts){const nn=nearestOnTrackT(T,w.lat,w.lon);const onTrack=nn.dist<300;const p=onTrack?posAt(T,nn.d):{lat:w.lat,lon:w.lon};
-        const game=/ryp|rype|lirype|fjellrype/i.test(w.name);
-        const wo={id:uuid(),trip_id:saved.id,kind:game?'rype':'note',species:game?(/fjell/i.test(w.name)?'Fjellrype':'Lirype'):null,count:game?(+(w.name.match(/\d+/)||[1])[0]||1):null,shot:0,dog_point:false,name:game?null:w.name,note:w.note||null,lat:p.lat,lon:p.lon,d:onTrack?nn.d:null,seen_at:w.time?new Date(w.time).toISOString():(onTrack&&T.time?new Date(sampleAt(T,T.time,nn.d)).toISOString():null),include_in_video:true,clip_start:0,clip_len:5,habitat:null,outcome:null};
-        if(onTrack)wo.ele=Math.round(sampleAt(T,T.ele,nn.d));
-        if(saved.weather&&wo.seen_at){const ww=wxAt(saved.weather,Date.parse(wo.seen_at));if(ww)wo.wx={t:Math.round(ww.t*10)/10,ws:Math.round(ww.ws*10)/10,wd:ww.wd};}
-        await store.saveObs(wo,null);
+      const saved=await store.saveTrip(trip,true,resume);
+      /* ID-ene lages én gang, så et nytt forsøk ikke gir doble observasjoner */
+      dr.obs=dr.obs||obsFromFile(T,saved);
+      try{await store.saveObsAll(dr.obs);}
+      catch(err){
+        if(!state.trips.some(t=>t.id===saved.id))state.trips.unshift({...saved,gpx:undefined});renderLog();
+        $('#tErr').textContent='Turen er lagret, men observasjonene mangler. Trykk «Lagre tur» for å prøve igjen.';$('#tErr').hidden=false;$('#tSave').scrollIntoView({block:'nearest'});return;
       }
-      for(const ms of T.laps){const d=distAtTime(T,ms);if(d==null)continue;const p=posAt(T,d);
-        const lo={id:uuid(),trip_id:saved.id,kind:'rype',species:null,count:1,shot:0,dog_point:false,name:null,note:null,habitat:null,outcome:null,lat:p.lat,lon:p.lon,d,seen_at:new Date(ms).toISOString(),ele:Math.round(sampleAt(T,T.ele,d)),include_in_video:true,clip_start:0,clip_len:5};
-        if(saved.weather){const ww=wxAt(saved.weather,ms);if(ww)lo.wx={t:Math.round(ww.t*10)/10,ws:Math.round(ww.ws*10)/10,wd:ww.wd};}
-        await store.saveObs(lo,null);}
       if(T.laps.length)toast(`${T.laps.length} rypetreff fra rundeknappen venter på detaljer. Du finner dem under Observasjoner.`,7000);
       $('#tripModal').hidden=true;tripDraft=null;
       if(!saved.weather_summary&&win)toast('Turen er lagret, men værdata var ikke tilgjengelig ennå.');
@@ -2085,20 +2111,39 @@ function setView(v){
   setTimeout(()=>{map.resize();renderChartBases();},30);
 }
 function showLog(){
+  $('#lostObs').hidden=true;
   setPlaying(false);closePoi();stopAdd();
   state.trip=null;state.T=null;state.pois=[];
   poiMarkers.forEach(m=>m.remove());poiMarkers=[];if(posMarker)posMarker.remove();
   if(styleReady){map.getSource('route').setData(EMPTY);RP.sent++;map.getSource('route-done').setData(EMPTY);}
   setView('log');renderLog();updateTrackSource();fitLog();$('#pane-log').scrollTop=0;
 }
+/* Ble siden lukket midt i lagringen, har turen ingen observasjoner selv om fila har rundetrykk eller veipunkter. */
+const lostKey=id=>'hoydespor.utenObs.'+id;
+function offerLostObs(){
+  const trip=state.trip,T=state.T;let no=false;try{no=localStorage.getItem(lostKey(trip.id))==='1';}catch(e){}
+  $('#lostObs').hidden=no||trip.mine===false||state.pois.length>0||!(T.laps.length+T.wpts.length);
+}
+function dismissLostObs(){try{localStorage.setItem(lostKey(state.trip.id),'1');}catch(e){}$('#lostObs').hidden=true;}
+async function addLostObs(){
+  const trip=state.trip,T=state.T,btn=$('#lostYes');btn.disabled=true;
+  try{
+    /* kan være lagt inn fra en annen fane i mellomtiden */
+    if(!(await store.listObs(trip.id)).length)await store.saveObsAll(obsFromFile(T,trip));
+    const pois=await store.listObs(trip.id);if(state.T!==T)return;
+    state.pois=pois;$('#lostObs').hidden=true;refreshPois();await enrichTrip();
+  }catch(err){toast(errText(err),7000);}
+  finally{btn.disabled=false;}
+}
 async function openTrip(id){
+  $('#lostObs').hidden=true;
   setPlaying(false);closePoi();stopAdd();busy('Åpner turen');
   let trip,T;
   /* observasjonene hentes samtidig med turen. Feilen tas vare på og vises først når turen er lest. */
   const obs=store.listObs(id).then(v=>({v}),err=>({err}));
   try{trip=await store.getTrip(id);T=buildTrack(parseGPX(trip.gpx));}catch(err){busy(null);toast(errText(err),6000);return;}
   const {v:pois=[],err:obsErr}=await obs;if(obsErr)toast(errText(obsErr));
-  state.trip=trip;state.T=T;state.pois=pois;state.eleFromTerrain=false;
+  state.trip=trip;state.T=T;state.pois=pois;if(!obsErr)offerLostObs();state.eleFromTerrain=false;
   setView('trip');
   $('#crumbTrip').textContent=trip.name;$('#eTitle').value=trip.name;
   map.getSource('route').setData(routeGeoJSON(T));buildMetricExpr();resetRoutePaint();state.progress=1;paintRoute(1,true);
@@ -2705,9 +2750,14 @@ async function importBackup(file){
   busy('Gjenoppretter');
   try{
     const data=JSON.parse(await file.text());if(data.app!=='hoydespor'||!Array.isArray(data.trips))throw new Error('Fila er ikke en sikkerhetskopi fra Høydespor.');
-    const have=new Set((await store.listTrips()).map(t=>t.id));let nt=0,no=0;
-    for(const t of data.trips){if(have.has(t.id)||t.sample)continue;await store.saveTrip(t,true);nt++;
-      for(const o of data.observations.filter(o=>o.trip_id===t.id)){const {had_media,...rest}=o;await store.saveObs({...rest,media_path:null,media_type:null},null);no++;}}
+    const have=new Map((await store.listTrips()).map(t=>[t.id,t]));let nt=0,no=0;
+    for(const t of data.trips){
+      if(t.sample)continue;const old=have.get(t.id),obs=data.observations.filter(o=>o.trip_id===t.id).map(o=>({...o,media_path:null,media_type:null}));
+      /* en tur uten observasjoner kan være en avbrutt gjenoppretting. Har den minst én, er den hel og røres ikke. */
+      if(old){if(!old.mine||!obs.length||(await store.listObs(t.id)).length)continue;}
+      else{await store.saveTrip(t,true);nt++;}
+      await store.saveObsAll(obs);no+=obs.length;
+    }
     toast(`Gjenopprettet ${turer(nt)} og ${no} observasjon${no===1?'':'er'}. Turer som allerede fantes ble hoppet over.`,7000);
     await loadLog(true);
   }catch(err){toast(errText(err),7000);}
@@ -2795,7 +2845,7 @@ function bindUI(){
   /* på iPhone gjør accept .gpx-, .tcx- og .fit-filer grå i Filer-appen. Filtypen sjekkes uansett når fila leses. */
   if(matchMedia('(pointer: coarse)').matches)$('#gpxInput').removeAttribute('accept');
   $('#gpxInput').addEventListener('change',e=>{const f=e.target.files[0];if(f)beginNewTrip(f);e.target.value='';});
-  $('#addPoiBtn').addEventListener('click',()=>state.addMode?stopAdd():startAdd('rype'));$('#addOtherBtn').addEventListener('click',()=>state.addMode?stopAdd():startAdd('other'));$('#cancelAdd').addEventListener('click',stopAdd);$('#useTimeline').addEventListener('click',wizardAtTimeline);
+  $('#addPoiBtn').addEventListener('click',()=>state.addMode?stopAdd():startAdd('rype'));$('#addOtherBtn').addEventListener('click',()=>state.addMode?stopAdd():startAdd('other'));$('#cancelAdd').addEventListener('click',stopAdd);$('#lostYes').addEventListener('click',addLostObs);$('#lostNo').addEventListener('click',dismissLostObs);$('#useTimeline').addEventListener('click',wizardAtTimeline);
   $('#presentBtn').addEventListener('click',()=>setPresent(true));$('#exitPresent').addEventListener('click',()=>setPresent(false));
   $('#exportBtn').addEventListener('click',openExport);
   $('#panelToggle').addEventListener('click',()=>$('#side').classList.toggle('open'));
