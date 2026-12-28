@@ -30,6 +30,6 @@ jobs:
           echo "--- antall krasj"
           ls -la /cores | grep -c core. 
           S
-set -- ${{ matrix.arm }}
+          set -- ${{ matrix.arm }}
           docker run --rm --ulimit core=-1 -e CI=1 -e PWV=$1 -e "$2" -v "$PWD:/w" -w /w -v /tmp/cores:/cores -v /tmp/kjor.sh:/kjor.sh mcr.microsoft.com/playwright:v$1-noble bash /kjor.sh
           echo "--- dmesg"; sudo dmesg | grep -iE 'segfault|trap|oom|killed|general protection' | tail -20 || true
