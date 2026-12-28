@@ -408,6 +408,7 @@ textarea.inp{min-height:76px;resize:vertical;display:block}
   .over-kart .btn{pointer-events:auto;background:var(--flate)}
   #tilbake{min-width:0;padding-left:8px;flex:0 1 auto}
   #tilbake span{overflow:hidden;text-overflow:ellipsis}
+  .view-trip #visAlle{display:none}
   #kartBtn{margin-left:auto;flex:none}
   #addPoiBtn{position:absolute;z-index:5;right:max(12px,env(safe-area-inset-right,0px));bottom:16px;height:52px;padding:0 20px;background:var(--flate);transition:transform var(--gli)}
   .maplibregl-ctrl-bottom-right{right:auto;left:0;max-width:calc(100% - 170px);transition:transform var(--gli)}
@@ -585,7 +586,7 @@ textarea.inp{min-height:76px;resize:vertical;display:block}
     <div class="hint" id="lostObs" hidden><span>Observasjonene fra fila ble ikke lagret.</span><button id="lostYes" class="btn primary">Legg inn</button><button id="lostNo" class="btn">Ikke legg inn</button></div>
     <div class="loading" id="loading" hidden><i class="spin"></i><span id="loadingText">Laster</span></div>
     <div class="tip" id="tip" hidden></div>
-    <div class="over-kart" id="overKart"><button class="btn trip-only" id="tilbake" aria-label="Tilbake til turene"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span></span></button></div>
+    <div class="over-kart" id="overKart"><button class="btn trip-only" id="tilbake" aria-label="Tilbake til turene"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span></span></button><button class="btn" id="visAlle" hidden>Vis alle turer</button></div>
     <div class="sikte" id="sikte" hidden></div>
     <article class="card" id="poiCard" hidden></article>
     <section class="ana" id="ana" hidden></section>
@@ -1310,8 +1311,8 @@ function initMap(){
     map.on('mouseleave','obs-circle',()=>map.getCanvas().style.cursor='');
     map.on('moveend',()=>{map._elevationFreeze=false;flyttInfo();});
     map.on('click',onMapClick);
-    /* langt trykk: tidsuret åpner veiviseren. Android sender også contextmenu under trykket, og den overses mens en finger
-       er nede, så veiviseren åpnes én gang. */
+    /* langt trykk: tidsuret åpner skjemaet. Android sender også contextmenu under trykket, og den overses mens en finger
+       er nede, så skjemaet åpnes én gang. */
     let lp=null,touching=false;const lpStop=()=>{clearTimeout(lp);lp=null;};
     map.on('contextmenu',e=>{if(state.view==='trip'){e.preventDefault();if(!touching)treffPaaSted(e.lngLat);}});
     map.on('touchstart',e=>{lpStop();touching=true;if(state.view!=='trip'||!e.points||e.points.length!==1)return;const ll=e.lngLat;lp=setTimeout(()=>{lp=null;treffPaaSted(ll);},650);});
@@ -1523,7 +1524,7 @@ function ruteCam(T,bearing,pitch,bunn){
   const zoom=Math.min(15.5,Math.log2(Math.min(W/(x1-x0||1e-9),H/((y1-y0||1e-9)*lerp(1,.8,pitch/58)))/512)),u=(x0+x1)/2,v=(y0+y1)/2,ll=new maplibregl.MercatorCoordinate(u*co-v*si,v*co+u*si).toLngLat();
   return {center:[ll.lng,ll.lat],zoom,pitch,bearing};
 }
-function overviewCam(extra=0,bunn=0){const T=state.T;if(TLF.matches&&!state.exporting)return ruteCam(T,T.ovBearing+extra,58,bunn);return boundsCam(T.bounds,T.ovBearing+extra,undefined,undefined,bunn);}
+function overviewCam(extra=0,bunn=0){const T=state.T;if(TLF.matches&&!state.exporting)return ruteCam(T,T.ovBearing+extra,58,bunn);return boundsCam(T.bounds,T.ovBearing+extra);}
 /* Terrain-aware camera: keep the hiker and the route just ahead in view */
 const VIEW_CANDS=(()=>{const c=[];for(const db of [0,25,-25,50,-50,80,-80,120,-120,180])for(const dp of [0,-10,-20,-32])for(const dz of [0,-.4,-.8,-1.3])c.push({db,dp,dz,cost:Math.abs(db)/25+Math.abs(dp)/10*1.2+Math.abs(dz)/.4*.9});return c.sort((a,b)=>a.cost-b.cost);})();
 const ZERO_ADJ={db:0,dp:0,dz:0};
@@ -1689,6 +1690,7 @@ const Flokk={
   },
   /* Ett WebGL-lerret deles av alle flokkene. Mangler WebGL 2, vises treffet uten ryper. */
   tegner(w,h){
+    if(this._t&&this._t.gl.isContextLost())this._t=undefined;/* iPhone kan ta grafikken fra en app i bakgrunnen */
     if(this._t===undefined)try{this._t=new RypeTegner(document.createElement('canvas'));}catch(e){this._t=null;}
     if(this._t&&(this._t.c.width!==w||this._t.c.height!==h)){this._t.c.width=w;this._t.c.height=h;}
     return this._t;
@@ -2251,6 +2253,7 @@ async function klokkeAct(id,act,btn){
 
 /* ---------- hunt log ---------- */
 async function loadLog(fit=true){
+  state.utvalg=null;
   try{[state.trips,state.allObs]=await Promise.all([store.listTrips(),store.listAllObs()]);}
   catch(err){state.trips=[];state.allObs=[];toast(errText(err),7000);}
   renderLog();updateTrackSource();updateObsSource();
@@ -2275,11 +2278,13 @@ async function renderLog(){
     <h1>Jaktlogg</h1>
     ${seasons.length?`<div class="chips" id="seasons"><button data-s="all" class="${state.season==='all'?'on':''}">Alle</button>${seasons.map(s=>`<button data-s="${s}" class="${state.season===s?'on':''}">${s}</button>`).join('')}</div>`:''}
     ${trips.length?`<div class="sum"><b>${nf0.format(birds)}</b> ryper sett og <b>${nf0.format(bag)}</b> felt på <b>${nf0.format(km)}</b> km</div>`:''}
+    ${state.utvalg?`<div class="banner"><div>Her er bare turene med treff i «${esc(state.utvalg.navn)}».</div><button class="btn" data-alle style="justify-self:start">Vis alle turer</button></div>`:''}
     ${banner}
     ${klokkeBox()}
-    ${state.trips.length?`<div id="tripCount">${tripCountText(trips.length,state.trips.length,state.season==='all')}</div>`:''}
+    ${state.trips.length?`<div id="tripCount">${tripCountText(trips.length,state.trips.length,state.season==='all'&&!state.utvalg)}</div>`:''}
     <div class="trips">${trips.length?trips.map(t=>tripCard(t,byTrip[t.id]||[])).join(''):`<div class="empty-state"><b>Ingen turer ennå</b><button class="btn primary" id="emptyNew">Last opp GPX eller TCX</button></div>`}</div>`;
-  $$('#seasons button').forEach(b=>b.addEventListener('click',()=>{state.season=b.dataset.s;renderLog();updateTrackSource();updateObsSource();fitLog();}));
+  $$('#seasons button').forEach(b=>b.addEventListener('click',()=>{state.season=b.dataset.s;state.utvalg=null;oppdaterLogg();}));
+  $('#visAlle').hidden=!state.utvalg;$$('#pane-log [data-alle]').forEach(b=>b.addEventListener('click',visAlle));
   renderAnalysis();
   const ds=$('#delSamples');if(ds)ds.addEventListener('click',async()=>{if(!ds.dataset.c){ds.dataset.c='1';ds.textContent='Trykk igjen for å slette eksemplene';return;}for(const t of state.trips.filter(t=>t.sample))await Local.deleteTrip(t.id);await loadLog(true);});
   $$('.trip').forEach(b=>{b.addEventListener('click',()=>openTrip(b.dataset.id));b.addEventListener('mouseenter',()=>hlTrack(b.dataset.id,true));b.addEventListener('mouseleave',()=>hlTrack(b.dataset.id,false));});
@@ -2357,13 +2362,17 @@ function setView(v){
   updateObsSource();
   setTimeout(()=>{map.resize();tegnProfil();},30);
 }
+/* Er skjemaet for rypetreff åpent med endringer, spør appen før turen forlates. */
+function tilLogg(){forlatSkjema(showLog);}
 function showLog(){
+  if(flytt)sluttFlytt(false);lukkSkjema();
   $('#lostObs').hidden=true;
   setPlaying(false);closePoi();stopAdd();
   state.trip=null;state.T=null;state.pois=[];
   poiMarkers.forEach(m=>m.remove());poiMarkers=[];if(posMarker)posMarker.remove();
   if(styleReady){map.getSource('route').setData(EMPTY);RP.sent++;map.getSource('route-done').setData(EMPTY);}
-  setView('log');renderLog();updateTrackSource();fitLog();$('#pane-log').scrollTop=0;
+  setView('log');map._elevationFreeze=false;map.setPadding({top:0,right:0,bottom:0,left:0});
+  renderLog();updateTrackSource();fitLog();$('#pane-log').scrollTop=0;
 }
 /* Ble siden lukket midt i lagringen, har turen ingen observasjoner selv om fila har rundetrykk eller veipunkter. */
 const lostKey=id=>'hoydespor.utenObs.'+id;
@@ -2382,7 +2391,8 @@ async function addLostObs(){
   }catch(err){toast(errText(err),7000);}
   finally{btn.disabled=false;}
 }
-async function openTrip(id){
+async function openTrip(id,treff){
+  if(flytt)sluttFlytt(false);lukkSkjema();
   $('#lostObs').hidden=true;
   setPlaying(false);closePoi();stopAdd();busy('Åpner turen');
   let trip,T;
@@ -2399,7 +2409,7 @@ async function openTrip(id){
   await sleep(40);
   setCamMode('overview',{quiet:true});map.flyTo({...overviewCam(),duration:1800,essential:true});
   busy(null);
-  refreshPois();tegnProfil();setProgress(1);
+  refreshPois();tegnProfil();setProgress(1);if(treff)openPoi(treff,true);
   (async()=>{
     if(!T.hasEle||trip.sample)await refineElevation();
     if(state.T!==T)return;
@@ -2516,7 +2526,7 @@ async function flyttTreff(p,ll){
 }
 function flyttISkjema(){const S=ts;startFlytt(ts.o,ll=>{if(ts!==S)return;const T=state.T;settSted(S.o,ll);if(S.isNew&&T.time){const n=nearestOnTrack(ll.lat,ll.lng);S.o.seen_at=n.dist<800?new Date(sampleAt(T,T.time,n.d)).toISOString():null;}if(S.o.d!=null)setProgress(S.o.d/T.total);tsFlyttet();});}
 function bindTelefon(){
-  bindArk();$$('#fane button').forEach(b=>b.addEventListener('click',()=>settFane(b.dataset.v)));$('#tilbake').addEventListener('click',showLog);
+  bindArk();$$('#fane button').forEach(b=>b.addEventListener('click',()=>settFane(b.dataset.v)));$('#tilbake').addEventListener('click',tilLogg);$('#visAlle').addEventListener('click',visAlle);
   $('#flyttOk').addEventListener('click',()=>sluttFlytt(true));$('#flyttAvbryt').addEventListener('click',()=>sluttFlytt(false));
   $('#treffSkjema').addEventListener('click',e=>{if(e.target.id==='tsFlytt')flyttISkjema();});
   TLF.addEventListener('change',settOppsett);LIGG.addEventListener('change',()=>{if(TLF.matches)settOppsett();});addEventListener('resize',()=>{if(TLF.matches&&state.view==='trip')settArk(ARK.pos,0);});
@@ -2791,7 +2801,10 @@ const HAB_KORT={steinur:'Steinur',bart:'Bart fjell',lyng:'Lyng',vier:'Vier',bjor
 function freshObs(lat,lon,d,kind){const T=state.T;return {id:uuid(),trip_id:state.trip.id,kind,species:null,count:1,shot:0,dog_point:false,name:null,note:null,habitat:null,outcome:null,lat,lon,d,seen_at:d!=null&&T.time?new Date(sampleAt(T,T.time,d)).toISOString():null,media_path:null,media_type:null,include_in_video:true,clip_start:0,clip_len:5,mine:true};}
 function obsAtPoint(lngLat){const nn=nearestOnTrack(lngLat.lat,lngLat.lng),snap=nn.dist<150,pos=snap?posAt(state.T,nn.d):{lat:lngLat.lat,lon:lngLat.lng};return {pos,d:snap?nn.d:null,near:nn.dist<800?nn.d:null};}
 /* nytt treff på et sted i kartet (langt trykk) og der markøren på ruten står */
-function treffPaaSted(lngLat){if(flytt||state.view!=='trip'||!state.T||state.exporting)return;stopAdd();if(ts){tsTilPunkt(lngLat);return;}const p=state.T.pts[0];openSkjema(freshObs(p.lat,p.lon,0,'rype'),true);tsTilPunkt(lngLat);ts.endret=false;}
+function treffPaaSted(lngLat){if(flytt||state.view!=='trip'||!state.T||state.exporting)return;stopAdd();if(ts){tsTilPunkt(lngLat);return;}
+  const T=state.T,{pos,d,near}=obsAtPoint(lngLat),o=freshObs(pos.lat,pos.lon,d,'rype');if(d!=null)setProgress(d/T.total);else if(near!=null&&T.time)o.seen_at=new Date(sampleAt(T,T.time,near)).toISOString();
+  openSkjema(o,true);
+}
 function treffVedMarkor(){if(!state.T||ts)return;stopAdd();const T=state.T,d=state.progress*T.total,p=posAt(T,d);openSkjema(freshObs(p.lat,p.lon,d,'rype'),true);}
 function nyttTreff(){treffVedMarkor();}
 /* ts er det åpne skjemaet: o er kopien som endres, orig treffet slik det er lagret. valgt og endret sier om noe er valgt, og om noe går tapt. */
@@ -2877,7 +2890,7 @@ async function saveSkjema(){
     if(!saved.media&&S.orig&&S.orig.media&&S.media===undefined)saved.media=S.orig.media;
     if(!state.trip||state.trip.id!==saved.trip_id)return;
     state.pois=state.pois.filter(x=>x.id!==saved.id);state.pois.push(saved);
-    if(ts===S){const koe=S.pend?tsKoe():[],neste=koe.find(p=>(p.d??1e12)>=(saved.d??1e12))||koe[0];lukkSkjema();refreshPois();if(neste)openSkjema(neste,false);else toast(`${obsName(saved)} er lagret.`);}
+    if(ts===S){const koe=S.pend?tsKoe().filter(p=>p.id!==saved.id):[],neste=koe.find(p=>(p.d??1e12)>=(saved.d??1e12))||koe[0];lukkSkjema();refreshPois();if(neste)openSkjema(neste,false);else toast(`${obsName(saved)} er lagret.`);}
     else refreshPois();
     if(S.isNew||S.pend)Fugl.letter(saved);
   }catch(e){if(ts===S){err.textContent=errText(e);err.hidden=false;btn.textContent='Lagre';}else toast(errText(e),7000);}
@@ -3103,7 +3116,7 @@ function bindAnalysis(){
   $('#ana').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const f=b.closest('.chips');
     if(b.dataset.diag){state.ana.diag=b.dataset.diag;state.ana.rad=null;renderAnalysis();}
     else if(b.dataset.rad!=null){state.ana.rad=state.ana.rad===b.dataset.rad?null:b.dataset.rad;renderAnalysis();}
-    else if(f){if(f.dataset.f==='season'){state.season=b.dataset.v;renderLog();updateTrackSource();updateObsSource();}else state.ana[f.dataset.f]=b.dataset.v;state.ana.rad=null;renderAnalysis();const n=$(`#ana [data-f="${f.dataset.f}"] [data-v="${b.dataset.v}"]`);if(n)n.focus({preventScroll:true});}
+    else if(f){if(f.dataset.f==='season'){state.season=b.dataset.v;state.utvalg=null;renderLog();updateTrackSource();updateObsSource();}else state.ana[f.dataset.f]=b.dataset.v;state.ana.rad=null;renderAnalysis();const n=$(`#ana [data-f="${f.dataset.f}"] [data-v="${b.dataset.v}"]`);if(n)n.focus({preventScroll:true});}
     else if(b.dataset.treff){const o=state.allObs.find(x=>x.id===b.dataset.treff);if(o){setLogMode('map');openTrip(o.trip_id,o.id);}}
     else if(b.id==='anaKart')visUtvalg();
     else if(b.id==='csvBtn')exportCSV();});
@@ -3114,6 +3127,7 @@ function visUtvalg(){
   state.utvalg={ids:new Set(r.obs.map(o=>o.id)),turer:new Set(r.obs.map(o=>o.trip_id)),navn:r.navn||(dg.rad||(k=>k))(r.key)};
   setLogMode('map');if(TLF.matches)settFane('kart');oppdaterLogg();
 }
+function visAlle(){state.utvalg=null;oppdaterLogg();}
 function oppdaterLogg(){renderLog();updateTrackSource();updateObsSource();fitLog();}
 function exportCSV(){
   const D=anaData(),dec=v=>v==null||!isFinite(v)?'':String(Math.round(v*10)/10).replace('.',',');
@@ -3242,14 +3256,14 @@ function bindUI(){
   $$('.cam').forEach(b=>b.addEventListener('click',()=>{if(!state.terrainOn&&b.dataset.cam!=='top'&&b.dataset.cam!=='free')setTerrain(true);setCamMode(b.dataset.cam);}));
   $('#playBtn').innerHTML=ICON.play;$('#playBtn').addEventListener('click',()=>setPlaying(!state.playing));
   $('#durSel').addEventListener('change',e=>state.duration=+e.target.value);
-  $('#brand').addEventListener('click',showLog);
+  $('#brand').addEventListener('click',tilLogg);
   $$('#logMode button').forEach(b=>b.addEventListener('click',()=>setLogMode(b.dataset.m)));
-  bindSkjema();bindAnalysis();$('#crumbLog').addEventListener('click',showLog);
+  bindSkjema();bindAnalysis();$('#crumbLog').addEventListener('click',tilLogg);
   $('#newTripBtn').addEventListener('click',()=>$('#gpxInput').click());
   $('#restoreInput').addEventListener('change',e=>{const f=e.target.files[0];if(f)importBackup(f);e.target.value='';});
   /* på iPhone gjør accept .gpx-, .tcx- og .fit-filer grå i Filer-appen. Filtypen sjekkes uansett når fila leses. */
   if(matchMedia('(pointer: coarse)').matches)$('#gpxInput').removeAttribute('accept');
-  $('#gpxInput').addEventListener('change',e=>{const f=e.target.files[0];if(f)beginNewTrip(f);e.target.value='';});
+  $('#gpxInput').addEventListener('change',e=>{const f=e.target.files[0];if(f)forlatSkjema(()=>beginNewTrip(f));e.target.value='';});
   $('#addPoiBtn').addEventListener('click',nyttTreff);$('#addOtherBtn').addEventListener('click',()=>state.addMode?stopAdd():startAdd());$('#cancelAdd').addEventListener('click',stopAdd);$('#lostYes').addEventListener('click',addLostObs);$('#lostNo').addEventListener('click',dismissLostObs);
   $('#presentBtn').addEventListener('click',()=>setPresent(true));$('#exitPresent').addEventListener('click',()=>setPresent(false));
   $('#exportBtn').addEventListener('click',openExport);
@@ -3289,7 +3303,7 @@ function bindUI(){
   addEventListener('dragenter',e=>{if([...e.dataTransfer.types].includes('Files')&&$('#auth').hidden){dragN++;$('#drop').hidden=false;}});
   addEventListener('dragleave',()=>{dragN=Math.max(0,dragN-1);if(!dragN)$('#drop').hidden=true;});
   addEventListener('dragover',e=>e.preventDefault());
-  addEventListener('drop',e=>{e.preventDefault();dragN=0;$('#drop').hidden=true;if(!$('#auth').hidden)return;const f=[...e.dataTransfer.files].find(f=>/\.(gpx|tcx|fit)$/i.test(f.name)||f.type.includes('xml'));if(f)beginNewTrip(f);else toast('Slipp en .gpx-, .tcx- eller .fit-fil.');});
+  addEventListener('drop',e=>{e.preventDefault();dragN=0;$('#drop').hidden=true;if(!$('#auth').hidden)return;const f=[...e.dataTransfer.files].find(f=>/\.(gpx|tcx|fit)$/i.test(f.name)||f.type.includes('xml'));if(f)forlatSkjema(()=>beginNewTrip(f));else toast('Slipp en .gpx-, .tcx- eller .fit-fil.');});
   addEventListener('keydown',e=>{
     if(state.exporting||!$('#auth').hidden)return;
     const dialog=['poiModal','tripModal','cfgModal','pwModal','exportModal'].find(id=>!$('#'+id).hidden);
