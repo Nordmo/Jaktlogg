@@ -1,0 +1,32 @@
+# Midlertidig måling. Fjernes før PR.
+name: Måling WebKit
+on:
+  push:
+    branches: [claude/project-thread-j6sya4]
+permissions:
+  contents: read
+jobs:
+  maal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        ipc: ["--shm-size=64m", "--ipc=host"]
+        nr: [1, 2, 3]
+    container:
+      image: mcr.microsoft.com/playwright:v1.63.0-noble
+      options: ${{ matrix.ipc }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: npm ci
+      - name: Mål
+        shell: bash
+        run: |
+          df -h /dev/shm; free -m
+          ( while sleep 0.3; do echo "$(date +%T) $(df --output=used,avail -k /dev/shm | tail -1) $(free -m | awk '/Mem/{print $7}')"; done > /tmp/shm.log ) &
+          DEBUG=pw:browser npx playwright test --project=mobil-webkit --repeat-each=3 --retries=0 --reporter=list > /tmp/ut.log 2>&1 || true
+          echo "MAKS shm brukt kB: $(awk '{print $2}' /tmp/shm.log | sort -n | tail -1), minst ledig minne MB: $(awk '{print $4}' /tmp/shm.log | sort -n | head -1)"
+          grep -aE '✘|passed|[0-9]+ failed|did not run' /tmp/ut.log
+          grep -aE '^ +Error: ' /tmp/ut.log | sort | uniq -c
+          grep -aiE 'process did exit|signal=|SIGBUS|SIGSEGV|crash|bus error' /tmp/ut.log | grep -v 'signal=SIGKILL\|exitCode=0' | cut -c1-250 | sort | uniq -c | sort -rn | head -30
