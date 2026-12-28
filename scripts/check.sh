@@ -1,7 +1,12 @@
 #!/bin/bash
-# Alle sjekker, billigst først. Stopper ved første feil. Samme kommando lokalt og i CI.
+# Alle sjekker, billigst først. Stopper ved første feil.
+# Uten argument kjøres alt. CI deler opp for å bli raskere: «regler» er alt unntatt Playwright, som kjøres i deler med
+# scripts/testdel.js.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+
+del="${1:-alt}"
+case "$del" in alt|regler) ;; *) echo "Bruk: bash scripts/check.sh [regler]" >&2; exit 1 ;; esac
 
 step() { printf '\n▶ %s\n' "$1"; }
 
@@ -21,7 +26,9 @@ gitleaks dir --no-banner --redact .
 step "Sårbarheter i avhengigheter (npm audit)"
 npm audit --audit-level=high
 
-step "Ende-til-ende (Playwright)"
-npx playwright test
+if [ "$del" = alt ]; then
+  step "Ende-til-ende (Playwright)"
+  npx playwright test
+fi
 
 printf '\n✔ Alle sjekker er grønne\n'
