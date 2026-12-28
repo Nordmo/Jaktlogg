@@ -27,7 +27,7 @@ Artene skilles med form, slik at de også kan skilles uten farge.
 - Lirype er en mørk sirkel med hvit kant.
 - Fjellrype er en hvit rombe med mørk kant.
 - Usikker art er en grå firkant (`#8b938e`).
-- Et treff som mangler detaljer, er en hvit firkant med rød kant.
+- Et treff som mangler detaljer, er en hvit firkant med rød kant på stor skjerm, og en rød firkant med spørsmålstegn på telefon.
 
 ## Oppsett
 

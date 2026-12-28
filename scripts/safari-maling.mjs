@@ -63,7 +63,7 @@ async function okt(port) {
 }
 
 /* ---------- i siden ---------- */
-// Felles hjelpere: nærmeste sporpunkt nær en indeks, tegnet ende av route-done, kamera som i tick, og oransje piksler.
+// Felles hjelpere: nærmeste sporpunkt nær en indeks, tegnet ende av route-done, kamera som i tick, og piksler i rutefargen (#d8301a).
 const HJELP = `window.__m=window.__m||(()=>{const T=()=>state.T;
 const naer=(lon,lat,a,bak=900,frem=60)=>{const t=T(),k=Math.cos(lat*Math.PI/180);let b=Infinity,bi=a;for(let i=Math.max(0,a-bak);i<=Math.min(t.n-1,a+frem);i++){const dx=(t.pts[i].lon-lon)*k,dy=t.pts[i].lat-lat,s=dx*dx+dy*dy;if(s<b){b=s;bi=i;}}return bi;};
 const ende=(kilder,a)=>{let m=-1;for(const id of kilder){if(!map.getSource(id))continue;for(const f of map.querySourceFeatures(id)){const g=f.geometry,ls=g.type==='LineString'?[g.coordinates]:g.type==='MultiLineString'?g.coordinates:[];for(const c of ls)for(const e of [c[0],c[c.length-1]])m=Math.max(m,naer(e[0],e[1],a));}}return m;};
@@ -72,7 +72,7 @@ const ro=async()=>{await mapIdle(20000);await new Promise(r=>setTimeout(r,1000))
 const maske=(lls,pad=14)=>{const mc=map.getCanvas(),dpr=mc.width/mc.clientWidth,sp=lls.map(l=>map.project(l));let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const p of sp){x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);y0=Math.min(y0,p.y);y1=Math.max(y1,p.y);}
  x0=Math.max(0,Math.floor((x0-pad)*dpr));y0=Math.max(0,Math.floor((y0-pad)*dpr));x1=Math.min(mc.width-1,Math.ceil((x1+pad)*dpr));y1=Math.min(mc.height-1,Math.ceil((y1+pad)*dpr));
  const w=Math.max(1,x1-x0+1),h=Math.max(1,y1-y0+1),c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.drawImage(mc,-x0,-y0);const d=g.getImageData(0,0,w,h).data,m=new Uint8Array(w*h);
- for(let i=0;i<w*h;i++){const r=d[i*4],gg=d[i*4+1],b=d[i*4+2];m[i]=r>205&&gg>135&&gg<215&&b<120&&r-b>110?1:0;}return {m,w,h,png:c.toDataURL('image/png')};};
+ for(let i=0;i<w*h;i++){const r=d[i*4],gg=d[i*4+1],b=d[i*4+2];m[i]=r>180&&gg<100&&b<80?1:0;}return {m,w,h,png:c.toDataURL('image/png')};};
 const dil=(M,r=2)=>{const o=new Uint8Array(M.w*M.h);for(let y=0;y<M.h;y++)for(let x=0;x<M.w;x++)if(M.m[y*M.w+x])for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){const yy=y+dy,xx=x+dx;if(yy>=0&&yy<M.h&&xx>=0&&xx<M.w)o[yy*M.w+xx]=1;}return o;};
 return {naer,ende,kamera,ro,maske,dil};})();`;
 
@@ -97,12 +97,12 @@ setPlaying(false);setCamMode('follow',{quiet:true});setProgress(p,true);M.kamera
 const a=locate(T,p*T.total)[0],i0=Math.max(1,a-30);paintRoute(T.cum[i0]/T.total,true);RP.shown=i0;state.progress=p;await M.ro();
 const mc=map.getCanvas(),dpr=mc.width/mc.clientWidth,c=document.createElement('canvas');c.width=mc.width;c.height=mc.height;const g=c.getContext('2d');g.drawImage(mc,0,0);const img=g.getImageData(0,0,c.width,c.height);
 const px=(x,y)=>{const X=Math.round(x*dpr),Y=Math.round(y*dpr);if(X<0||Y<0||X>=img.width||Y>=img.height)return null;const k=(Y*img.width+X)*4;return [img.data[k],img.data[k+1],img.data[k+2]];};
-const or=c=>!!c&&c[0]>205&&c[1]>135&&c[1]<215&&c[2]<120&&c[0]-c[2]>110;
+const rod=c=>!!c&&c[0]>180&&c[1]<100&&c[2]<80;
 // Bredden måles ved sporpunktet ca. 10 px fra skjøten langs sporet på hver side, på tvers av sporet der (ikke i en
 // rett linje fra skjøten, som havner utenfor linjen der sporet svinger).
 const pr=i=>map.project(new maplibregl.LngLat(T.pts[i].lon,T.pts[i].lat)),P=pr(i0);
 const ved=retn=>{let i=i0;while(i+retn>0&&i+retn<T.n-1&&Math.hypot(pr(i).x-P.x,pr(i).y-P.y)<10)i+=retn;return i;};
-const bredde=i=>{const m=pr(i),q=pr(i+1),Lq=Math.hypot(q.x-m.x,q.y-m.y)||1,ux=(q.x-m.x)/Lq,uy=(q.y-m.y)/Lq;let n=0,mid=null;for(let t=-14;t<=14;t+=1/dpr){const c=px(m.x-uy*t,m.y+ux*t);if(or(c)){n++;if(!mid||Math.abs(t)<Math.abs(mid.t))mid={t,c};}}return {b:n,farge:mid&&mid.c};};
+const bredde=i=>{const m=pr(i),q=pr(i+1),Lq=Math.hypot(q.x-m.x,q.y-m.y)||1,ux=(q.x-m.x)/Lq,uy=(q.y-m.y)/Lq;let n=0,mid=null;for(let t=-14;t<=14;t+=1/dpr){const c=px(m.x-uy*t,m.y+ux*t);if(rod(c)){n++;if(!mid||Math.abs(t)<Math.abs(mid.t))mid={t,c};}}return {b:n,farge:mid&&mid.c};};
 // Median av tre målinger på hver side (ved 10 px og ett punkt før og etter), så ett målepunkt ikke avgjør.
 const tre=i=>{const v=[i-1,i,i+1].map(bredde),b=v.map(x=>x.b).sort((x,y)=>x-y)[1];return v.find(x=>x.b===b);};
 const done1=tre(ved(-1)),hale=tre(ved(1));const R=M.maske([P,pr(ved(1)),pr(ved(-1))].map(x=>map.unproject(x)),40);

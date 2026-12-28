@@ -581,7 +581,7 @@ textarea.inp{min-height:76px;resize:vertical;display:block}
         <select class="sel" id="colorMode"><option value="progress">Rød</option><option value="ele">Høyde</option><option value="grade">Stigning</option><option value="speed">Fart</option><option value="hr">Puls</option></select>
       </div>
     </section>
-    <div class="hint" id="addHint" hidden><span id="addHintText">Trykk i kartet der rypene satt</span><button id="useTimeline" class="btn primary">Bruk posisjonen på tidslinjen</button><button id="cancelAdd" class="btn">Avbryt</button></div>
+    <div class="hint" id="addHint" hidden><span>Klikk i kartet for å plassere punktet</span><button id="cancelAdd" class="btn">Avbryt</button></div>
     <div class="hint" id="lostObs" hidden><span>Observasjonene fra fila ble ikke lagret.</span><button id="lostYes" class="btn primary">Legg inn</button><button id="lostNo" class="btn">Ikke legg inn</button></div>
     <div class="loading" id="loading" hidden><i class="spin"></i><span id="loadingText">Laster</span></div>
     <div class="tip" id="tip" hidden></div>
@@ -1230,7 +1230,7 @@ async function seedSamples(){
 }
 
 /* ---------- state ---------- */
-const state={view:'log',trips:[],allObs:[],season:'all',heat:false,anaOpen:false,ana:{species:'all',dog:'all'},addKind:'rype',trip:null,T:null,pois:[],progress:1,playing:false,duration:40,camMode:'overview',cam:null,camDirty:false,orbitT:0,
+const state={view:'log',trips:[],allObs:[],season:'all',heat:false,anaOpen:false,ana:{species:'all',dog:'all'},trip:null,T:null,pois:[],progress:1,playing:false,duration:40,camMode:'overview',cam:null,camDirty:false,orbitT:0,
   kurve:'ele',basemap:'sat',light:'day',exag:1.5,terrainOn:true,colorMode:'progress',addMode:false,openPoi:null,exporting:false,cancelExport:false,eleFromTerrain:false};
 let map,posMarker,poiMarkers=[],styleReady=false;
 
@@ -1972,10 +1972,10 @@ async function openCinema(p){
 function closeCinema(){const c=$('#cinema');c.hidden=true;c.innerHTML='';}
 
 /* add / edit observation */
-function startAdd(kind='rype'){
-  if(TLF.matches){startFlytt({...posAt(state.T,state.progress*state.T.total),kind},ll=>editPoi(null,settSted(freshObs(ll.lat,ll.lng,null,'drone'),ll)));return;}
-  state.addMode=true;state.addKind=kind;$('#addHintText').textContent=kind==='rype'?'Trykk i kartet der rypene satt':'Klikk i kartet for å plassere punktet';$('#useTimeline').hidden=kind!=='rype';$('#stage').classList.add('adding');$('#addHint').hidden=false;$(kind==='rype'?'#addPoiBtn':'#addOtherBtn').classList.add('on');}
-function stopAdd(){state.addMode=false;$('#stage').classList.remove('adding');$('#addHint').hidden=true;$('#addPoiBtn').classList.remove('on');$('#addOtherBtn').classList.remove('on');}
+function startAdd(){
+  if(TLF.matches){startFlytt({...posAt(state.T,state.progress*state.T.total),kind:'other'},ll=>editPoi(null,settSted(freshObs(ll.lat,ll.lng,null,'drone'),ll)));return;}
+  state.addMode=true;$('#stage').classList.add('adding');$('#addHint').hidden=false;$('#addOtherBtn').classList.add('on');}
+function stopAdd(){state.addMode=false;$('#stage').classList.remove('adding');$('#addHint').hidden=true;$('#addOtherBtn').classList.remove('on');}
 let editing=null,pendingMedia;
 function fillKindSelect(){$('#fKind').innerHTML=Object.entries(KINDS).filter(([k])=>k!=='rype').map(([k,v])=>`<option value="${k}">${v.label}</option>`).join('');}
 function syncGameFields(){const g=$('#fKind').value==='vilt';$('#gameFields').hidden=!g;$('#dogRow').hidden=!g;}
@@ -2041,7 +2041,6 @@ function onMapClick(e){
   }
   if(!state.T)return;
   if(state.addMode){
-    if(state.addKind==='rype'){treffPaaSted(e.lngLat);return;}
     stopAdd();const {pos,d}=obsAtPoint(e.lngLat);editPoi(null,freshObs(pos.lat,pos.lon,d,'drone'));
     return;
   }
@@ -3249,7 +3248,7 @@ function bindUI(){
   /* på iPhone gjør accept .gpx-, .tcx- og .fit-filer grå i Filer-appen. Filtypen sjekkes uansett når fila leses. */
   if(matchMedia('(pointer: coarse)').matches)$('#gpxInput').removeAttribute('accept');
   $('#gpxInput').addEventListener('change',e=>{const f=e.target.files[0];if(f)beginNewTrip(f);e.target.value='';});
-  $('#addPoiBtn').addEventListener('click',nyttTreff);$('#addOtherBtn').addEventListener('click',()=>state.addMode?stopAdd():startAdd('other'));$('#cancelAdd').addEventListener('click',stopAdd);$('#lostYes').addEventListener('click',addLostObs);$('#lostNo').addEventListener('click',dismissLostObs);$('#useTimeline').addEventListener('click',treffVedMarkor);
+  $('#addPoiBtn').addEventListener('click',nyttTreff);$('#addOtherBtn').addEventListener('click',()=>state.addMode?stopAdd():startAdd());$('#cancelAdd').addEventListener('click',stopAdd);$('#lostYes').addEventListener('click',addLostObs);$('#lostNo').addEventListener('click',dismissLostObs);
   $('#presentBtn').addEventListener('click',()=>setPresent(true));$('#exitPresent').addEventListener('click',()=>setPresent(false));
   $('#exportBtn').addEventListener('click',openExport);
   $('#panelToggle').addEventListener('click',()=>$('#side').classList.toggle('open'));
