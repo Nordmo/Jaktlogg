@@ -117,6 +117,8 @@ small{font-size:inherit}
 .poi-mk.pending{pointer-events:none;visibility:hidden}
 .poi-mk.pop .mk{animation:merkInn .5s cubic-bezier(.2,1.5,.4,1) both}
 .pos-mk{width:26px;height:26px;border-radius:50%;background:var(--rute);border:5px solid #fff;box-shadow:0 0 0 2px #1b201e;pointer-events:none}
+/* ryper som letter fra et treff (Fugl) */
+.flokk{position:absolute;left:0;top:0;width:560px;height:420px;z-index:1;pointer-events:none;will-change:transform}
 @keyframes merkInn{0%{transform:translateY(16px) scale(.5);opacity:0}100%{transform:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){.poi-mk.pop .mk{animation:none}.spin{animation-duration:3s}}
 
@@ -1373,22 +1375,190 @@ function setCamMode(m,{quiet=false}={}){
   if(m==='orbit')state.orbitT=0;
 }
 
+/* ---------- rypa ---------- */
+/* Rypa: én 3D-modell for film, telefon og nettleser. Ingen avhengigheter.
+   Modellen ligger i hvilestilling (x fram, y opp, z ut til siden, 1 enhet er omtrent 19 cm), og vingene bøyes i vertex-shaderen.
+   Rype.stilling(t,fase) gir vingene for et tidspunkt. RypeTegner tegner fugler på et eget, gjennomsiktig WebGL-lerret. */
+const Rype={
+  LIRYPE:0,FJELLRYPE:1,
+  art(navn){return navn==='Fjellrype'?1:0;},
+  drakt(p){return p==='hvit'?1:0;}, // 'hvit' | 'brunspraglet' | null. Ikke registrert tegnes som brunspraglet.
+  SVART_STJERT_I_HVIT:1, // 1: svarte ytre stjertfjær også i vinterdrakt, valgt av Martin. 0: helt hvit.
+  /* Raske slag når den letter, så glidning på bøyde vinger, og et par slag til. takt er slag i sekundet. */
+  stilling(t,fase=0,takt=5.2){
+    const s=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x);},g=s(1.25,1.6,t)*(1-s(2.35,2.6,t)),w=t*takt*6.2832+fase,k=1-g;
+    // Nedslaget er kraftig med strak vinge, opp-slaget trekker håndvingen inn.
+    const arm=.2+.82*Math.sin(w),hand=.05+1.02*Math.sin(w-.75),trekk=Math.max(0,Math.cos(w-.25))**1.3;
+    return {arm:arm*k+.13*g,hand:hand*k-.3*g,trekk:trekk*k*.85,vri:-Math.cos(w)*.34*k,spredt:.55+.45*Math.max(0,-Math.cos(w))*k+.1*g};
+  },
+  nett(){
+    if(this._n)return this._n;const v=[],I=[];let n=0;const pkt=(x,y,z,nx,ny,nz,del,side,a,b)=>{v.push(x,y,z,nx,ny,nz,del,side,a,b);return n++;};
+    // En flate fra f(i,j), med normaler fra nabopunktene.
+    const flate=(A,B,f,del,side,uv)=>{const o=n;for(let i=0;i<=A;i++)for(let j=0;j<=B;j++){const p=f(i/A,j/B),e=1e-3,a=f(Math.min(1,i/A+e),j/B),b=f(Math.max(0,i/A-e),j/B),c=f(i/A,j/B+e),d=f(i/A,j/B-e),u=[a[0]-b[0],a[1]-b[1],a[2]-b[2]],w=[c[0]-d[0],c[1]-d[1],c[2]-d[2]];let N=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]];const l=Math.hypot(...N)||1;const q=uv(i/A,j/B);pkt(...p,...N.map(x=>x/l),del,side,...q);}
+      for(let i=0;i<A;i++)for(let j=0;j<B;j++){const a=o+i*(B+1)+j;I.push(a,a+B+1,a+1,a+1,a+B+1,a+B+2);}};
+    const kurve=(K,u)=>{const x=u*(K.length-1),i=Math.min(K.length-2,x|0),t=x-i,P=k=>K[Math.max(0,Math.min(K.length-1,k))],a=P(i-1),b=P(i),c=P(i+1),d=P(i+2);return b.map((_,k)=>.5*(2*b[k]+(c[k]-a[k])*t+(2*a[k]-5*b[k]+4*c[k]-d[k])*t*t+(3*b[k]-a[k]-3*c[k]+d[k])*t*t*t));};
+    // Kroppen: lubben, dypt bryst, kort hals, lite rundt hode. [x, midt y, høyde opp, høyde ned, bredde]
+    const K=[[-.88,.055,.012,.012,.03],[-.72,.05,.06,.07,.1],[-.5,.035,.125,.15,.175],[-.25,.02,.18,.225,.24],[0,.005,.215,.275,.28],[.22,0,.22,.285,.285],[.4,.02,.215,.265,.262],[.5,.06,.195,.225,.22],[.585,.105,.17,.175,.178],[.67,.14,.152,.148,.158],[.76,.15,.135,.125,.142],[.835,.142,.092,.092,.1],[.87,.13,.025,.03,.03]];
+    flate(48,28,(u,w)=>{const k=kurve(K,u),g=w*Math.PI*2,s=Math.sin(g),c=Math.cos(g);return [k[0],k[1]+(s>0?k[2]:k[3])*s,k[4]*c];},0,0,(u,w)=>[u,w]);
+    // Nebb, øyne, øyekam og fjærkledde føtter
+    flate(5,8,(u,w)=>{const g=w*Math.PI*2,r=.036*Math.sqrt(Math.max(0,1-u*.98)),x=.845+u*.09;return [x,.125-.028*u*u+Math.sin(g)*r*(Math.sin(g)>0?1.15:.75),Math.cos(g)*r*.8];},4,0,(u,w)=>[u,w]);
+    const kule=(x,y,z,a,b,c,del,side)=>flate(6,8,(u,w)=>{const p=u*Math.PI,g=w*Math.PI*2;return [x-Math.cos(p)*a,y+Math.sin(p)*Math.sin(g)*b,z+Math.sin(p)*Math.cos(g)*c];},del,side,(u,w)=>[u,w]);
+    for(const s of [-1,1]){kule(.745,.178,s*.132,.026,.026,.016,5,s);flate(6,2,(u,w)=>{const g=.5+u*2.1;return [.742+Math.cos(g)*(.04+w*.022),.182+Math.sin(g)*(.034+w*.024),s*(.137-w*.018)];},6,s,(u,w)=>[u,w]);kule(-.34,-.17,s*.075,.17,.05,.045,7,s);}
+    // Fjær: en smal flate med avrundet spiss. Grunnen og spissen er gitt i vingens plan (x, avstand ut fra skulderen).
+    const fjaer=(b,t,br,y,del,side,id,krum=.012,plan)=>{const dx=t[0]-b[0],dz=t[1]-b[1],L=Math.hypot(dx,dz)||1,px=-dz/L,pz=dx/L;const o=n,A=8,B=2;for(let i=0;i<=A;i++){const u=1-(1-i/A)**1.9,w=br*Math.min(1,.45+u*1.6)*(u>.74?Math.sqrt(Math.max(0,1-((u-.74)/.26)**2)):1);for(let j=0;j<=B;j++){const q=j-1;pkt(b[0]+dx*u+px*w*q,y+krum*(1-q*q)-.03*u*u,(b[1]+dz*u+pz*w*q)*(plan?1:1),0,1,0,del,side,id+Math.min(.999,u),q);}}
+      for(let i=0;i<A;i++)for(let j=0;j<B;j++){const a=o+i*(B+1)+j;I.push(a,a+B+1,a+1,a+1,a+B+1,a+B+2);}};
+    const lead=l=>l<.62?.33+.13*Math.sin(Math.min(1,l/.62)*1.5708):.46-.2*((l-.62)/.4)**1.6;
+    const H=[[-.4,.66],[-.41,.81],[-.395,.95],[-.355,1.08],[-.29,1.2],[-.2,1.3],[-.095,1.375],[.015,1.42],[.12,1.425],[.215,1.36]];
+    for(const s of [-1,1]){
+      for(let k=0;k<12;k++){const l=.02+k*.052;fjaer([.14,l],[-.38-.03*Math.sin(k*.3),l+.012*k*.6-.02],.05,.012+k*.0006,1,s,k);}               // armsvingfjær
+      for(let k=0;k<10;k++){const f=k/9;fjaer([lead(.6+.34*f)-.09,.6+.34*f],H[k],.062-.014*f,.01-k*.0012,1,s,20+k);}                                    // håndsvingfjær
+      for(let k=0;k<13;k++){const l=.0+k*.052;fjaer([lead(l)-.09,l],[-.14,l+.02],.052,.026,2,s,k);}                                                   // store dekkfjær
+      for(let k=0;k<8;k++){const f=k/7;fjaer([lead(.62+.3*f)-.05,.62+.3*f],[H[k+1][0]*.35+.14,.62+(H[k+1][1]-.62)*.62],.056-.012*f,.022,2,s,20+k);}
+      for(let k=0;k<14;k++){const l=-.01+k*.05;fjaer([lead(l)-.03,l],[.07,l+.015],.05,.04,2,s,40+k);}                                                // små dekkfjær
+      // Forkanten har tykkelse og smalner av mot vingespissen.
+      flate(22,8,(u,w)=>{const l=u*1.02,f=l<.62?.33+.13*Math.sin(Math.min(1,l/.62)*1.5708):.46-.2*((l-.62)/.4)**1.6,c=.2*(1-u*.72),g=w*Math.PI*2,y=.034*(1-u*.8);return [f-c/2+Math.cos(g)*c/2,.024+Math.sin(g)*y,l];},7,s,(u,w)=>[u,w]);
+    }
+    for(let k=0;k<13;k++){const a=(k-6)/6,g=a*.62;fjaer([-.6,a*.045],[-.62-Math.cos(g)*.62,Math.sin(g)*.62],.062,.05+.012*(1-Math.abs(a)),3,Math.sign(a)||1,k,.006);} // stjert
+    return this._n={v:new Float32Array(v),i:new Uint16Array(I),n};
+  },
+  /* Felles GLSL. Vertex: rypePunkt() bøyer og flytter. Fragment: rypeFarge() gir fjærdrakten. */
+  VERT:`in vec3 rp;in vec3 rn;in vec4 rm;uniform vec3 O,F,U,H;uniform float str;uniform vec4 V;uniform float vri;out vec3 rP;out vec3 rL;out vec3 rN;out vec4 rM;
+vec3 boy(vec3 p,float s){float t=smoothstep(.55,1.,p.z)*V.z,l=p.z*(1.-.3*t),x=p.x-t*.42*max(0.,p.z-.5)-.02*p.z,y=.13,z=.15,a=0.;for(int i=0;i<8;i++){float q=(float(i)+.5)/8.*l;a=mix(V.x,V.y,smoothstep(.42,.82,q))-V.w*.22*q*q;y+=sin(a)*l/8.;z+=cos(a)*l/8.;}
+ float tw=vri*smoothstep(0.,.9,p.z);float yy=p.y+(x-.2)*tw+.05*(1.-pow((x-.05)/.45,2.))*.6;return vec3(x,y+cos(a)*yy,(z-sin(a)*yy)*s);}
+vec3 rypePunkt(){float d=floor(rm.x+.5),s=rm.y;vec3 p=rp,n=rn;bool vinge=d==1.||d==2.||(d==7.&&rp.y>-.1);if(vinge){float e=.01;p=boy(rp,s);vec3 a=boy(rp+vec3(e,0,0),s)-p,b=boy(rp+vec3(0,0,e),s)-p,m=normalize(cross(b,a))*s;if(d==7.)n=normalize(a/e*rn.x+m*rn.y*2.);else n=m;
+  float q=rm.w;n=normalize(n+normalize(a)*0.+normalize(b)*s*q*.0);}
+ if(d==3.){float k=mix(.45,1.,V.w);vec2 r=vec2(rp.x+.6,rp.z);float g=atan(r.y,-r.x)*k,l=length(r);p=vec3(-.6-cos(g)*l,rp.y+.05*sin(g)*sin(g)*0.-.1*abs(rp.z)*k,sin(g)*l);n=vec3(0,1,0);}
+ rL=rp;rM=rm;rN=normalize(F*n.x+U*n.y+H*n.z);rP=O+(F*p.x+U*p.y+H*p.z)*str;return rP;}
+`,
+  FRAG:`in vec3 rP;in vec3 rL;in vec3 rN;in vec4 rM;uniform float hvit,art,frø,stjert;
+float rh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float rs(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(rh(i),rh(i+vec2(1,0)),f.x),mix(rh(i+vec2(0,1)),rh(i+vec2(1,1)),f.x),f.y);}
+/* Én fjær på kroppen: tverrvatret brunt med lys kant, og her og der en hvit fjær. */
+vec2 rCelle(vec2 g,out vec2 f){float r=floor(g.x);for(int i=0;i<2;i++){float y=g.y+.5*mod(r,2.);f=vec2(g.x-r,fract(y)-.5);if(f.x>1.||f.x*f.x*.95+f.y*f.y*3.6<1.)return vec2(r,floor(y));r+=1.;}f.x=0.;return vec2(r,floor(g.y+.5*mod(r,2.)));}
+vec3 rFjaer(vec2 q,float fin,out float kant,out float n){vec2 f,c=rCelle(q,f);n=rh(c+frø);float d=sqrt(max(0.,f.x)*max(0.,f.x)*.95+f.y*f.y*3.6);
+ kant=smoothstep(.72,.97,d);float b=smoothstep(-.35,.35,sin(f.x*12.5+n*6.+f.y*f.y*5.+(rs(q*3.)-.5)*3.));vec3 m=mix(vec3(.034,.019,.011),vec3(.055,.05,.045),art),l=mix(vec3(.23,.095,.034),vec3(.2,.175,.145),art),s=mix(vec3(.4,.26,.125),vec3(.4,.375,.33),art);
+ l*=.75+.55*n;vec3 k=mix(mix(m,l,b),mix(m,l,.62),fin);return mix(k,s,kant*.38*(1.-fin*.6));}
+vec4 rypeFarge(){float d=floor(rM.x+.5),u=fract(rM.z),id=floor(rM.z),q=rM.w,gj=0.;vec3 hv=vec3(.88,.885,.9),k=hv;float fw=max(length(fwidth(rL.xz)),1e-4),fin=smoothstep(.02,.075,fw);
+ if(d==1.||d==2.||d==3.){float sk=smoothstep(.09,.02,abs(q))*(1.-fin),ka=smoothstep(.72,1.,abs(q));k=hv*(1.-.3*ka*(1.-fin*.5))*(1.-.2*(1.-smoothstep(0.,.25,u))*float(d==1.));k*=.95+.06*rh(vec2(id,d));
+  if(d==1.&&id>=20.)k=mix(k,vec3(.25,.23,.22),sk*.65*(1.-hvit*.55));gj=d==1.?.55:.2;}
+ if(d==3.){vec3 sv=vec3(.022,.02,.022)*(1.+.8*smoothstep(.6,1.,abs(q))*(1.-fin))+vec3(.3)*smoothstep(.93,1.,u);float mi=step(abs(id-6.),.5)*hvit;k=mix(k,sv,mix(1.,stjert*(1.-mi),hvit));gj=.15;}
+ if(d==0.){float g=rM.w*6.28318,sn=sin(g),x=rL.x;vec2 c=vec2((.95-x)*17.,rM.w*21.);float ka,n;vec3 b=rFjaer(c,fin,ka,n);n=fract(n*7.13);
+  float buk=smoothstep(-.1,-.62,sn+.5*(n-.5)+.75*smoothstep(.25,.62,x)),fl=step(.93-.3*rs(vec2(x*4.,rM.w*9.)+frø),n);
+  b=mix(b,b*mix(vec3(1.25,.95,.8),vec3(1.1),art),smoothstep(.4,.6,x));vec3 h=hv*(1.-.06*ka*(1.-fin))*(.97+.03*n);k=mix(b,h,max(buk,fl*(.92-.3*fin)*(1.-smoothstep(.5,.6,x))));k=mix(k,h,hvit);}
+ if(d==2.&&hvit<.5){float ka,n;vec3 b=rFjaer(vec2(u*1.9+id*3.,q*.49),fin,ka,n);float inn=smoothstep(.42,.16,rL.z+.12*(rh(vec2(id,3.)+frø)-.5));k=mix(k,b,inn);}
+ if(d==7.&&rL.y>-.1&&hvit<.5){float ka,n;vec3 b=rFjaer(vec2(.5-rL.x,rL.z)*vec2(16.,20.),fin,ka,n);k=mix(k,b,smoothstep(.3,.08,rL.z)*step(0.,rL.y));}
+ if(d==4.)k=vec3(.03,.028,.03);if(d==5.)k=vec3(.012,.01,.01);if(d==6.)k=mix(vec3(.62,.05,.025),hv,hvit);
+ return vec4(k,gj);}
+`,
+  /* Knytter nettet til et program. */
+  last(gl,p){const N=this.nett(),a=gl.createVertexArray();gl.bindVertexArray(a);const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,N.v,gl.STATIC_DRAW);for(const [k,s,o] of [['rp',3,0],['rn',3,12],['rm',4,24]]){const l=gl.getAttribLocation(p,k);if(l<0)continue;gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,s,gl.FLOAT,false,40,o);}
+    const e=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,e);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,N.i,gl.STATIC_DRAW);gl.bindVertexArray(null);return {vao:a,n:N.i.length};},
+};
+/* Tegner fugler på et gjennomsiktig lerret. fugler: [{x,y,str,retning,stig,kreng,t,fase,art,plumage}] med x,y i lerretets piksler, str er piksler per modellenhet
+   (hele fuglen er omtrent 2,2 enheter lang og 3,2 bred), retning 0 er mot høyre og går mot klokka sett ovenfra. */
+class RypeTegner{
+  constructor(lerret){
+    this.c=lerret;const gl=this.gl=lerret.getContext('webgl2',{alpha:true,antialias:true,premultipliedAlpha:true,preserveDrawingBuffer:true});if(!gl)throw new Error('WebGL 2 mangler');
+    const h='#version 300 es\nprecision highp float;precision highp int;\n',f=s=>s.replace(/frø/g,'fro'),S=(t,s)=>{const x=gl.createShader(t);gl.shaderSource(x,f(h+s));gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(x));return x;},p=this.p=gl.createProgram();
+    gl.attachShader(p,S(gl.VERTEX_SHADER,Rype.VERT+'uniform vec2 px;uniform float vip;void main(){vec3 q=rypePunkt();float c=cos(vip),s=sin(vip);vec3 v=vec3(q.x,q.y*c-q.z*s,q.y*s+q.z*c);gl_Position=vec4(v.xy/px*2.,-v.z/4000.,1.);}'));
+    gl.attachShader(p,S(gl.FRAGMENT_SHADER,Rype.FRAG+'uniform vec3 sol,blikk;out vec4 o;void main(){vec4 k=rypeFarge();vec3 n=normalize(rN);if(dot(n,blikk)<0.)n=-n;float d=dot(n,sol),l=max(0.,d*.85+.15)+max(0.,-d)*k.a*.6;vec3 c=k.rgb*(vec3(1.,.95,.87)*l*.72+mix(vec3(.13,.14,.17),vec3(.27,.31,.39),n.y*.5+.5));o=vec4(pow(c,vec3(1./2.2)),1.);}'));
+    gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));this.m=Rype.last(gl,p);const L={};this.u=k=>L[k]??=gl.getUniformLocation(p,f(k));}
+  tegn(fugler,{vipp=.42,sol=[-.45,.75,.5]}={}){
+    const gl=this.gl,u=this.u,W=this.c.width,B=this.c.height,l=Math.hypot(...sol);gl.viewport(0,0,W,B);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.useProgram(this.p);gl.bindVertexArray(this.m.vao);
+    gl.uniform2f(u('px'),W,B);gl.uniform1f(u('vip'),vipp);gl.uniform3fv(u('sol'),sol.map(v=>v/l));gl.uniform3f(u('blikk'),0,Math.sin(vipp),Math.cos(vipp));
+    for(const f of fugler){const s=Rype.stilling(f.t,f.fase||0),r=f.retning||0,e=f.stig||0,k=f.kreng||0,F=[Math.cos(r)*Math.cos(e),Math.sin(e),-Math.sin(r)*Math.cos(e)],h=[Math.sin(r),0,Math.cos(r)],U0=[-Math.cos(r)*Math.sin(e),Math.cos(e),Math.sin(r)*Math.sin(e)],H=h.map((v,i)=>v*Math.cos(k)+U0[i]*Math.sin(k)),U=U0.map((v,i)=>v*Math.cos(k)-h[i]*Math.sin(k));
+      const X=(f.x-W/2),Y=(B/2-f.y)/Math.cos(vipp);gl.uniform3f(u('O'),X,Y,0);gl.uniform3fv(u('F'),F);gl.uniform3fv(u('U'),U);gl.uniform3fv(u('H'),H);gl.uniform1f(u('str'),f.str);gl.uniform4f(u('V'),s.arm,s.hand,s.trekk,s.spredt);gl.uniform1f(u('vri'),s.vri);
+      gl.uniform1f(u('hvit'),Rype.drakt(f.plumage));gl.uniform1f(u('art'),Rype.art(f.art));gl.uniform1f(u('frø'),(f.fase||0)*7);gl.uniform1f(u('stjert'),f.svartStjert??Rype.SVART_STJERT_I_HVIT);gl.drawElements(gl.TRIANGLES,this.m.n,gl.UNSIGNED_SHORT,0);}
+  }
+}
+
+/* ---------- ryper som letter ---------- */
+/* Ryper som letter fra et treff, og fjær for dem som er felt. Selve rypa er 3D-modellen over, den samme som i filmen.
+   flokk() lager banene og tegn() gir samme bilde for samme tid. */
+const Flokk={
+  FJAER:{hvit:['#fff','#eef0f1'],Lirype:['#7a4526','#fff'],Fjellrype:['#6f6a62','#fff']},
+  HOYDE:.5,/* hvor mye vi ser ovenfra, i radianer */
+  VARIGHET:2.3,
+  tilfeldig(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};},
+  flokk({antall,felt=0,art,drakt,fro=1,side=1}){
+    const R=this.tilfeldig(fro),n=Math.min(10,Math.max(0,antall-felt)),fugler=[],fjaer=[];
+    for(let i=0;i<n;i++)fugler.push({t0:i*Math.min(.15,.8/n)+R()*.05,az:(side>0?.12:Math.PI-.12)+side*(.02+(n>1?(i*3%n)/(n-1):.4)*1.35+R()*.12),sving:side*(R()-.35)*.5,fart:112+R()*62,topp:80+R()*120,fase:R()*6.28,str:.9+R()*.16});
+    for(let i=0;i<Math.min(16,felt*8);i++)fjaer.push({t0:R()*.1,x:(R()-.5)*78,y:34+R()*50,sv:7+R()*13,fr:2.1+R()*1.3,fase:R()*6.28,rot:R()*6.28,str:.55+R()*.6,fall:24+R()*16,mork:R()<.5});
+    return {fugler,fjaer,art,drakt:drakt==='hvit'?drakt:null,varighet:Math.max(n?this.VARIGHET:0,felt?3.4:0)};
+  },
+  bane(f,t){
+    const u=Math.max(0,t),v=f.fart*(u+.35*(Math.exp(-u*3)-1)/3*1.6),az=f.az+f.sving*u*.6;
+    return {x:Math.cos(az)*v,y:Math.sin(az)*v*1.05,z:f.topp*(1-Math.exp(-u*2)),az:az+f.sving*u*.6};
+  },
+  /* Ett WebGL-lerret deles av alle flokkene. Mangler WebGL 2, vises treffet uten ryper. */
+  tegner(w,h){
+    if(this._t===undefined)try{this._t=new RypeTegner(document.createElement('canvas'));}catch(e){this._t=null;}
+    if(this._t&&(this._t.c.width!==w||this._t.c.height!==h)){this._t.c.width=w;this._t.c.height=h;}
+    return this._t;
+  },
+  /* g har origo i treffet og skala P. B og H er størrelsen på lerretet, og X, Y er treffets plass i det. */
+  tegn(g,F,t,{P,B,H,X,Y}){
+    const E=this.HOYDE,se=Math.sin(E),ce=Math.cos(E),skjerm=p=>{const d=1/(1+p.y/420);return [p.x*d,-(p.z*ce+p.y*se)*d,d];},ut=Math.min(1,Math.max(0,(this.VARIGHET-t)*2.5));
+    if(t<.5){const k=t/.5;g.globalAlpha=(1-k)*.9;g.lineWidth=2.5*(1-k)+.5;g.strokeStyle='#fff';g.beginPath();g.ellipse(0,0,14+34*k,(14+34*k)*.62,0,0,7);g.stroke();}
+    const L=ut?F.fugler.map(f=>({f,u:t-f.t0})).filter(q=>q.u>0).map(q=>({...q,p:this.bane(q.f,q.u)})).sort((a,b)=>b.p.y-a.p.y):[];
+    for(const q of L){const [x,y,d]=skjerm({...q.p,z:0}),h=q.p.z/90;g.globalAlpha=.24*Math.max(0,1-h*.55)*Math.min(1,q.u*8)*ut;g.fillStyle='#000';g.beginPath();g.ellipse(x,y,14*d*(1+h*.4),6*d*(1+h*.4),0,0,7);g.fill();}
+    const T=L.length&&this.tegner(B*P,H*P);
+    if(T){T.tegn(L.map(q=>{const a=this.bane(q.f,q.u-.02),b=this.bane(q.f,q.u+.02),[x,y,d]=skjerm(q.p);
+        return {x:(X+x)*P,y:(Y+y)*P,str:27*P*q.f.str*d*(.45+.55*Math.min(1,q.u*5)),retning:q.p.az,stig:Math.atan2(b.z-a.z,Math.hypot(b.x-a.x,b.y-a.y))*.8,kreng:-q.f.sving*.9,t:q.u,fase:q.f.fase,art:F.art,plumage:F.drakt};}),{vipp:E});
+      /* Bare feltet rundt fuglene kopieres. En hvit rype får en myk kant, så den synes på snø. */
+      const Q=L.map(q=>skjerm(q.p)),v=(i,m)=>Math[m](...Q.map(q=>q[i])),x0=Math.max(0,Math.floor(X+v(0,'min')-52)),y0=Math.max(0,Math.floor(Y+v(1,'min')-52)),w=Math.min(B,X+v(0,'max')+52)-x0|0,h=Math.min(H,Y+v(1,'max')+52)-y0|0;
+      if(w>0&&h>0){g.globalAlpha=ut;if(F.drakt){g.shadowColor='rgba(16,22,26,.5)';g.shadowBlur=2.5*P;}g.drawImage(T.c,x0*P,y0*P,w*P,h*P,x0-X,y0-Y,w,h);g.shadowBlur=0;g.shadowColor='transparent';}}
+    const farger=this.FJAER[F.drakt||(F.art==='Fjellrype'?F.art:'Lirype')];
+    for(const f of F.fjaer){const u=t-f.t0;if(u<0||u>3.3)continue;const v=1-Math.exp(-u*7),x=f.x*v+Math.sin(u*f.fr+f.fase)*f.sv*Math.min(1,u*1.5),y=-f.y*v+Math.max(0,u-.25)*f.fall;
+      g.save();g.translate(x,y);g.rotate(f.rot+Math.cos(u*f.fr+f.fase)*.75+(1-v)*3);g.scale(f.str*(.35+.65*Math.abs(Math.cos(u*f.fr*.8+f.fase))),f.str);g.globalAlpha=Math.min(1,u*10)*Math.min(1,(3.3-u)*1.7);this.fjaer(g,farger[f.mork?0:1]);g.restore();}
+    g.globalAlpha=1;
+  },
+  fjaer(g,farge){
+    g.beginPath();g.moveTo(1,-13);g.bezierCurveTo(7,-8,6.5,2,3,7);g.lineTo(1.8,5);g.lineTo(2.2,9);g.bezierCurveTo(1,11,-1,11.5,-2.5,11);g.lineTo(-3.2,7.5);g.lineTo(-4.2,8);g.bezierCurveTo(-6.5,1,-4.5,-8,1,-13);g.closePath();
+    g.fillStyle=farge;g.fill();g.strokeStyle='rgba(27,32,30,.45)';g.lineWidth=.8;g.stroke();g.beginPath();g.moveTo(1,-12);g.quadraticCurveTo(.8,2,-2,16);g.stroke();
+  },
+};
+/* Et lite lerret over kartet for hvert treff. Det følger treffet når kartet flyttes, og fjernes når rypene er borte. */
+const Fugl={
+  aktive:new Set(),B:560,H:420,Y:340,
+  rolig:()=>matchMedia('(prefers-reduced-motion:reduce)').matches,
+  P:()=>Math.min(2,devicePixelRatio||1),
+  /* lager WebGL-programmet før det trengs, så avspillingen ikke hakker ved første treff */
+  klar(){if(!this.rolig()&&state.pois.some(p=>p.kind==='rype'&&!isPending(p)))setTimeout(()=>Flokk.tegner(this.B*this.P(),this.H*this.P()),0);},
+  letter(p){
+    if(this.rolig()||!map||state.exporting||p.kind!=='rype'||isPending(p))return;
+    const P=this.P(),n=p.count||1,F=Flokk.flokk({antall:n,felt:p.outcome==='traff'?clamp(p.shot||0,0,n):0,art:p.species,drakt:p.plumage,fro:hashStr(p.id),side:map.project([p.lon,p.lat]).x<map.getContainer().clientWidth/2?1:-1}),c=document.createElement('canvas');
+    c.className='flokk';c.dataset.fugler=F.fugler.length;c.dataset.fjaer=F.fjaer.length;c.width=this.B*P;c.height=this.H*P;c.setAttribute('aria-hidden','true');$('#stage').append(c);
+    this.aktive.add({c,P,g:c.getContext('2d'),ll:[p.lon,p.lat],t0:null,F});if(this.aktive.size===1)requestAnimationFrame(t=>this.bilde(t));
+  },
+  bilde(t){
+    for(const a of this.aktive){a.t0??=t;const s=(t-a.t0)/1000,P=a.P;if(s>a.F.varighet||!state.T){a.c.remove();this.aktive.delete(a);continue;}
+      const q=map.project(a.ll);a.c.style.transform=`translate(${(q.x-this.B/2).toFixed(1)}px,${(q.y-this.Y).toFixed(1)}px)`;
+      a.g.setTransform(1,0,0,1,0,0);a.g.clearRect(0,0,a.c.width,a.c.height);a.g.setTransform(P,0,0,P,this.B/2*P,this.Y*P);Flokk.tegn(a.g,a.F,s,{P,B:this.B,H:this.H,X:this.B/2,Y:this.Y});}
+    if(this.aktive.size)requestAnimationFrame(t=>this.bilde(t));
+  },
+};
+/* Tempoet inn mot et treff: fullt tempo til ett sekund før, 30 % ved treffet, og fullt igjen et halvt sekund etter.
+   Det avhenger bare av stedet på ruten, så forløpet er likt hver gang. sek er lengden på avspillingen. */
+function tempoVedTreff(f,treff,sek){let v=1;for(const h of treff){const d=(h-f)*sek,x=d>=0?d/1:-d/.5;if(x<1)v=Math.min(v,.3+.7*x*x*(3-2*x));}return v;}
+
 /* ---------- live loop ---------- */
 let lastT=performance.now();
 function tick(now){
   const dt=Math.min(.1,(now-lastT)/1000);lastT=now;
   if(state.view==='trip'&&state.T&&!state.exporting){
-    if(state.playing){const pc=state.pace;let p=state.progress+dt/state.duration*(pc?pc.total/pc.dens(state.progress):1);if(p>=1){p=1;setPlaying(false);}setProgress(p);}
+    if(state.playing){let p=state.progress+dt/state.duration*tempoVedTreff(state.progress,state.treff,state.duration);if(p>=1){p=1;setPlaying(false);}setProgress(p);}
     const m=state.camMode;if(m==='orbit')state.orbitT+=dt;
     const driven=['follow','drone','side','orbit','top'].includes(m)&&(state.playing||state.camDirty||m==='orbit');
     if(driven){let target=camFor(m,state.progress,state.orbitT);
-      if(m!=='top'){const pc=state.pace,sp=1/state.duration*(pc?pc.total/pc.dens(state.progress):1),pa=Math.min(1,state.progress+(state.playing?sp*0.9:0));
+      if(m!=='top'){const sp=1/state.duration*tempoVedTreff(state.progress,state.treff,state.duration),pa=Math.min(1,state.progress+(state.playing?sp*0.9:0));
         if(!state.adjAt||now-state.adjAt>220){state.adjAt=now;state.adjTarget=chooseAdj({cam:target,tg:viewTargets(state.progress)},state.playing?{cam:camFor(m,pa,state.orbitT+0.9),tg:viewTargets(pa)}:null,state.adjTarget);}
         state.adj=stepAdj(state.adj,state.adjTarget,dt);target=applyAdj(target,state.adj);}if(!state.cam)state.cam=curCam();const k=1-Math.exp(-dt*(state.playing?5:3));state.cam=lerpCam(state.cam,target,k);map._elevationFreeze=false;map.jumpTo(state.cam);if(!state.playing&&camGap(state.cam,target)<2e-5)state.camDirty=false;}
   }
   requestAnimationFrame(tick);
 }
 function setPlaying(on){
+  if(on)Fugl.klar();
   if(on&&state.progress>=0.999)state.progress=0;
   state.playing=on;state.camDirty=true;
   if(on&&state.camMode==='overview')setCamMode('follow',{quiet:true});
@@ -1397,7 +1567,7 @@ function setPlaying(on){
 function setProgress(p,fromUser=false){
   const T=state.T;if(!T)return;state.progress=clamp(p,0,1);if(fromUser)state.camDirty=true;
   paintRoute(state.progress,false);const pos=posAt(T,state.progress*T.total);posMarker.setLngLat([pos.lon,pos.lat]);
-  updateReveal(state.playing);updateReadout();updateScrub();drawCharts();
+  updateReveal(state.playing&&!fromUser);updateReadout();updateScrub();drawCharts();
 }
 
 /* ---------- readout / scrubber ---------- */
@@ -1563,7 +1733,7 @@ function updateReveal(animate){
   if(animate&&state.birdsShown!=null&&birds>state.birdsShown)state.birdPopAt=performance.now();
   state.birdsShown=birds;
 }
-function popMarker(mk){const el=mk.getElement();el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop');}
+function popMarker(mk){const el=mk.getElement();el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop');Fugl.letter(mk._poi);}
 const sortedPois=()=>state.pois.slice().sort((a,b)=>(a.d??1e12)-(b.d??1e12));
 const tell=(n,en,fl)=>`${nf0.format(n)} ${n===1?en:fl}`;
 const treffNavn=p=>isPending(p)?'Mangler detaljer':obsName(p);
@@ -1576,7 +1746,7 @@ function renderPoiList(){
   $$('#pane-obs .poi-row').forEach(b=>b.addEventListener('click',()=>{const p=state.pois.find(x=>x.id===b.dataset.id);if(p&&isPending(p)&&p.mine!==false){flyToPoi(p);openWizard(p,false);}else openPoi(b.dataset.id,true);}));
   $('#addPoi2').addEventListener('click',()=>startAdd('rype'));
 }
-function refreshPois(){if(state.pois.length)$('#lostObs').hidden=true;state.pace=state.T?buildPace(state.T,state.pois):null;renderPoiMarkers();renderPoiList();buildScrub();drawCharts();syncTripObs();renderTripPanel();}
+function refreshPois(){if(state.pois.length)$('#lostObs').hidden=true;state.treff=state.T?state.pois.filter(p=>p.kind==='rype').map(revealP):[];renderPoiMarkers();renderPoiList();buildScrub();drawCharts();syncTripObs();renderTripPanel();}
 /* navn og verdi i en liste. Verdiene kan inneholde HTML, så tekst fra brukeren må gjennom esc() før den sendes hit. */
 const fakta=rader=>`<dl class="fakta">${rader.filter(x=>x[1]!=null&&x[1]!=='').map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>`;
 const vaerTekst=w=>w?`${nfT(w.t)} °C, ${nf0.format(w.ws)} m/s ${dirText(w.wd)}`:null;
@@ -2401,7 +2571,7 @@ async function saveWiz(){
     const saved=await store.saveObs(o,wz.media);
     if(!saved.media&&wz.orig&&wz.orig.media&&wz.media===undefined)saved.media=wz.orig.media;
     state.pois=state.pois.filter(x=>x.id!==saved.id);state.pois.push(saved);
-    $('#wizModal').hidden=true;refreshPois();toast(`${obsName(saved)} er lagret.`);
+    $('#wizModal').hidden=true;refreshPois();if(wz.isNew||wz.pend)Fugl.letter(saved);toast(`${obsName(saved)} er lagret.`);
   }catch(err){$('#wzErr').textContent=errText(err);$('#wzErr').hidden=false;}
   finally{btn.disabled=false;btn.textContent='Lagre rypetreff';}
 }
