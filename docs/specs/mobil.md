@@ -66,7 +66,7 @@ Ingen JavaScript-feil (`pageerror`) i noen av testene.
 
 - [ ] Databaseskjema, ny tabell eller RLS-policy (krever `supabase-oppdatering-N.sql` og README)
 - [ ] Innlogging eller tilgang
-- [ ] Ny avhengighet (CDN-bibliotek eller npm-pakke)
+- [x] Ny avhengighet (CDN-bibliotek eller npm-pakke: skriftlinja henter Barlow i vanlig og fet)
 - [ ] Nøkler eller `CONFIG`
 - [x] Kamera, terreng eller rutetegning (merkene, ruten og kameraet i telefonoppsettet, `pixelRatio` i `initMap`, trykkflaten i `onMapClick`, `route-tail` etter tapt kontekst)
 - [x] Reglene agenten dømmes etter: `.github/`, `.claude/`, `scripts/`, config-filer, `package.json`, `CLAUDE.md` (to nye prosjekter i `playwright.config.js`)
