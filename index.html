@@ -2302,7 +2302,7 @@ function showLog(){
   poiMarkers.forEach(m=>m.remove());poiMarkers=[];if(posMarker)posMarker.remove();
   if(styleReady){map.getSource('route').setData(EMPTY);RP.sent++;map.getSource('route-done').setData(EMPTY);}
   setView('log');map._elevationFreeze=false;map.setPadding({top:0,right:0,bottom:0,left:0});
-  renderLog();updateTrackSource();fitLog();$('#pane-log').scrollTop=0;
+  renderLog();updateTrackSource();fitLog();$('#pane-log').scrollTop=$('#side').scrollTop=0;/* på telefon er det #side som ruller */
 }
 /* Ble siden lukket midt i lagringen, har turen ingen observasjoner selv om fila har rundetrykk eller veipunkter. */
 const lostKey=id=>'hoydespor.utenObs.'+id;

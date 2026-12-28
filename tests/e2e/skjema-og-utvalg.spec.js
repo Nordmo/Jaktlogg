@@ -1,5 +1,5 @@
 import { test, expect, startLocal } from '../helpers/oppstart.js';
-/* global map, state, posAt, openSkjema, Flokk, DIAG, anaData -- globale i index.html, brukes inne i page.evaluate */
+/* global map, state, posAt, openSkjema, Flokk, DIAG, anaData, document -- globale i index.html, brukes inne i page.evaluate */
 
 // Feil funnet i gjennomgangen av det nye designet (PR #37).
 const TUR = 'Rypejakt Tromsdalstinden (eksempel)';
@@ -113,4 +113,16 @@ test.describe('berøring', () => {
       await expect(page.locator('#treffSkjema')).toBeVisible({ visible: aapner });
     });
   }
+});
+
+test('på telefon står turlista øverst når turen forlates, også når den var rullet ned', async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await startLocal(page);
+  await page.evaluate(() => { document.querySelector('#side').scrollTop = 1e4; });
+  expect(await page.evaluate(() => document.querySelector('#side').scrollTop)).toBeGreaterThan(0);
+  await page.locator('.trip').last().click();
+  await expect(page.locator('#playBtn')).toBeVisible();
+  await page.locator('#tilbake').click();
+  await expect(page.locator('.trip').first()).toBeInViewport({ ratio: 1 });
+  expect(await page.evaluate(() => document.querySelector('#side').scrollTop)).toBe(0);
 });
