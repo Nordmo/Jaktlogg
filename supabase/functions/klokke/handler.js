@@ -40,14 +40,16 @@ async function fitFraZip(b) {
 // og videresending avvises slik at nøkkelen aldri følger med til en annen adresse.
 async function garmin(userId, params, fetch, env, h) {
   if (!env.GARMIN_API_KEY || !env.GARMIN_OWNER_ID) return json(500, { error: 'Garmin-oppsettet er ufullstendig' }, h);
-  if (!userId || userId !== env.GARMIN_OWNER_ID) return json(403, { error: 'Ikke koblet' }, h);
+  if (!userId || userId !== env.GARMIN_OWNER_ID.trim()) return json(403, { error: 'Ikke koblet' }, h);
   const id = params.get('id'), oldest = params.get('oldest');
   if (id ? !/^\d+$/.test(id) : !/^\d{4}-\d{2}-\d{2}$/.test(oldest || '')) return json(400, { error: id ? 'Ugyldig id' : 'oldest mangler' }, h);
   try {
-    const t = await fetch(`${GARMIN}/personalapitoken-service/personal-api/personal-api-key/token`, { method: 'POST', headers: { authorization: `ApiKey ${env.GARMIN_API_KEY}` }, redirect: 'error' });
+    const t = await fetch(`${GARMIN}/personalapitoken-service/personal-api/personal-api-key/token`, { method: 'POST', headers: { authorization: `ApiKey ${env.GARMIN_API_KEY.trim()}` }, redirect: 'error' });
     if (t.status === 401 || t.status === 403) return json(502, { error: 'Garmin avviste nøkkelen', kode: 'garmin_nokkel' }, h);
     if (!t.ok) throw new Error('token');
-    const svar = (await t.text()).trim(), token = svar[0] === '{' ? JSON.parse(svar).access_token : svar.replace(/^"|"$/g, '');
+    const svar = (await t.text()).trim(), j = svar[0] === '{' ? JSON.parse(svar) : null;
+    const token = j ? j.access_token || j.accessToken || j.token : svar.replace(/^"|"$/g, '');
+    if (!token) throw new Error('mangler token');
     const hent = async sti => {
       const r = await fetch(GARMIN + sti, { method: 'GET', headers: { authorization: `Bearer ${token}` }, redirect: 'error' });
       if (!r.ok) throw new Error('svar');
@@ -62,9 +64,10 @@ async function garmin(userId, params, fetch, env, h) {
     const turer = [];
     for (let side = 0; side < 20; side++) {
       const liste = await (await hent(`/activitylist-service/activities/search/activities?start=${side * 100}&limit=100`)).json();
-      const iSesong = liste.filter(a => a.startTimeLocal.slice(0, 10) >= oldest);
+      const medTid = liste.filter(a => a.startTimeLocal && a.beginTimestamp); // én ødelagt aktivitet skal ikke stoppe listen
+      const iSesong = medTid.filter(a => a.startTimeLocal.slice(0, 10) >= oldest);
       turer.push(...iSesong.filter(a => (a.activityType?.typeKey ?? a.activityType) === 'hiking'));
-      if (liste.length < 100 || iSesong.length < liste.length)
+      if (liste.length < 100 || iSesong.length < medTid.length)
         return json(200, turer.map(a => ({ id: String(a.activityId), start_date: new Date(a.beginTimestamp).toISOString(), distance: a.distance ?? 0 })), h);
     }
     throw new Error('for mange sider');
