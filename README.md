@@ -40,23 +40,29 @@ Alle i laget ser alle turer og observasjoner. Hver person kan bare endre og slet
 - **Rundeknappen på klokka blir rypetreff**: trykk Lap hver gang dere finner rype, og eksporter turen som **TCX** fra Garmin Connect. Hvert manuelt rundetrykk blir et rypetreff på riktig sted og tidspunkt, merket «Fyll ut». Automatiske runder (for eksempel hver kilometer) blir ignorert. GPX-eksporten fra Garmin tar ikke med runder eller lagrede posisjoner.
 - **Rypetreff**: trykk på knappen for å legge treffet der du er på tidslinjen, eller trykk lenge (høyreklikk på PC) i kartet der rypene satt. Skjemaet spør om antall fugler, skudd, art og hvor de satt, og **Mer** viser resten. På telefon flytter **Flytt** treffet til et annet sted. Høyde, helning, eksposisjon og vær lagres automatisk med treffet.
 - **Annet punkt**: bilder, dronevideoer, annet vilt og notater.
+- **Lag video**: en ferdig turfilm med lyd, laget på enheten din. Stedet er skjult med mindre du slår det av. Kartvideo er den gamle videoen fra kartet.
 - **Jaktloggen** viser alle turer og ryper på ett kart, med sesongfilter og varmekart.
-- **Nye turer fra klokka** (bare for den som har koblet til intervals.icu, se under): boksen over turlisten viser turer av typen «Hike» fra denne sesongen som ikke er lagt inn ennå. **Legg inn** åpner turdialogen med fila fra klokka, med rundetrykkene som rypetreff. **Ikke jakt** skjuler turen, og **Vis skjulte turer** lar deg hente den tilbake.
+- **Nye turer fra klokka** (bare for den som har koblet til Garmin, se under): boksen over turlisten viser turer av typen «Hike» fra denne sesongen som ikke er lagt inn ennå. **Legg inn** åpner turdialogen med fila fra klokka, med rundetrykkene som rypetreff. **Ikke jakt** skjuler turen, og **Vis skjulte turer** lar deg hente den tilbake.
 - **Analyse** viser rypetreff per time etter høyde, helning, eksposisjon, vind, temperatur og tid på døgnet, korrigert for hvor lenge dere faktisk gikk i hver kategori. Den viser også art etter høyde, miljø, hund mot uten hund og treffprosent. **Last ned data (CSV)** gir alle treffene som regneark.
 
 ## Oppdatering av en eksisterende database
 
 Har du allerede kjørt `supabase-oppsett.sql`, kjør oppdateringene i SQL Editor i rekkefølge: `supabase-oppdatering-1.sql` (rypetreff, hund og analyse), `supabase-oppdatering-2.sql` (ping for å holde prosjektet våkent) og `supabase-oppdatering-3.sql` (turer fra klokka). Alle er trygge å kjøre flere ganger.
 
-## Turer fra klokka (intervals.icu)
+## Turer fra klokka (Garmin)
 
-Klokka synkroniserer til Garmin Connect, og [intervals.icu](https://intervals.icu) henter turene derfra. Funksjonen `klokke` i Supabase henter dem fra intervals.icu, slik at de dukker opp i jaktloggen. Bare eieren av nøkkelen ser boksen. Jaktkameratene merker ingen endring.
+Klokka synkroniserer til Garmin Connect, og funksjonen `klokke` i Supabase henter turene derfra med Garmins Personal-API, slik at de dukker opp i jaktloggen. Bare eieren av nøkkelen ser boksen. Personal-API-et er bare for egne data og ikke for kommersiell bruk.
 
 1. Kjør `supabase-oppdatering-3.sql` i SQL Editor (står allerede i `supabase-oppsett.sql` for nye databaser).
-2. Finn API-nøkkelen i intervals.icu under **Settings → Developer Settings**.
-3. Sett to secrets i Supabase under **Edge Functions → Secrets**: `INTERVALS_API_KEY` (nøkkelen) og `INTERVALS_OWNER_EMAIL` (e-posten du logger inn i jaktloggen med). Nøkkelen skal aldri ligge i repoet.
-4. Publiser funksjonen: `npx supabase functions deploy klokke --project-ref <ref>`. Bruk aldri `--no-verify-jwt`. Sjekk i Dashboard at **Verify JWT** står på for `klokke`.
-5. Åpne appen innlogget. Nye turer fra sesongen (fra 1. august) vises over turlisten.
+2. Publiser funksjonen: `npx supabase functions deploy klokke --project-ref <ref>`. Bruk aldri `--no-verify-jwt`. Sjekk i Dashboard at **Verify JWT** står på for `klokke`.
+3. Lag en nøkkel under [Personal API Key](https://connect.garmin.com/app/settings/personalApiToken) i Garmin Connect, med ett års varighet. Garmin tillater bare én nøkkel om gangen, og den vises bare én gang. Behandle den som et passord.
+4. Finn bruker-ID-en din i Supabase under **Authentication → Users**.
+5. Sett to secrets samtidig i Supabase under **Edge Functions → Secrets**: `GARMIN_API_KEY` (nøkkelen) og `GARMIN_OWNER_ID` (bruker-ID-en). Nøkkelen skal aldri ligge i repoet.
+6. Åpne appen innlogget. Nye turer fra sesongen (fra 1. august) vises over turlisten.
+
+**Nøkkelen må fornyes minst én gang i året.** Når den er utløpt, står det «Garmin-nøkkelen er utløpt eller slettet» over turlisten. Lag en ny, og bytt verdien i `GARMIN_API_KEY`.
+
+Er ingen av Garmin-secretene satt, henter funksjonen fra [intervals.icu](https://intervals.icu) i stedet, med `INTERVALS_API_KEY` (fra **Settings → Developer Settings** der) og `INTERVALS_OWNER_EMAIL` (e-posten du logger inn i jaktloggen med).
 
 Bruker appen et eget domene (`CNAME`), må domenet legges til i listen øverst i `supabase/functions/klokke/handler.js`.
 
