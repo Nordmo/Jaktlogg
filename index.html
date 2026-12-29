@@ -3994,11 +3994,11 @@ function clearCfg(){try{localStorage.removeItem('hoydespor.cfg');}catch(e){}if(s
 const harKonto=()=>!!(getConfig()&&sb);
 function showLogin(){$('#auth').hidden=false;settTittel();$('#lCfg').hidden=!!(getConfig()||{}).embedded;setTimeout(()=>$('#lEmail').focus(),50);}
 function loginSvar(feil,info){$('#lErr').textContent=feil||'';$('#lErr').hidden=!feil;$('#lInfo').textContent=info||'';$('#lInfo').hidden=!info;}
-/* Supabase svarer bare med feil om tak og mottakere når adressen har en konto. Svaret her er derfor det samme uansett, så ingen kan bruke skjemaet til å finne ut hvem som har en. */
+/* Supabase svarer bare med feil fra e-posttjenesten når adressen har en konto. Skjemaet gir derfor det samme svaret når Supabase har svart, så ingen kan bruke skjemaet til å finne ut hvem som har en. */
 async function glemtPassord(){
   const e=$('#lEmail'),b=$('#lGlemt');if(!e.value.trim()||!e.checkValidity()){loginSvar('Skriv e-postadressen din først.');e.focus();return;}
   loginSvar();b.disabled=true;const {error}=await sb.auth.resetPasswordForEmail(e.value.trim(),{redirectTo:location.origin+location.pathname});b.disabled=false;
-  if(error&&!(error.status>=400&&error.status<500)){loginSvar('Fikk ikke sendt e-posten. Sjekk nettet og prøv igjen.');return;}
+  if(error&&!error.status){loginSvar('Fikk ikke sendt e-posten. Sjekk nettet og prøv igjen.');return;}
   loginSvar('','Har adressen en konto, får du en e-post med en lenke for å velge nytt passord. Kommer den ikke, kontakt den som ga deg kontoen.');
 }
 function visPassord(){$('#pw1').value='';$('#pw2').value='';$('#pwErr').hidden=true;$('#pwModal').hidden=false;}
@@ -4054,6 +4054,7 @@ async function boot(){
   requestAnimationFrame(tick);
   if(!waitLogin)await enterApp();
   if(nyttPassord&&store===Cloud)visPassord();
+  else if(lenkeFeil&&store===Cloud)toast('Lenken er brukt eller for gammel. Du er innlogget, og kan bytte passord i kontomenyen.',7000);
 }
 async function enterApp(){
   updateAcct();
