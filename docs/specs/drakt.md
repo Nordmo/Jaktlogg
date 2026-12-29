@@ -17,7 +17,7 @@ Jegeren registrerer om rypene var hvite eller brunspraglete, og rypene som lette
 
 Feltet heter `plumage` og er `hvit`, `brunspraglet` eller `null`. `null` betyr at drakten ikke er registrert.
 
-1. **AK1 (velge drakt):** Gitt at skjemaet for rypetreff er åpent, så står «Drakt» der med valgene «Hvit» og «Brunspraglet», og ingen av dem er valgt i et nytt treff. Når jegeren velger en av dem og lagrer, så har treffet den drakten, også etter at siden er lastet på nytt. Et nytt trykk på det valgte fjerner valget.
+1. **AK1 (velge drakt):** Gitt at skjemaet for en observasjon er åpent, så står «Drakt» under «Flere detaljer» med valgene «Hvit» og «Brunspraglet», og ingen av dem er valgt i en ny observasjon. Når jegeren velger en av dem og lagrer, så har treffet den drakten, også etter at siden er lastet på nytt. Et nytt trykk på det valgte fjerner valget.
 2. **AK2 (valgfritt):** Gitt et treff uten valgt drakt, når det lagres, så blir `plumage` `null`, og lagringen stoppes ikke. Er drakt det eneste som er valgt på et treff fra klokka, regnes treffet som utfylt.
 3. **AK3 (rette drakten):** Gitt et lagret treff, når jegeren åpner det for redigering, så er den lagrede drakten valgt, og den kan endres. Drakten vises sammen med de andre opplysningene om treffet når den er registrert, og ikke ellers.
 4. **AK4 (bare rype):** Drakt vises ikke for annet vilt eller andre punkter, og de lagres med `plumage` lik `null`.

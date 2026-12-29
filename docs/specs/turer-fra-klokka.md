@@ -23,6 +23,8 @@ Bygger på `fit-filer.md`, som må være merget først.
 
 App-AK-ene bruker den felles oppstarten i `tests/helpers/oppstart.js` (se `testoppstart.md`) og importerer `test` og `expect` derfra. AK9 starter med `startLocal(page)`. De andre starter med en ny `startCloud(page, svar)` i oppstarten, som gir en falsk innlogget økt og svarer med oppdiktede data og den kunstige FIT-fila fra `fit-filer.md`. Testene kjører i 2D, som alle andre, og ingen test trenger internett. Handler-AK-ene kjører i Node mot `handler.js` med en falsk `fetch` for intervals.icu, en falsk `getUser` og en falsk nøkkel. **Ingen test kaller det ekte intervals.icu eller det ekte Supabase-prosjektet.**
 
+Sammendraget i turdialogen sier «2 trykk på rundeknappen blir observasjoner du fyller ut» (endret 29.12.2026, se `oppflukt.md`).
+
 I AK-ene betyr «feil fra funksjonen» et svar med en annen statuskode enn 2xx, 401 eller 403, eller at det ikke kommer noe svar innen 8 sekunder.
 
 1. **AK1:** Gitt at funksjonen gir 2 Hike-aktiviteter som ikke er logget, når jaktloggen vises, så står boksen «Nye turer fra klokka» over turlisten. Den har 2 linjer med dato, klokkeslett (norsk tid) og km, nyeste først, og hver linje har knappene «Legg inn» og «Ikke jakt».

@@ -15,6 +15,8 @@ En tur, en gjenoppretting eller et bildebytte som blir avbrutt, skal kunne fullf
 
 ## Akseptansekriterier
 
+Endret 29.12.2026 med `docs/specs/oppflukt.md`: testene leser navnet på turen øverst i panelet (`#turTopp`), der det nå står. Kriteriene er uendret.
+
 Testene kjører innlogget mot en falsk Supabase, som i `turer-fra-klokka.spec.js`. «Nettet svikter» betyr at det nevnte kallet avbrytes. «Observasjonene fra fila» er manuelle rundetrykk og veipunkter.
 
 **Ny tur**
