@@ -25,7 +25,7 @@ Feltet heter `plumage` og er `hvit`, `brunspraglet` eller `null`. `null` betyr a
 6. **AK6 (uten drakt):** Gitt et treff der drakten ikke er registrert eller har en ukjent verdi, når rypene letter, så ser de ut som brunspraglete.
 7. **AK7 (innlogget):** Gitt en innlogget bruker, når et treff lagres, så sendes `plumage` til tabellen `observations`, og drakten er der når turen hentes igjen.
 8. **AK8 (sikkerhetskopi):** Gitt en sikkerhetskopi med drakt, når den gjenopprettes, så har treffene den samme drakten. En eldre kopi uten feltet gjenopprettes som før, med `null`.
-9. **AK9 (databasen):** `supabase-oppsett.sql` og `supabase-oppdatering-4.sql` legger til kolonnen `plumage` med `add column if not exists`, og ingen av dem endrer policyer eller rettigheter for `observations`.
+9. **AK9 (databasen):** `supabase-oppsett.sql` og `supabase-oppdatering-4.sql` legger til kolonnen `plumage` med `add column if not exists`, og oppdateringen endrer ingen policyer eller rettigheter for `observations`. Hvilke policyer `supabase-oppsett.sql` skal ha, står i `egne-turer.md`.
 
 ## Berører
 
