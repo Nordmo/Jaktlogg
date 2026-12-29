@@ -33,7 +33,7 @@ AK1–AK5 måles i Safari med `scripts/safari-maling.mjs` på Grunnfjorden, med 
 7. **AK7:** Gitt avspilling, så slutter halen i hvert bilde nøyaktig ved markøren (samme lengde og breddegrad som `posMarker.getLngLat()`) og starter ved punkt `RP.shown`, enden av den tegnede `route-done` (± 1 sporpunkt).
 8. **AK8:** Gitt farging etter høyde, puls og fart, så har hver bit av halen samme farge som samme sted i `doneGeoJSON(T,p,0)`. Bredden og gløden regnes ut fra de samme verdiene som lagene `route-done` og `route-glow` (zoom 10 → 16).
 9. **AK9:** Gitt pause, så er gapet 0. Gitt spoling bakover og fremover, så finnes det ingen rød bit etter markøren og ingen hull mellom start og markøren.
-10. **AK10:** Gitt eksport (`state.exporting`), så tegner `route-tail` ingenting, og `runExport` og `drawFrame` er uendret (samme sha256 som i dag).
+10. **AK10:** Gitt eksport (`state.exporting`), så tegner `route-tail` ingenting, og `runExport` og `drawFrame` er uendret (samme sha256 som i dag; `drawFrame` fikk ny verdi 29.12.2026, da navnet og logoen i videoen ble Oppflukt, se `oppflukt.md`).
 11. **AK11:** `route-tail` er et custom layer med `renderingMode:'3d'`, og det ligger etter alle draperte lag (`line`, `fill`, `raster`, `hillshade`, `background`) og rett før `obs-circle`. Observasjoner og markører ligger over halen.
 12. **AK12:** Gitt at ruten er slått av (`#routeToggle`), eller at visningen er jaktloggen, så tegnes ikke halen.
 13. **AK13:** Ingen JavaScript-feil (`pageerror`), og ingen WebGL-feil (`gl.getError()` er `NO_ERROR` etter at `route-tail` har tegnet).

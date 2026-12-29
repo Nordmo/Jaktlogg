@@ -78,6 +78,8 @@ Ingen.
 
 **Hva skjult sted ikke stopper:** En lokalkjent kan kjenne igjen formen på fjellet. En som leter systematisk med høydedata og lengden på turen, kan også finne det. Dialogen skal derfor ikke love at stedet er umulig å finne.
 
+**Endret 29.12.2026 med `docs/specs/oppflukt.md`:** «Lag video» ligger under «Mer» i panelet på stor skjerm, og `drawFrame` tegner navnet og logoen til Oppflukt. sha256 av `drawFrame` er derfor ny i de tre testene som låser den. `runExport` er uendret.
+
 **Låste tester:** `mobil.spec.js` og `rute-hale-webgl.spec.js` låser sha256 av `runExport` og `drawFrame`. Filmen får egen kode ved siden av, så ingen låst test endres. `#exportBtn`, `#exportModal` og `#expClose` beholdes.
 
 **Drakt:** Filmen leser `plumage` på treffet (`hvit`, `brunspraglet` eller `null`). Mangler kolonnen, tegnes rypene brunspraglete. Filmen kan derfor merges før eller etter `drakt.md`. Rypemodellen `Rype` er felles for film og app og legges inn av den PR-en som kommer først.

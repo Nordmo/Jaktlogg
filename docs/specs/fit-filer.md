@@ -18,7 +18,7 @@ Martin kan velge en .fit-fil fra klokka under «Ny tur», akkurat som en GPX- el
 
 Testene kjører i lokal modus. FIT-fila lages av et skript i testene med `@garmin/fitsdk` og oppdiktede koordinater. Ingen ekte spor og ingen binærfil fra klokka i repoet. Fila har posisjon, høyde (`enhancedAltitude`), puls og tidspunkt omtrent hvert 3. sekund, to manuelle runder (`lapTrigger` «manual»), én automatisk runde (for eksempel «distance») og en siste runde med `sessionEnd`.
 
-1. **AK1:** Gitt den kunstige FIT-fila, når den velges under «Ny tur», så åpnes turdialogen. Sammendraget viser km, høydemeter og «2 trykk på rundeknappen blir rypetreff du fyller ut».
+1. **AK1:** Gitt den kunstige FIT-fila, når den velges under «Ny tur», så åpnes turdialogen. Sammendraget viser km, høydemeter og «2 trykk på rundeknappen blir observasjoner du fyller ut».
 2. **AK2:** Gitt AK1, når «Lagre tur» trykkes, så har turen nøyaktig 2 rypetreff som venter på utfylling. Tidspunktene (`seen_at`) ligger innen 3 sekunder fra de manuelle rundetrykkene i fila, og posisjonene ligger på sporet.
 3. **AK3:** Gitt samme fil, så gir verken den automatiske runden eller `sessionEnd`-runden noe rypetreff.
 4. **AK4:** Gitt den samme FIT-fila gzip-pakket, når den velges, så blir resultatet det samme som i AK1 og AK2.
