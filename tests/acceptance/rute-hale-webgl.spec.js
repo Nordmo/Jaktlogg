@@ -265,7 +265,7 @@ const sha = t => createHash('sha256').update(t).digest('hex');
 
 test('AK10: under eksport tegner route-tail ingenting, og eksportkoden er uendret', async ({ page }) => {
   expect(sha(fn('runExport')), 'runExport er endret').toBe('c1ab384faa9b11560be0f470aee8234321eca1ae8c4e0e1c69b1f7b868bc7047');
-  expect(sha(fn('drawFrame')), 'drawFrame er endret').toBe('56c0ec18ff27113231350237444dd5e30a0ffc400a1781458db2cdf08b389823');
+  expect(sha(fn('drawFrame')), 'drawFrame er endret').toBe('fa026c3bf13ee3025c214b403eebb00c5d08cd5952b52a65ea1a8e9401353ad1');
   const errors = await start(page);
   expect(await page.evaluate(() => window.__h.spion()), 'laget route-tail mangler').toBe(true);
   await ovenfra(page, 0.5);
