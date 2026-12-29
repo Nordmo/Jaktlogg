@@ -19,7 +19,7 @@ test('et klikk på ruten flytter markøren også før ruten er klar i kartet, og
     const T = state.T, r = map.getContainer().getBoundingClientRect(), px = T.pts.map(q => map.project([q.lon, q.lat]));
     const fri = (x, y) => { const e = document.elementFromPoint(r.left + x, r.top + y); return !!e && e.classList.contains('maplibregl-canvas'); };
     const paa = px.findIndex((q, i) => i > T.n * 0.3 && fri(q.x, q.y));
-    for (let x = 40; x < r.width; x += 20) for (let y = 40; y < r.height; y += 20) if (fri(x, y) && Math.min(...px.map(q => Math.hypot(q.x - x, q.y - y))) > 60) return { paa: { x: r.left + px[paa].x, y: r.top + px[paa].y, f: T.cum[paa] / T.total }, av: { x: r.left + x, y: r.top + y } };
+    for (let x = 40; x < r.width; x += 20) for (let y = 40; y < r.height; y += 20) if (fri(x, y) && Math.min(...px.map(q => Math.hypot(q.x - x, q.y - y))) > 60) return { paa: { x: r.left + px[paa].x, y: r.top + px[paa].y }, av: { x: r.left + x, y: r.top + y } };
     return null;
   });
   const for0 = await page.evaluate(() => state.progress);
@@ -27,6 +27,7 @@ test('et klikk på ruten flytter markøren også før ruten er klar i kartet, og
   await page.waitForTimeout(400); // et nytt klikk rett etter ville blitt et dobbeltklikk
   expect(await page.evaluate(() => state.progress)).toBe(for0);
   await page.mouse.click(p.paa.x, p.paa.y);
-  await expect.poll(() => page.evaluate(() => state.progress)).toBeCloseTo(p.paa.f, 1);
+  // Eksempelturen går samme vei tilbake, så to steder langs turen ligger i det samme punktet. Markøren skal stå der det ble klikket.
+  await expect.poll(() => page.evaluate(({ x, y, f }) => { const T = state.T, r = map.getContainer().getBoundingClientRect(), i = T.cum.findIndex(d => d >= state.progress * T.total), q = map.project([T.pts[i].lon, T.pts[i].lat]); return state.progress === f ? Infinity : Math.hypot(r.left + q.x - x, r.top + q.y - y); }, { ...p.paa, f: for0 })).toBeLessThan(12);
   expect(await page.evaluate(() => map.isSourceLoaded('route'))).toBe(false);
 });
