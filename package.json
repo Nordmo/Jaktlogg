@@ -8,6 +8,7 @@
     "test:e2e": "playwright test"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "0.6.4",
     "@eslint/js": "10.0.1",
     "@garmin/fitsdk": "21.218.0",
     "@playwright/test": "1.65.2",

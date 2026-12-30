@@ -67,7 +67,7 @@ Specene fra oktober 2026 nevner `/ship`, auto-merge og eskalering. Det er histor
 ## Database
 
 - `supabase-oppsett.sql` gir alltid siste skjema og tåler å kjøres flere ganger. Endringer for eksisterende databaser legges også i en ny `supabase-oppdatering-N.sql`, og README oppdateres.
-- RLS: alle i tabellen `lag` leser alt, bare eier endrer og sletter. Mediefiler ligger under `<user_id>/...`.
+- RLS: hver bruker leser og endrer bare sitt eget. `tests/acceptance/egne-turer.spec.js` kjører SQL-filene mot en ekte Postgres (PGlite). Mediefiler ligger under `<user_id>/...`.
 - Brukeren kjører SQL selv i Supabase SQL Editor.
 
 ## Tekst og design

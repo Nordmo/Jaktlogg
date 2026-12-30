@@ -2,18 +2,6 @@
 -- Lim inn hele fila i Supabase > SQL Editor og trykk Run.
 -- Kan kjøres flere ganger uten å ødelegge noe.
 
--- 1. Laget: bare e-postadresser i denne tabellen får se og lagre turer.
-create table if not exists public.lag (
-  email text primary key
-);
-alter table public.lag enable row level security;
--- Ingen policyer på lag: tabellen kan bare endres her i SQL Editor eller i Table Editor.
-
-create or replace function public.er_i_laget() returns boolean
-language sql stable security definer set search_path = public as $$
-  select exists (select 1 from public.lag where lower(email) = lower(auth.jwt() ->> 'email'));
-$$;
-
 -- 2. Turer
 create table if not exists public.trips (
   id uuid primary key default gen_random_uuid(),
@@ -73,33 +61,38 @@ alter table public.observations add column if not exists aspect real;
 alter table public.observations add column if not exists wx jsonb;
 alter table public.observations add column if not exists plumage text;
 
--- 4. Tilgang: alle i laget ser alt, men endrer og sletter bare sitt eget.
+-- 4. Tilgang: hver bruker ser og endrer bare sitt eget (docs/specs/egne-turer.md).
 alter table public.trips enable row level security;
 alter table public.observations enable row level security;
 
 -- Eksplisitte rettigheter for Data API-et. Trengs når «Automatically expose new tables»
 -- er slått av, og skader ikke når den er på. Utloggede (anon) får ingenting.
-revoke all on public.trips, public.observations, public.lag from anon, authenticated;
+revoke all on public.trips, public.observations from anon, authenticated;
 grant select, insert, update, delete on public.trips, public.observations to authenticated;
-revoke all on function public.er_i_laget() from public, anon;
-grant execute on function public.er_i_laget() to authenticated;
 
 drop policy if exists "laget leser turer" on public.trips;
 drop policy if exists "laget lager turer" on public.trips;
+drop policy if exists "eier leser turer" on public.trips;
+drop policy if exists "eier lager turer" on public.trips;
 drop policy if exists "eier endrer tur" on public.trips;
 drop policy if exists "eier sletter tur" on public.trips;
-create policy "laget leser turer" on public.trips for select to authenticated using (public.er_i_laget());
-create policy "laget lager turer" on public.trips for insert to authenticated with check (public.er_i_laget() and owner = auth.uid());
+create policy "eier leser turer" on public.trips for select to authenticated using (owner = auth.uid());
+create policy "eier lager turer" on public.trips for insert to authenticated with check (owner = auth.uid());
 create policy "eier endrer tur" on public.trips for update to authenticated using (owner = auth.uid()) with check (owner = auth.uid());
 create policy "eier sletter tur" on public.trips for delete to authenticated using (owner = auth.uid());
 
+-- En observasjon må ligge på en av eierens egne turer.
 drop policy if exists "laget leser obs" on public.observations;
 drop policy if exists "laget lager obs" on public.observations;
+drop policy if exists "eier leser obs" on public.observations;
+drop policy if exists "eier lager obs" on public.observations;
 drop policy if exists "eier endrer obs" on public.observations;
 drop policy if exists "eier sletter obs" on public.observations;
-create policy "laget leser obs" on public.observations for select to authenticated using (public.er_i_laget());
-create policy "laget lager obs" on public.observations for insert to authenticated with check (public.er_i_laget() and owner = auth.uid());
-create policy "eier endrer obs" on public.observations for update to authenticated using (owner = auth.uid()) with check (owner = auth.uid());
+create policy "eier leser obs" on public.observations for select to authenticated using (owner = auth.uid());
+create policy "eier lager obs" on public.observations for insert to authenticated
+  with check (owner = auth.uid() and exists (select 1 from public.trips t where t.id = trip_id and t.owner = auth.uid()));
+create policy "eier endrer obs" on public.observations for update to authenticated using (owner = auth.uid())
+  with check (owner = auth.uid() and exists (select 1 from public.trips t where t.id = trip_id and t.owner = auth.uid()));
 create policy "eier sletter obs" on public.observations for delete to authenticated using (owner = auth.uid());
 
 -- 5. Lagring av bilder og dronevideoer (privat bøtte, maks 50 MB per fil på gratisnivået)
@@ -107,16 +100,20 @@ insert into storage.buckets (id, name, public, file_size_limit)
 values ('media', 'media', false, 52428800)
 on conflict (id) do nothing;
 
+-- Filene ligger under <bruker-ID>/ i bøtta media.
 drop policy if exists "laget leser media" on storage.objects;
 drop policy if exists "laget laster opp media" on storage.objects;
+drop policy if exists "eier leser media" on storage.objects;
+drop policy if exists "eier laster opp media" on storage.objects;
 drop policy if exists "eier endrer media" on storage.objects;
 drop policy if exists "eier sletter media" on storage.objects;
-create policy "laget leser media" on storage.objects for select to authenticated
-  using (bucket_id = 'media' and public.er_i_laget());
-create policy "laget laster opp media" on storage.objects for insert to authenticated
-  with check (bucket_id = 'media' and public.er_i_laget() and (storage.foldername(name))[1] = auth.uid()::text);
-create policy "eier endrer media" on storage.objects for update to authenticated
+create policy "eier leser media" on storage.objects for select to authenticated
   using (bucket_id = 'media' and (storage.foldername(name))[1] = auth.uid()::text);
+create policy "eier laster opp media" on storage.objects for insert to authenticated
+  with check (bucket_id = 'media' and (storage.foldername(name))[1] = auth.uid()::text);
+create policy "eier endrer media" on storage.objects for update to authenticated
+  using (bucket_id = 'media' and (storage.foldername(name))[1] = auth.uid()::text)
+  with check (bucket_id = 'media' and (storage.foldername(name))[1] = auth.uid()::text);
 create policy "eier sletter media" on storage.objects for delete to authenticated
   using (bucket_id = 'media' and (storage.foldername(name))[1] = auth.uid()::text);
 
@@ -143,8 +140,9 @@ drop policy if exists "eier leser skjulte" on public.import_skip;
 drop policy if exists "eier skjuler" on public.import_skip;
 drop policy if exists "eier henter tilbake" on public.import_skip;
 create policy "eier leser skjulte" on public.import_skip for select to authenticated using (owner = auth.uid());
-create policy "eier skjuler" on public.import_skip for insert to authenticated with check (public.er_i_laget() and owner = auth.uid());
+create policy "eier skjuler" on public.import_skip for insert to authenticated with check (owner = auth.uid());
 create policy "eier henter tilbake" on public.import_skip for delete to authenticated using (owner = auth.uid());
 
--- 6. Legg inn deg selv (og senere jaktkameratene). Bytt ut adressen:
-insert into public.lag (email) values ('din@epost.no') on conflict do nothing;
+-- 6. Tilgangslista fra eldre oppsett er ikke lenger i bruk. Hvem som får konto, styres i Authentication.
+drop function if exists public.er_i_laget();
+drop table if exists public.lag;

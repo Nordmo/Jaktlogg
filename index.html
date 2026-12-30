@@ -1035,7 +1035,7 @@ textarea.inp{min-height:76px;resize:vertical;display:block}
 <script>
 'use strict';
 /* =========================================================
-   Fyll inn før du publiserer, så slipper du og jaktkameratene
+   Fyll inn før du publiserer, så slipper brukerne
    å lime inn tilkoblingen selv. Se README.md.
    ========================================================= */
 const CONFIG={ supabaseUrl:'https://wgwaztcmqcmharqrxkij.supabase.co', supabaseAnonKey:'sb_publishable_1_acXIfTID773kOnKfUyKg_1He48vb_' };
@@ -2217,7 +2217,7 @@ function renderTripPanel(){
   const hours=(st.totalTime||trip.duration_s||0)/3600;
   const tall=[['Lengde',`${fmtKm(st.distance)} km`],['Høydemeter',`${nf0.format(st.gain)} m`],['Varighet',st.totalTime!=null?fmtHM(st.totalTime):null],['Høyeste punkt',`${nf0.format(st.maxEle)} moh.`],['Laveste punkt',`${nf0.format(st.minEle)} moh.`]];
   const start=st.start||(trip.started_at?Date.parse(trip.started_at):null);
-  const kv=[['Område',esc(trip.area)],['Deltakere',esc(trip.participants)],['Hund',trip.with_dog?esc(trip.dogs||'Ja'):'Nei'],['Føre',esc(cond.fore)],['Sikt',esc(cond.sikt)],['Lagret',store!==Cloud?'Bare i denne nettleseren':trip.mine===false?null:'På kontoen din']];
+  const kv=[['Område',esc(trip.area)],['Deltakere',esc(trip.participants)],['Hund',trip.with_dog?esc(trip.dogs||'Ja'):'Nei'],['Føre',esc(cond.fore)],['Sikt',esc(cond.sikt)],['Lagret',store!==Cloud?'Bare i denne nettleseren':trip.mine===false?null:'På kontoen din. Bare du har tilgang.']];
   const pre=ws&&ws.pre,vaer=ws?[['Temperatur',`${nfT(ws.tmin)} til ${nfT(ws.tmax)} °C`],['Vind',`${nf0.format(ws.ws)} m/s ${dirText(ws.wd)}, kast ${nf0.format(ws.wg)}`],['Nedbør',`${nf1.format(ws.pr)} mm`],['Snødybde',ws.sd!=null?`${nf0.format(ws.sd*100)} cm`:null],['Skydekke',ws.cc!=null?`${nf0.format(ws.cc)} %`:null],...(pre?[['Døgnet før',`${nfT(pre.tmin)} til ${nfT(pre.tmax)} °C, ${nf0.format(pre.ws)} m/s ${dirText(pre.wd)}, ${nf1.format(pre.pr)} mm${pre.sf>=0.5?`, ${nf0.format(pre.sf)} cm nysnø`:''}`]]:[])]:[];
   const m=trip.mine===false?0:rype.filter(isPending).length;
   $('#turTopp').innerHTML=`<div><h2>${esc(trip.name)}</h2><p>${start?fmtDate(start)+`, kl. ${fmtClock(start)}${st.totalTime?` til ${fmtClock(start+st.totalTime*1000)}`:''}`:'Uten dato'}</p></div>
@@ -2236,7 +2236,7 @@ function renderTripPanel(){
       ${trip.mine!==false?`<button class="btn" id="wxBtn" style="justify-self:start">${ws?'Hent vær på nytt':'Hent vær'}</button>`:''}
     </div>
     ${state.eleFromTerrain||trip.sample?`<div class="note mer">${state.eleFromTerrain?'Høyder er hentet fra terrengmodellen. ':''}${trip.sample?'Eksempelturen har et omtrentlig spor laget for demonstrasjon.':''}</div>`:''}
-    ${trip.mine!==false?`<button class="btn mer" id="editTripBtn" style="justify-self:start;align-self:start">Rediger turen</button>`:`<div class="note mer">Turen er lagt inn av en annen. Du kan legge til egne observasjoner.</div>`}`;
+    ${trip.mine!==false?`<button class="btn mer" id="editTripBtn" style="justify-self:start;align-self:start">Rediger turen</button>`:''}`;
   const eb=$('#editTripBtn');if(eb)eb.addEventListener('click',()=>openTripModal(trip,false));
   const wb=$('#wxBtn');if(wb)wb.addEventListener('click',()=>refreshWeather(true));
   if(TLF.matches)flyttMer();
@@ -2503,7 +2503,7 @@ function miniSvg(t,obs){
 function tripCard(t,obs){
   const s=tripStart(t),n=obs.filter(o=>o.kind==='rype').length,bag=tripBag(t,obs),m=t.mine===false?0:obs.filter(isPending).length;
   const tall=[obsTekst(n),bag?`${bag} felt`:'',t.distance_m?`<span class="nb">${nf1.format(t.distance_m/1000).replace(/,0$/,'')} km</span>`:''].filter(Boolean).join(' · ');
-  return `<button class="trip" data-id="${t.id}"><b>${esc(t.name)}</b> <span class="dato">${s?fmtDateShort(s):'Uten dato'}</span> <span class="tall">${tall}</span> ${profilSvg(t,obs)}${miniSvg(t,obs)}${m?`<span class="mangler">${mangler(m)}</span>`:''}${t.mine===false?'<span class="annen">Lagt inn av en annen</span>':''}</button>`;
+  return `<button class="trip" data-id="${t.id}"><b>${esc(t.name)}</b> <span class="dato">${s?fmtDateShort(s):'Uten dato'}</span> <span class="tall">${tall}</span> ${profilSvg(t,obs)}${miniSvg(t,obs)}${m?`<span class="mangler">${mangler(m)}</span>`:''}</button>`;
 }
 let trackIds={};
 function updateTrackSource(){
