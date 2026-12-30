@@ -1,4 +1,4 @@
-# Høydespor jaktlogg
+# Oppflukt
 
 Privat jaktlogg i 3D: GPX-spor fra Garmin eller Strava, rypeobservasjoner, vær fra Open-Meteo og dronevideoer. Selve nettsiden er bare én fil (`index.html`) og kan ligge åpent. Turene, observasjonene og mediene ligger i din egen Supabase-database bak innlogging.
 
@@ -7,8 +7,9 @@ Privat jaktlogg i 3D: GPX-spor fra Garmin eller Strava, rypeobservasjoner, vær 
 1. Lag en gratis konto på [supabase.com](https://supabase.com) og trykk **New project**. Velg region Stockholm (eu-north-1), som er nærmest.
 2. Åpne **SQL Editor**, lim inn hele `supabase-oppsett.sql` og bytt ut `din@epost.no` nederst med din egen adresse. Trykk **Run**.
 3. Gå til **Authentication → Sign In / Providers → Email** og slå av **Allow new users to sign up**. Da kan ingen andre lage seg konto.
-4. Gå til **Authentication → Users → Add user → Create new user**. Skriv e-post og passord og huk av **Auto Confirm User**.
-5. Trykk **Connect** øverst på prosjektsiden og kopier **Project URL** (`https://xxxx.supabase.co`) og **publishable key** (`sb_publishable_...`). Begge finnes også under **Project Settings → API Keys**. Bruk ikke secret-nøkkelen (`sb_secret_...`) eller den gamle service_role-nøkkelen; de omgår alle tilgangsreglene.
+4. Gå til **Authentication → URL Configuration** og sett **Site URL** til adressen der appen ligger, med skråstrek til slutt. Legg den samme adressen i **Redirect URLs**. Ellers virker ikke lenken fra «Glemt passord?».
+5. Gå til **Authentication → Users → Add user → Create new user**. Skriv e-post og passord og huk av **Auto Confirm User**.
+6. Trykk **Connect** øverst på prosjektsiden og kopier **Project URL** (`https://xxxx.supabase.co`) og **publishable key** (`sb_publishable_...`). Begge finnes også under **Project Settings → API Keys**. Bruk ikke secret-nøkkelen (`sb_secret_...`) eller den gamle service_role-nøkkelen; de omgår alle tilgangsreglene.
 
 ## 2. Legg ut nettsiden
 
@@ -20,7 +21,7 @@ Den enkleste veien er GitHub Pages:
    const CONFIG={ supabaseUrl:'https://xxxx.supabase.co', supabaseAnonKey:'sb_publishable_...' };
    ```
    Da slipper du og jaktkameratene å lime dem inn selv. Publishable-nøkkelen er laget for å ligge i nettsider; dataene beskyttes av innloggingen og tilgangsreglene i SQL-fila.
-3. Gå til **Settings → Pages** og velg **Source: GitHub Actions**. Workflowen `.github/workflows/check.yml` publiserer `index.html` etter hver push til `main`, men bare når alle sjekkene er grønne. Etter et par minutter ligger siden på `https://<brukernavn>.github.io/<repo>/`.
+3. Gå til **Settings → Pages** og velg **Source: GitHub Actions**. Workflowen `.github/workflows/check.yml` publiserer `index.html`, `manifest.webmanifest` og `ikoner/` etter hver push til `main`, men bare når alle sjekkene er grønne. Etter et par minutter ligger siden på `https://<brukernavn>.github.io/<repo>/`.
 
 Vil du ikke fylle inn CONFIG, kan du i stedet trykke på kontoknappen øverst til høyre i appen og velge **Koble til database**. Da huskes tilkoblingen i den nettleseren.
 
@@ -37,17 +38,17 @@ Alle i laget ser alle turer og observasjoner. Hver person kan bare endre og slet
 ## Bruk
 
 - **Ny tur**: velg fila fra Garmin Connect (aktivitet → tannhjul → Eksporter til TCX eller GPX) eller Strava (aktivitet → ... → Eksporter GPX). Været for selve turen og de 24 timene før hentes automatisk.
-- **Rundeknappen på klokka blir rypetreff**: trykk Lap hver gang dere finner rype, og eksporter turen som **TCX** fra Garmin Connect. Hvert manuelt rundetrykk blir et rypetreff på riktig sted og tidspunkt, merket «Fyll ut». Automatiske runder (for eksempel hver kilometer) blir ignorert. GPX-eksporten fra Garmin tar ikke med runder eller lagrede posisjoner.
-- **Rypetreff**: trykk på knappen for å legge treffet der du er på tidslinjen, eller trykk lenge (høyreklikk på PC) i kartet der rypene satt. Skjemaet spør om antall fugler, skudd, art, drakt og hvor de satt, og **Mer** viser resten. På telefon flytter **Flytt** treffet til et annet sted. Høyde, helning, eksposisjon og vær lagres automatisk med treffet.
+- **Rundeknappen på klokka blir observasjoner**: trykk Lap hver gang dere finner rype, og eksporter turen som **TCX** fra Garmin Connect. Hvert manuelt rundetrykk blir en observasjon på riktig sted og tidspunkt, merket «Fyll ut». Automatiske runder (for eksempel hver kilometer) blir ignorert. GPX-eksporten fra Garmin tar ikke med runder eller lagrede posisjoner.
+- **Ny observasjon**: trykk på knappen for å legge observasjonen der du er på tidslinjen, eller trykk lenge (høyreklikk på PC) i kartet der rypene satt. Skjemaet spør om antall fugler, skudd, art og hvor de satt, og **Flere detaljer** viser drakt og resten. På telefon flytter **Flytt** observasjonen til et annet sted. Høyde, helning, eksposisjon og vær lagres automatisk med observasjonen.
 - **Annet punkt**: bilder, dronevideoer, annet vilt og notater.
 - **Lag video**: en ferdig turfilm med lyd, laget på enheten din. Stedet er skjult med mindre du slår det av. Kartvideo er den gamle videoen fra kartet.
-- **Jaktloggen** viser alle turer og ryper på ett kart, med sesongfilter og varmekart. På stor skjerm kan du også søke i turene og sortere dem. Hver tur har sin egen adresse, og bare de som har tilgang til turen, kan åpne den.
-- **Nye turer fra klokka** (bare for den som har koblet til Garmin, se under): boksen over turlisten viser turer av typen «Hike» fra denne sesongen som ikke er lagt inn ennå. **Legg inn** åpner turdialogen med fila fra klokka, med rundetrykkene som rypetreff. **Ikke jakt** skjuler turen, og **Vis skjulte turer** lar deg hente den tilbake.
-- **Analyse** viser rypetreff per time etter høyde, helning, eksposisjon, vind, temperatur og tid på døgnet, korrigert for hvor lenge dere faktisk gikk i hver kategori. Den viser også art etter høyde, miljø, hund mot uten hund og treffprosent. **Last ned data (CSV)** gir alle treffene som regneark.
+- **Turer** viser alle turer og observasjoner på ett kart, med sesongfilter og varmekart. Du kan søke i turene og sortere dem. Hver tur har sin egen adresse, og bare de som har tilgang til turen, kan åpne den.
+- **Nye turer fra klokka** (bare for den som har koblet til Garmin, se under): boksen over turlisten viser turer av typen «Hike» fra denne sesongen som ikke er lagt inn ennå. **Legg inn** åpner turdialogen med fila fra klokka, med rundetrykkene som observasjoner. **Ikke jakt** skjuler turen, og **Vis skjulte turer** lar deg hente den tilbake.
+- **Analyse** viser observasjoner per time etter høyde, helning, eksposisjon, vind, temperatur og tid på døgnet, korrigert for hvor lenge dere faktisk gikk i hver kategori. Den viser også art etter høyde, miljø, hund mot uten hund og treffprosent. **Last ned data (CSV)** gir alle observasjonene som regneark.
 
 ## Oppdatering av en eksisterende database
 
-Har du allerede kjørt `supabase-oppsett.sql`, kjør oppdateringene i SQL Editor i rekkefølge: `supabase-oppdatering-1.sql` (rypetreff, hund og analyse), `supabase-oppdatering-2.sql` (ping for å holde prosjektet våkent), `supabase-oppdatering-3.sql` (turer fra klokka) og `supabase-oppdatering-4.sql` (drakten på rypene). Alle er trygge å kjøre flere ganger.
+Har du allerede kjørt `supabase-oppsett.sql`, kjør oppdateringene i SQL Editor i rekkefølge: `supabase-oppdatering-1.sql` (rypeobservasjoner, hund og analyse), `supabase-oppdatering-2.sql` (ping for å holde prosjektet våkent), `supabase-oppdatering-3.sql` (turer fra klokka) og `supabase-oppdatering-4.sql` (drakten på rypene). Alle er trygge å kjøre flere ganger.
 
 ## Turer fra klokka (Garmin)
 

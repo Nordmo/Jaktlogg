@@ -217,7 +217,7 @@ test('AK2: søket treffer navn, område, føre, notat, miljø og art og styrer s
   await expect(sok).toHaveValue('');
   await expect.poll(async () => (await ikart(page, 'all-tracks', 'tid')).length).toBe(3);
   const sorter = page.getByRole('combobox', { name: /sorter/i });
-  for (const [label, fasit] of [['Flest treff', [STOR, LILLE, KVELV]], ['Treff per time', [LILLE, STOR, KVELV]], ['Lengst', [KVELV, STOR, LILLE]], ['Nyeste', [STOR, KVELV, LILLE]]]) {
+  for (const [label, fasit] of [['Flest observasjoner', [STOR, LILLE, KVELV]], ['Observasjoner per time', [LILLE, STOR, KVELV]], ['Lengst', [KVELV, STOR, LILLE]], ['Nyeste', [STOR, KVELV, LILLE]]]) {
     await sorter.selectOption({ label });
     await expect.poll(() => ider(page.locator('.trip')), label).toEqual(fasit.map(t => t.id));
   }
@@ -226,7 +226,7 @@ test('AK2: søket treffer navn, område, føre, notat, miljø og art og styrer s
 test('AK3: radene viser navn, dato, treff, felt, kilometer og høydeprofil med treff, og turer uten profil virker', async ({ page }) => {
   await start(page, [{ ...KVELV, utenProfil: true }, STOR]);
   const rad = t => page.locator(`.trip[data-id="${t.id}"]`), profil = t => rad(t).locator('svg[data-profil]');
-  for (const tekst of [KVELV.name, /4\. okt/, /\b2 treff/, /\b1 felt/, /\b14(,\d)? km/]) await expect(rad(KVELV)).toContainText(tekst);
+  for (const tekst of [KVELV.name, /4\. okt/, /\b2 observasjoner/, /\b1 felt/, /\b14(,\d)? km/]) await expect(rad(KVELV)).toContainText(tekst);
   await expect(profil(STOR)).toBeVisible();
   await expect(profil(STOR).locator('[data-treff]')).toHaveCount(5);
   await expect(profil(KVELV)).toHaveCount(0);
@@ -281,7 +281,7 @@ test('AK5: turpanelet viser tallene og treffene i rekkefølge, et klikk velger t
   await expect(side).toContainText(/8\. nov/);
   const tekst = (await side.innerText()).replace(/\s+/g, ' ');
   // Fem treff på fem timer. Tallet kan stå før eller etter navnet sitt.
-  for (const [navn, tall] of [['treff', '5'], ['ryper sett', '5'], ['felt', '0'], ['treff per time', '1,0']]) expect(tekst).toMatch(new RegExp(`(${tall} ${navn})|(${navn}:? ${tall})`, 'i'));
+  for (const [navn, tall] of [['observasjoner', '5'], ['ryper sett', '5'], ['felt', '0'], ['observasjoner per time', '1,0']]) expect(tekst).toMatch(new RegExp(`(${tall} ${navn})|(${navn}:? ${tall})`, 'i'));
   const rader = page.locator('#side .poi-row'), rekke = (await obs(page)).sort((a, b) => a.d - b.d).map(o => o.id);
   await expect(rader.first()).toBeVisible();
   expect(await ider(rader)).toEqual(rekke);
@@ -390,6 +390,7 @@ test('AK7: kamera, kartlag og 2D/3D velges i kartet, de andre kameraene finnes b
   await page.keyboard.press('Escape');
   await expect(page.locator('#kartvalg')).toBeHidden();
   for (const n of ['Drone', 'Fra siden', 'Bane rundt']) await expect(page.getByRole('button', { name: n }).filter({ visible: true }), n).toHaveCount(0);
+  await page.locator('#merBtn').click();
   await page.locator('#presentBtn').click();
   for (const n of ['Drone', 'Fra siden', 'Bane rundt']) await expect(page.getByRole('button', { name: n }).filter({ visible: true }), n).toHaveCount(1);
   await page.locator('#exitPresent').click();
@@ -405,7 +406,7 @@ test('AK8: «Nytt treff» åpner skjemaet i panelet ved siden av kartet, tidslin
   await aapne(page, STOR);
   await klikkTidslinje(page, 0.3);
   const for0 = (await obs(page)).map(o => o.id), kart = await page.locator('#map').boundingBox();
-  await expect(page.locator('#addPoiBtn')).toHaveText('Nytt treff');
+  await expect(page.locator('#addPoiBtn')).toHaveText('Ny observasjon');
   await page.locator('#addPoiBtn').click();
   await expect(skjema(page)).toBeVisible();
   const [f, s, k] = [await skjema(page).boundingBox(), await page.locator('#side').boundingBox(), await page.locator('#map').boundingBox()];
@@ -503,7 +504,7 @@ test('AK8: «Avbryt» og Escape endrer ingenting, og appen spør før endringer 
 test('AK9: fem treff fra klokka fylles ut med høyst 21 klikk fra én knapp', async ({ page }) => {
   await start(page, [{ ...STOR, treff: [0.1, 0.3, 0.5, 0.7, 0.9].map(f => ({ f })) }]);
   await aapne(page, STOR);
-  await expect(page.locator('#side')).toContainText(/\b5 (rype)?treff mangler/i);
+  await expect(page.locator('#side')).toContainText(/\b5 observasjoner mangler/i);
   const fyllUt = page.getByRole('button', { name: /^Fyll ut/ }).filter({ visible: true });
   await expect(fyllUt).toHaveCount(1);
   let klikk = 0;
@@ -550,7 +551,7 @@ test('AK10: analysen svarer i overskriften, viser usikkerheten og sier bare fra 
   expect(a.svar).not.toMatch(INGEN);
   expect(a.svar, 'svaret sier ikke hvilket høydelag').toContain('300');
   await expect(a.rad(300)).toContainText('3,0');
-  await expect(a.rad(300)).toContainText('30 treff');
+  await expect(a.rad(300)).toContainText('30 obs.');
   await expect(a.rad(300)).toContainText(/\b10(,0)? t\b/);
   const usikkert = async h => (await a.rad(h).getAttribute('aria-label')).match(/mellom (\d+,\d) og (\d+,\d)/).slice(1).map(s => +s.replace(',', '.'));
   const [lav, hoy] = await usikkert(300), [lav4, hoy4] = await usikkert(400);
@@ -563,7 +564,7 @@ test('AK10: analysen svarer i overskriften, viser usikkerheten og sier bare fra 
   const s3 = await strek(300), s4 = await strek(400), px = s3.w / (hoy - lav);
   expect(Math.abs((s3.x - s4.x) - (lav - lav4) * px), 'strekene har ulik målestokk').toBeLessThan(px * 0.2);
   // Ti minutter er for lite tid til et tall.
-  await expect(a.rad(500)).toContainText('2 treff');
+  await expect(a.rad(500)).toContainText('2 obs.');
   await expect(a.rad(500)).not.toContainText(/\d,\d/);
   await expect(a.rad(500).locator('[data-strek]')).toHaveCount(0);
   await expect(a.ana.getByText(/tilfeldig/).first(), 'under 50 treff').toBeVisible();
@@ -599,7 +600,7 @@ test('AK11: en rad viser treffene bak tallet, de kan vises i kartet og turlista,
   expect(linjer[0]).toBe('\ufeffdato;klokkeslett;sesong;tur;omrade;art;antall;gruppe;miljo;utfall;felt;hund_pa_tur;stand;hoyde_moh;helning_grader;eksposisjon;temp_c;vind_ms;vindretning;nedbor_dognet_for_mm;nysno_dognet_for_cm;vind_dognet_for_ms;vindretning_dognet_for;lat;lon;notat');
   expect(linjer).toHaveLength(7);
   expect(linjer.find(l => l.includes('Lillefjellet'))).toMatch(/^10\.9\.2025;08:31;2025\/26;Lillefjellet;Lyngen;Fjellrype;4;kull;Vier og busker;Traff;2;nei;ja;380;;;;;;;;;;69\.\d{5};19\.\d{5};"To; ""ble"" igjen"$/);
-  await knapp(page, 'Vis treffene i kartet').click();
+  await knapp(page, 'Vis i kartet').click();
   await expect(ana).toBeHidden();
   expect((await ider(page.locator('.trip'))).sort()).toEqual([KVELV.id, LILLE.id].sort());
   await expect.poll(() => ikart(page, 'all-obs', 'id')).toEqual(bak.map(o => o.id).sort());
@@ -795,7 +796,7 @@ test('AK16: egne turer kan redigeres og slettes, og turer som tilhører andre, k
   const sky = lagSky([structuredClone(MIN), structuredClone(ANDRES)]);
   await startCloud(page, sky);
   await expect(page.locator('.trip')).toHaveCount(2);
-  const aapneTur = async t => { await page.locator(`.trip[data-id="${t.id}"]`).click(); await expect(page.locator('#pane-tur h2')).toHaveText(t.name); await expect(page.locator('#loading')).toBeHidden(); };
+  const aapneTur = async t => { await page.locator(`.trip[data-id="${t.id}"]`).click(); await expect(page.locator('#turTopp h2')).toHaveText(t.name); await expect(page.locator('#loading')).toBeHidden(); };
   await aapneTur(ANDRES);
   await page.waitForTimeout(1500); // det som lagres når eieren åpner en tur, skal ha hatt tid til å bli sendt
   await expect(page.locator('#editTripBtn')).toHaveCount(0);

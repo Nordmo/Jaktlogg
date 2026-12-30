@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Høydespor jaktlogg: privat jaktlogg i 3D (GPX/TCX-spor, rypetreff, vær, dronevideo). Svar, UI-tekst og commit-meldinger på norsk.
+Oppflukt: privat jaktlogg i 3D (GPX/TCX-spor, rypeobservasjoner, vær, dronevideo). Repoet og adressen heter fortsatt Jaktlogg, og lagringen bruker fortsatt `hoydespor` i nøkler og sikkerhetskopier. Det skal ikke endres, for da mister brukerne turene sine. Svar, UI-tekst og commit-meldinger på norsk.
 
 ## Kjøre
 
@@ -60,7 +60,7 @@ Specene fra oktober 2026 nevner `/ship`, auto-merge og eskalering. Det er histor
 - Gi aldri `.poi-mk` eller andre markører `position` i CSS. Det overstyrer MapLibres plassering.
 - Nye tabeller trenger egne `grant`-linjer og RLS-policyer, fordi "Automatically expose new tables" er av i Supabase.
 - Bruk plassholderen `din@epost.no` i SQL-filene, aldri ekte e-postadresser. Repoet er offentlig, og `scripts/repo-rules.js` stopper andre adresser.
-- Bare manuelle runder i TCX (`TriggerMethod` Manual) blir rypetreff; automatiske ignoreres.
+- Bare manuelle runder i TCX (`TriggerMethod` Manual) blir rypeobservasjoner; automatiske ignoreres.
 - Låste versjoner: MapLibre 4.7.1 (unpkg), supabase-js 2.117.2 (jsdelivr). Ikke oppgrader uten å teste kamera og terreng.
 - Finnes en `CNAME`-fil (eget domene), skal den ikke slettes.
 

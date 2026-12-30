@@ -94,6 +94,7 @@ for (const [navn, vindu] of [['stor skjerm', { width: 1280, height: 720 }], ['te
     await startLocal(page); await apneTur(page);
     const for_ = (await lagret(page)).map(o => o.id);
     await page.locator('#addPoiBtn').click();
+    await page.locator('#tsMer').click(); // Drakt ligger under «Flere detaljer» i en ny observasjon
     await expect(gruppe(page)).toBeVisible();
     expect((await gruppe(page).getByRole('button').allTextContents()).map(t => t.trim())).toEqual(['Hvit', 'Brunspraglet']);
     expect(await valgt(page)).toEqual([]);
@@ -115,6 +116,7 @@ test('AK1: et nytt trykk på den valgte drakten fjerner valget', async ({ page }
   const for_ = (await lagret(page)).map(o => o.id);
   await page.locator('#addPoiBtn').click();
   await valg(page, 'Antall fugler', '1').click();
+  await page.locator('#tsMer').click();
   await drakt(page, 'Hvit').click();
   await drakt(page, 'Hvit').click();
   expect(await valgt(page)).toEqual([]);
@@ -131,6 +133,7 @@ test('AK2: uten drakt lagres null, og drakt alene gjør et treff fra klokka utfy
   const mangler = () => page.locator('.poi-row', { hasText: 'Mangler detaljer' });
   await expect(mangler()).toHaveCount(2);
   await rediger(page, a);
+  await page.locator('#tsMer').click();
   await drakt(page, 'Brunspraglet').click();
   await page.locator('#tsLagre').click();
   // Appen går videre til det neste treffet som mangler detaljer. Det får art, men ikke drakt.
@@ -260,6 +263,7 @@ test('AK7: innlogget sendes drakten til tabellen observations, og den er der nå
   const sky = lagSky();
   await startCloud(page, sky); await apneTur(page, NAVN);
   await page.locator('#addPoiBtn').click();
+  await page.locator('#tsMer').click();
   await drakt(page, 'Hvit').click();
   await lagre(page);
   expect(sky.sendt.at(-1)).toMatchObject({ kind: 'rype', plumage: 'hvit' });

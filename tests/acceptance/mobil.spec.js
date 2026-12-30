@@ -418,7 +418,7 @@ for (const dsf of [3, 2, 1]) test.describe(`devicePixelRatio ${dsf}`, () => {
   test(`AK3: med devicePixelRatio ${dsf} tegnes kartet med pixelRatio ${Math.min(2, dsf)}${dsf === 3 ? ', og eksportkoden er uendret' : ''}`, async ({ page }) => {
     if (dsf === 3) {
       expect(sha(fn('runExport')), 'runExport er endret').toBe('c1ab384faa9b11560be0f470aee8234321eca1ae8c4e0e1c69b1f7b868bc7047');
-      expect(sha(fn('drawFrame')), 'drawFrame er endret').toBe('56c0ec18ff27113231350237444dd5e30a0ffc400a1781458db2cdf08b389823');
+      expect(sha(fn('drawFrame')), 'drawFrame er endret').toBe('fa026c3bf13ee3025c214b403eebb00c5d08cd5952b52a65ea1a8e9401353ad1');
     }
     const feil = await start(page); await lokal(page);
     const les = () => page.evaluate(() => { const c = map.getCanvas(); return { dpr: devicePixelRatio, pr: map.getPixelRatio(), w: c.width, cw: c.clientWidth }; });
@@ -588,7 +588,7 @@ test.describe('mus 1280×720', () => {
     const feil = await start(page); await lokal(page);
     expect(await page.evaluate(() => document.querySelector('#gpxInput').getAttribute('accept'))).toBe('.gpx,.tcx,.fit,application/gpx+xml,application/vnd.garmin.tcx+xml,application/xml,text/xml');
     await aapneTurDirekte(page);
-    const m = await page.evaluate(() => ({ btn: document.querySelector('#presentBtn').getBoundingClientRect().height, play: document.querySelector('#playBtn').getBoundingClientRect().height, ro: Math.min(...[...document.querySelectorAll('.ro, .ro *')].filter(e => e.textContent.trim()).map(e => parseFloat(getComputedStyle(e).fontSize))), coarse: matchMedia('(pointer: coarse)').matches }));
+    const m = await page.evaluate(() => ({ btn: document.querySelector('#merBtn').getBoundingClientRect().height, play: document.querySelector('#playBtn').getBoundingClientRect().height, ro: Math.min(...[...document.querySelectorAll('.ro, .ro *')].filter(e => e.textContent.trim()).map(e => parseFloat(getComputedStyle(e).fontSize))), coarse: matchMedia('(pointer: coarse)').matches }));
     expect(m.coarse).toBe(false);
     expect(m.btn, 'knappene').toBeGreaterThanOrEqual(34);
     expect(m.play, 'avspillingsknappen').toBeGreaterThanOrEqual(38);
@@ -948,6 +948,8 @@ test('AK19: i Analyse starter den første valgknappen i hver rad på samme venst
   const feil = await start(page); await lokal(page);
   await fane(page, 'Analyse');
   await expect(page.locator('#ana')).toBeVisible();
+  await trykk(page.locator('#anaFilter'));
+  await expect(page.locator('#ana .ana-filters .chips').first()).toBeVisible();
   const r = await page.evaluate(() => {
     const k = document.querySelector('#ana .kpis');
     return {
@@ -979,13 +981,16 @@ test('AK25: analysen viser ett diagram om gangen med svaret som overskrift og te
   await page.setViewportSize(vp(mittVindu(browserName)));
   const feil = await start(page); await lokal(page);
   await fane(page, 'Analyse');
-  const ana = page.locator('#ana'), valgene = ana.getByRole('group', { name: 'Diagram' }).getByRole('button');
+  const ana = page.locator('#ana'), valgene = ana.locator('[role=group][aria-label=Diagram] button'), velger = page.locator('#anaVelg');
   await expect(ana).toBeVisible();
   expect(await valgene.count(), 'fant ikke valget av diagram').toBeGreaterThanOrEqual(5);
   const svar = new Set();
   for (let i = 0; i < await valgene.count(); i++) {
+    // Listen med diagrammer åpnes fra én knapp, og lukkes når du har valgt.
+    await trykk(velger);
     await trykk(valgene.nth(i));
     await expect(valgene.nth(i)).toHaveAttribute('aria-pressed', 'true');
+    await expect(valgene.nth(i)).toBeHidden();
     const r = await page.evaluate(() => {
       const M = window.__m, d = [...document.querySelectorAll('#ana [data-diagram]')].filter(M.synlig);
       // Størrelsen slik den vises: SVG-tekst skaleres med viewBox.
@@ -1006,6 +1011,7 @@ test('AK25: analysen viser ett diagram om gangen med svaret som overskrift og te
   expect(await n()).toBeLessThan(50);
   await expect(advarsel.first()).toBeVisible();
   const alle = await n();
+  await trykk(page.locator('#anaFilter'));
   await trykk(ana.locator('.ana-filters .chips button', { hasText: 'Fjellrype' }));
   expect(await n(), 'filteret for art virker ikke').toBeLessThan(alle);
   await trykk(ana.locator('.ana-filters .chips button', { hasText: 'Uten hund' }));
@@ -1073,9 +1079,9 @@ for (const v of STAAENDE) test.describe(navn(v), () => {
     });
     expect(r.over, 'det ligger noe annet over kartet').toEqual(['addPoiBtn', 'kartBtn', 'tilbake']);
     expect(r.tekst[0]).toContain('Rypejakt Tromsdalstinden');
-    expect(r.tekst.slice(1)).toEqual(['Kart', 'Rypetreff']);
-    expect(r.hoyre, '«Rypetreff» står ikke til høyre').toBeLessThanOrEqual(24);
-    expect(r.overArk, '«Rypetreff» står ikke rett over arket').toBeGreaterThanOrEqual(0);
+    expect(r.tekst.slice(1)).toEqual(['Kart', 'Observasjon']);
+    expect(r.hoyre, '«Observasjon» står ikke til høyre').toBeLessThanOrEqual(24);
+    expect(r.overArk, '«Observasjon» står ikke rett over arket').toBeGreaterThanOrEqual(0);
     expect(r.overArk).toBeLessThanOrEqual(32);
     if (navn(v) === '390×844') expect(r.kart, `kartet er ${Math.round(r.kart * 100)} % av vinduet`).toBeGreaterThanOrEqual(0.65);
     expect(feil).toEqual([]);

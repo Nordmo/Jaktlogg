@@ -148,11 +148,11 @@ async function lagreOgSeTuren(page, navn) {
   await lagreKnapp(page).click();
   await expect(page.locator('#tripModal')).toBeHidden();
   await expect(page.locator('body')).toHaveClass(/view-trip/);
-  await expect(page.locator('#pane-tur h2')).toHaveText(navn);
+  await expect(page.locator('#turTopp h2')).toHaveText(navn);
 }
 async function apneTur(page, t) {
   await page.locator(`.trip[data-id="${t.id}"]`).click();
-  await expect(page.locator('#pane-tur h2')).toHaveText(t.name);
+  await expect(page.locator('#turTopp h2')).toHaveText(t.name);
   await expect(page.locator('#loading')).toBeHidden();
 }
 

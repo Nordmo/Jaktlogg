@@ -118,6 +118,7 @@ const ferdig = page => expect(page.locator('#eDownload')).toBeVisible({ timeout:
 test('AK1: «Lag video» har Turfilm valgt og bare format, skjult sted og bilder', async ({ page }) => {
   await kodere(page);
   await start(page, { treff: TRE });
+  await page.locator('#merBtn').click();
   await page.locator('#exportBtn').click();
   await expect(page.locator('#exportModal')).toBeVisible();
   await expect(valg(page, /^Turfilm/)).toBeChecked();
@@ -162,7 +163,7 @@ test('AK3: Kartvideo har Drone, Fra siden og Bane rundt og lages som i dag', asy
   const fn = navn => { const s = readFileSync('index.html', 'utf8'), a = s.search(new RegExp(`^(async )?function ${navn}\\(`, 'm')); return s.slice(a, s.indexOf('\n}', a) + 2); };
   const sha = t => createHash('sha256').update(t).digest('hex');
   expect(sha(fn('runExport'))).toBe('c1ab384faa9b11560be0f470aee8234321eca1ae8c4e0e1c69b1f7b868bc7047');
-  expect(sha(fn('drawFrame'))).toBe('56c0ec18ff27113231350237444dd5e30a0ffc400a1781458db2cdf08b389823');
+  expect(sha(fn('drawFrame'))).toBe('fa026c3bf13ee3025c214b403eebb00c5d08cd5952b52a65ea1a8e9401353ad1');
 });
 
 /* ---------- filmen ---------- */

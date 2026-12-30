@@ -1,0 +1,16 @@
+{
+  "name": "Oppflukt",
+  "short_name": "Oppflukt",
+  "description": "Privat jaktlogg med spor, observasjoner og analyse.",
+  "lang": "nb",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "browser",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "icons": [
+    { "src": "ikoner/oppflukt-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "ikoner/oppflukt-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

@@ -63,7 +63,7 @@ async function apneTurMedHoldtUtfylling(page) {
   const sky = lagSky();
   await startCloud(page, sky);
   await page.locator('.trip[data-id="tur-1"]').click();
-  await expect(page.locator('#pane-tur h2')).toHaveText('Lavturen');
+  await expect(page.locator('#turTopp h2')).toHaveText('Lavturen');
   await expect.poll(() => sky.holdt).toBe(true);
   return sky;
 }
@@ -94,7 +94,7 @@ test('AK3: treffene får ikke høyder fra en annen tur som åpnes under utfyllin
   const sky = await apneTurMedHoldtUtfylling(page);
   await page.locator('#crumbLog').click();
   await page.locator('.trip[data-id="tur-2"]').click();
-  await expect(page.locator('#pane-tur h2')).toHaveText('Høyturen');
+  await expect(page.locator('#turTopp h2')).toHaveText('Høyturen');
   sky.slipp();
   await expect.poll(() => sky.rad('a').ele).toBe(100);
   await page.waitForTimeout(500); // utfyllingen skal ikke gå videre til b og c

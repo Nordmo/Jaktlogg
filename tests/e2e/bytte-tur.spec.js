@@ -104,6 +104,7 @@ test('tilbake avslutter presentasjonen, lukker analysen og lar ikke et halvt sø
   await startLocal(page);
   const [a] = await turer(page);
   await apne(page, a);
+  await page.locator('#merBtn').click();
   await page.locator('#presentBtn').click();
   await page.goBack();
   await expect(page.locator('.trip').first()).toBeVisible();

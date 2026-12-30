@@ -180,7 +180,7 @@ test.describe('appen', () => {
     await expect(rader(page)).toHaveCount(2, { timeout: 15_000 });
     await rad(page, A.id).getByRole('button', { name: 'Legg inn' }).click();
     await expect(page.locator('#tripModal')).toBeVisible({ timeout: 30_000 });
-    await expect(page.locator('#tSummary')).toContainText('2 trykk på rundeknappen blir rypetreff du fyller ut');
+    await expect(page.locator('#tSummary')).toContainText('2 trykk på rundeknappen blir observasjoner du fyller ut');
     expect(klokkeKall(sky).map(k => k.sok.get('id')).filter(Boolean)).toEqual([A.id]);
     await page.locator('#tSave').click();
     await expect(page.locator('#tripModal')).toBeHidden({ timeout: 30_000 });

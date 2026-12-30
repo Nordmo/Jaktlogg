@@ -84,7 +84,7 @@ test('AK1: FIT-fil åpner turdialogen med km, høydemeter og 2 rundetrykk', asyn
   await expect(page.locator('#tripModal')).toBeVisible({ timeout: 30_000 });
   await expect(summary(page)).toContainText('km');
   await expect(summary(page)).toContainText('høydemeter');
-  await expect(summary(page)).toContainText('2 trykk på rundeknappen blir rypetreff du fyller ut');
+  await expect(summary(page)).toContainText('2 trykk på rundeknappen blir observasjoner du fyller ut');
 });
 
 // AK2: Lagret tur har nøyaktig to rypetreff som venter, på riktig tid og på sporet.
@@ -108,7 +108,7 @@ test('AK4: gzip-pakket FIT gir samme resultat', async ({ page }) => {
   const gz = gzipSync(FIT);
   await choose(page, 'tur.fit', gz);
   await expect(page.locator('#tripModal')).toBeVisible({ timeout: 30_000 });
-  await expect(summary(page)).toContainText('2 trykk på rundeknappen blir rypetreff du fyller ut');
+  await expect(summary(page)).toContainText('2 trykk på rundeknappen blir observasjoner du fyller ut');
   await page.locator('#tripModal [data-close]').first().click();
   await expect(page.locator('#tripModal')).toBeHidden();
   const { obs } = await chooseAndSave(page, gz);
