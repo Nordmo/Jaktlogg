@@ -306,15 +306,15 @@ test('AK9: begge SQL-filene legger til kolonnen plumage, og oppdateringen endrer
   expect(oppdatering).toMatch(LINJE);
   expect(oppdatering.replace(LINJE, '').trim(), 'oppdateringen gjør mer enn å legge til kolonnen').toBe('');
   expect(oppsett).toMatch(LINJE);
-  // Policyene og rettighetene for observations er som før drakten kom.
+  // Policyene og rettighetene for observations står i docs/specs/egne-turer.md: hver bruker når bare sitt eget.
   expect(oppsett.match(/create policy "[^"]+" on public\.observations [^;]+;/g)).toEqual([
-    'create policy "laget leser obs" on public.observations for select to authenticated using (public.er_i_laget());',
-    'create policy "laget lager obs" on public.observations for insert to authenticated with check (public.er_i_laget() and owner = auth.uid());',
-    'create policy "eier endrer obs" on public.observations for update to authenticated using (owner = auth.uid()) with check (owner = auth.uid());',
+    'create policy "eier leser obs" on public.observations for select to authenticated using (owner = auth.uid());',
+    'create policy "eier lager obs" on public.observations for insert to authenticated with check (owner = auth.uid() and exists (select 1 from public.trips t where t.id = trip_id and t.owner = auth.uid()));',
+    'create policy "eier endrer obs" on public.observations for update to authenticated using (owner = auth.uid()) with check (owner = auth.uid() and exists (select 1 from public.trips t where t.id = trip_id and t.owner = auth.uid()));',
     'create policy "eier sletter obs" on public.observations for delete to authenticated using (owner = auth.uid());',
   ]);
   expect(oppsett.match(/(grant|revoke)[^;]*public\.observations[^;]*;/g)).toEqual([
-    'revoke all on public.trips, public.observations, public.lag from anon, authenticated;',
+    'revoke all on public.trips, public.observations from anon, authenticated;',
     'grant select, insert, update, delete on public.trips, public.observations to authenticated;',
   ]);
 });
