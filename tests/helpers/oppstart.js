@@ -103,6 +103,12 @@ export async function visLogin(page) {
   await page.goto('/');
   await expect(page.locator('#lLocal')).toBeVisible({ timeout: 30_000 });
 }
+// Åpner appen på nytt fra en lenke i en e-post, der Supabase legger svaret etter # i adressen. about:blank først,
+// ellers bytter nettleseren bare #-delen uten å laste siden.
+export async function aapneLenke(page, svar) {
+  await page.goto('about:blank');
+  await page.goto('/#' + svar);
+}
 // Åpner appen i lokal modus og venter til jaktloggen er tegnet (med turer eller tom). Appen starter i 2D, fordi
 // 3D-terreng i programvaregrafikk uten skjermkort gjør hvert bilde svært dyrt (ca. 400 ms). Med med3D: true
 // startes appen slik den er, med terreng fra første bilde, og testen feiler hvis terrenget ikke er på.

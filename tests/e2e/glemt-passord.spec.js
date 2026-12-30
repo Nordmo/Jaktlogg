@@ -1,12 +1,11 @@
 // «Glemt passord?» (AK13 i docs/specs/oppflukt.md): tilfellene den låste testen ikke dekker.
-import { test, expect, startCloud, visLogin } from '../helpers/oppstart.js';
+import { test, expect, startCloud, visLogin, aapneLenke } from '../helpers/oppstart.js';
 
 const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
 
 test('en brukt lenke sier fra også når du allerede er innlogget', async ({ page }) => {
   await startCloud(page, { bruker: { id: 'b', email: 'din@epost.no' }, rute: r => r.fulfill({ status: 200, contentType: 'application/json', headers: CORS, body: '[]' }) });
-  await page.goto('about:blank');
-  await page.goto('/#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid');
+  await aapneLenke(page, 'error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid');
   await expect(page.locator('#toast')).toHaveText(/^Lenken er brukt eller for gammel\. Du er innlogget/, { timeout: 30_000 });
   await expect(page.locator('#auth')).toBeHidden();
   expect(page.url()).not.toContain('error');
