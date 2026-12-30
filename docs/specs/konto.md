@@ -53,4 +53,5 @@ Ingen.
 ## Notater
 
 - PR 54 legger inn knappene «Opprett konto» og «Glemt passord?». Det som allerede virker derfra, beholdes, og kriteriene her gjelder resultatet.
+- AK4 gjelder også for den som kaller Supabase direkte. Reviewen av PR 54 fant at «Glemt passord?» da kan svare 400 eller 429 bare når adressen har en konto. Det må løses eller avklares med Martin før registreringen åpnes.
 - Filene må slettes gjennom fillageret før brukeren slettes. Å slette radene i databasen fjerner ikke selve filene.
