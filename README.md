@@ -42,7 +42,7 @@ Opprett brukeren under **Authentication → Users → Add user** med et midlerti
 
 ## Oppdatering av en eksisterende database
 
-Har du allerede kjørt `supabase-oppsett.sql`, kjør oppdateringene i SQL Editor i rekkefølge: `supabase-oppdatering-1.sql` (rypeobservasjoner, hund og analyse), `supabase-oppdatering-2.sql` (ping for å holde prosjektet våkent), `supabase-oppdatering-3.sql` (turer fra klokka), `supabase-oppdatering-4.sql` (drakten på rypene) og `supabase-oppdatering-5.sql` (hver bruker ser bare sitt eget). Alle er trygge å kjøre flere ganger.
+Har du allerede kjørt `supabase-oppsett.sql`, kjør oppdateringene i SQL Editor i rekkefølge: `supabase-oppdatering-1.sql` (rypeobservasjoner, hund og analyse), `supabase-oppdatering-2.sql` (ping for å holde prosjektet våkent), `supabase-oppdatering-3.sql` (turer fra klokka), `supabase-oppdatering-4.sql` (drakten på rypene) og `supabase-oppdatering-5.sql` (hver bruker ser bare sitt eget). Alle er trygge å kjøre flere ganger, men 1 til 4 skal ikke kjøres på nytt etter nummer 5.
 
 ## Turer fra klokka (Garmin)
 

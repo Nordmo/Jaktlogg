@@ -3,10 +3,21 @@
 -- Hver bruker ser og endrer bare sine egne turer, observasjoner og filer (docs/specs/egne-turer.md).
 begin;
 
--- Rader og filer som eieren ville mistet av syne, stopper oppdateringen.
+-- Rader og filer som eieren ville mistet av syne, stopper oppdateringen. Det gjør også regler vi ikke kjenner, for de kan gi andre tilgang.
 do $$
-declare fremmede integer; filer integer;
+declare fremmede integer; filer integer; ukjente text;
 begin
+  select string_agg(format('«%s» på %s', policyname, tablename), ', ') into ukjente from pg_policies
+    where (schemaname = 'public' and tablename in ('trips', 'observations', 'import_skip') or schemaname = 'storage' and tablename = 'objects')
+      and policyname not in (
+        'laget leser turer', 'laget lager turer', 'laget leser obs', 'laget lager obs', 'laget leser media', 'laget laster opp media',
+        'eier leser turer', 'eier lager turer', 'eier endrer tur', 'eier sletter tur',
+        'eier leser obs', 'eier lager obs', 'eier endrer obs', 'eier sletter obs',
+        'eier leser media', 'eier laster opp media', 'eier endrer media', 'eier sletter media',
+        'eier leser skjulte', 'eier skjuler', 'eier henter tilbake');
+  if ukjente is not null then
+    raise exception 'Ingenting er endret. Databasen har ukjente tilgangsregler: %.', ukjente;
+  end if;
   select count(*) into fremmede from public.observations o join public.trips t on t.id = o.trip_id where o.owner <> t.owner;
   select count(*) into filer from (
     select s.name from storage.objects s
@@ -45,7 +56,8 @@ create policy "eier endrer obs" on public.observations for update to authenticat
   with check (owner = auth.uid() and exists (select 1 from public.trips t where t.id = trip_id and t.owner = auth.uid()));
 create policy "eier sletter obs" on public.observations for delete to authenticated using (owner = auth.uid());
 
--- Filene ligger under <bruker-ID>/ i bøtta media.
+-- Filene ligger under <bruker-ID>/ i bøtta media. Er bøtta offentlig, gjelder ikke reglene under for nedlasting.
+update storage.buckets set public = false where id = 'media';
 drop policy if exists "laget leser media" on storage.objects;
 drop policy if exists "laget laster opp media" on storage.objects;
 drop policy if exists "eier leser media" on storage.objects;

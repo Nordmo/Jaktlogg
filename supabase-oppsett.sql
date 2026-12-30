@@ -1,6 +1,6 @@
 -- Høydespor jaktlogg: database, tilgang og lagring
 -- Lim inn hele fila i Supabase > SQL Editor og trykk Run.
--- Kan kjøres flere ganger uten å ødelegge noe.
+-- Kan kjøres flere ganger uten å ødelegge noe. Har du en database fra før, bruk supabase-oppdatering-N.sql i stedet (se README).
 
 -- 2. Turer
 create table if not exists public.trips (
@@ -100,7 +100,8 @@ insert into storage.buckets (id, name, public, file_size_limit)
 values ('media', 'media', false, 52428800)
 on conflict (id) do nothing;
 
--- Filene ligger under <bruker-ID>/ i bøtta media.
+-- Filene ligger under <bruker-ID>/ i bøtta media. Er bøtta offentlig, gjelder ikke reglene under for nedlasting.
+update storage.buckets set public = false where id = 'media';
 drop policy if exists "laget leser media" on storage.objects;
 drop policy if exists "laget laster opp media" on storage.objects;
 drop policy if exists "eier leser media" on storage.objects;
