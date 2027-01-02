@@ -1,0 +1,157 @@
+import { readFileSync } from 'node:fs';
+import { PGlite } from '@electric-sql/pglite';
+import { test, expect } from '../helpers/oppstart.js';
+
+// Oppdateringen og angringen prøvd fra databasen slik den faktisk var: tests/fixtures/supabase-oppsett-216482d.sql er en uendret kopi
+// av oppsettsfila på main før egne-turer. Fila skal ikke endres, ellers prøves ikke lenger oppdateringen av dagens database.
+const les = f => readFileSync(f, 'utf8');
+const FORRIGE = les('tests/fixtures/supabase-oppsett-216482d.sql'), OPPSETT = les('supabase-oppsett.sql'), OPPDATERING = les('supabase-oppdatering-5.sql'), ANGRE = les('supabase-angre-5.sql');
+const uuid = n => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+const A = uuid(1), B = uuid(2), TUR = { [A]: uuid(11), [B]: uuid(12) }, OBS = { [A]: uuid(21), [B]: uuid(22) };
+const FIL = { [A]: `${A}/${TUR[A]}/bilde.jpg`, [B]: `${B}/${TUR[B]}/bilde.jpg` };
+// Som i egne-turer.spec.js, men med eierkolonnene Supabase har på storage.objects, og med standardrettighetene der nye tabeller og
+// funksjoner i public er åpne for appen. Glemmer en SQL-fil å lukke noe, synes det her.
+const SUPABASE = les('tests/acceptance/egne-turer.spec.js').match(/const SUPABASE = `([\s\S]*?)`;/)[1]
+  .replace('name text, unique (bucket_id, name)', 'name text, owner uuid, owner_id text, unique (bucket_id, name)')
+  + 'alter default privileges in schema public grant all on tables to anon, authenticated; alter default privileges in schema public grant execute on functions to anon, authenticated;';
+
+async function database(...filer) { const db = new PGlite(); await db.exec(SUPABASE); for (const f of filer) await db.exec(f); return db; }
+// To brukere med hver sin tur, observasjon, fil og skjulte klokketur, og tre personer på tilgangslista.
+async function dagens() {
+  const db = await database(FORRIGE);
+  for (const [i, u] of [A, B].entries()) {
+    await db.query('insert into auth.users values ($1, $2)', [u, `${'ab'[i]}@test.invalid`]);
+    await db.query("insert into public.trips (id, owner, name, gpx) values ($1, $2, 'Tur', '<gpx/>')", [TUR[u], u]);
+    await db.query('insert into public.observations (id, trip_id, owner, lat, lon, media_path) values ($1, $2, $3, 62, 9, $4)', [OBS[u], TUR[u], u, FIL[u]]);
+    await db.query("insert into storage.objects (bucket_id, name, owner, owner_id) values ('media', $1, $2, $3)", [FIL[u], u, u]);
+    await db.query("insert into public.import_skip (owner, source_id) values ($1, 'klokke-1')", [u]);
+  }
+  await db.exec("insert into public.lag values ('a@test.invalid'), ('B@test.invalid')");
+  return db;
+}
+// Alt som avgjør hvem som får hva: regler, rettigheter, RLS, funksjoner, bøtter og skjemaer.
+async function tilgang(db) {
+  const q = async sql => (await db.query(sql)).rows;
+  return {
+    regler: await q("select schemaname, tablename, policyname, permissive, roles::text, cmd, qual, with_check from pg_policies order by 1, 2, 3"),
+    tabeller: await q("select c.oid::regclass::text as t, c.relrowsecurity, c.relforcerowsecurity, array(select x::text from unnest(c.relacl) x order by 1) as acl from pg_class c where relnamespace::regnamespace::text in ('public', 'storage') and relkind in ('r', 'v', 'm') order by 1"),
+    kolonner: await q("select attrelid::regclass::text as t, attname, attacl::text from pg_attribute where attacl is not null and attrelid::regclass::text !~ '^pg_|information_schema' order by 1, 2"),
+    funksjoner: await q("select p.oid::regprocedure::text as f, prosrc, prosecdef, proconfig::text, array(select x::text from unnest(proacl) x order by 1) as acl from pg_proc p where pronamespace = 'public'::regnamespace order by 1"),
+    botter: await q('select * from storage.buckets order by id'),
+    skjemaer: await q("select nspname, nspacl::text from pg_namespace where nspname !~ '^pg_' order by 1"),
+  };
+}
+const uten = ({ skjemaer, ...r }) => { void skjemaer; return r; };
+const data = async db => { const ut = {}; for (const t of ['public.trips', 'public.observations', 'public.import_skip', 'storage.objects']) ut[t] = (await db.query(`select * from ${t} order by 1, 2`)).rows; return ut; };
+// Kjører ett kall som appen og ruller det tilbake. Bare «mangler tilgang» (42501) er en ventet feil. Alt annet, som en skrivefeil
+// i SQL-en eller en kolonne som ikke finnes, stopper testen.
+async function som(db, user, sql) {
+  let svar;
+  await db.transaction(async tx => {
+    await tx.query("select set_config('request.jwt.claims', $1, true)", [user ? JSON.stringify({ sub: user, email: `${user === A ? 'a' : 'b'}@test.invalid`, role: 'authenticated' }) : '{}']);
+    await tx.exec(`set local role ${user ? 'authenticated' : 'anon'}`);
+    try { const r = await tx.query(sql); svar = sql.startsWith('select') ? r.rows.length : r.affectedRows; } catch (e) { if (e.code !== '42501') throw e; svar = 'avvist'; }
+    await tx.rollback();
+  });
+  return svar;
+}
+
+test('oppdatert fra dagens skjema får databasen nøyaktig samme tilgang som en ny, og dataene er urørt', async () => {
+  const db = await dagens(), foer = await data(db), ny = uten(await tilgang(await database(OPPSETT)));
+  await db.exec(OPPDATERING);
+  expect(uten(await tilgang(db))).toEqual(ny);
+  expect(await data(db)).toEqual(foer);
+  await db.exec(OPPDATERING);
+  expect(uten(await tilgang(db))).toEqual(ny);
+});
+
+test('angringen gir tilbake alle på tilgangslista, reglene og rettighetene, og rydder etter seg', async () => {
+  const db = await dagens(), foer = await tilgang(db), rader = await data(db), lag = async () => (await db.query('select email from public.lag order by 1')).rows, medlemmer = await lag();
+  expect(medlemmer).toHaveLength(3); expect(foer.regler).toHaveLength(15);
+  for (let i = 0; i < 2; i++) {
+    await db.exec(OPPDATERING);
+    expect(await som(db, A, 'select * from public.trips')).toBe(1);
+    await db.exec(OPPDATERING); // å kjøre oppdateringen på nytt skal ikke ødelegge det som er tatt vare på
+    await db.exec(ANGRE);
+    expect(await tilgang(db)).toEqual(foer); expect(await lag()).toEqual(medlemmer); expect(await data(db)).toEqual(rader);
+    expect(await som(db, A, 'select * from public.trips')).toBe(2);
+  }
+  await expect(db.exec(ANGRE)).rejects.toThrow('Ingenting er endret');
+});
+
+test('medlemslista som er tatt vare på, kan ikke leses av noen som bruker appen', async () => {
+  const db = await dagens(); await db.exec(OPPDATERING);
+  for (const u of [A, B, null]) for (const t of ['lag', 'regler']) expect(await som(db, u, `select * from angre_5.${t}`), t).toBe('avvist');
+  expect((await db.query('select count(*)::int as n from angre_5.lag')).rows[0].n).toBe(3);
+});
+
+test('oppsettsfila stopper på en database med tilgangsliste, så lista ikke går tapt', async () => {
+  const db = await dagens(), foer = await tilgang(db);
+  await expect(db.exec(OPPSETT)).rejects.toThrow('supabase-oppdatering-5.sql');
+  expect(await tilgang(db)).toEqual(foer);
+});
+
+// Navnet på en regel gjelder bare én tabell, så et kjent navn på feil tabell er en ukjent regel.
+for (const [navn, sql, melding] of [
+  ['et kjent regelnavn på feil tabell', 'create policy "eier leser turer" on public.observations for select to authenticated using (true)', '«eier leser turer» på observations'],
+  ['en gammel regel på feil tabell', 'create policy "laget leser obs" on storage.objects for select to authenticated using (true)', '«laget leser obs» på objects'],
+  ['en fil lastet opp av en annen enn mappen sier', `update storage.objects set owner_id = '${B}' where name = '${FIL[A]}'`, '1 filer'],
+  ['RLS slått av for filer', 'alter table storage.objects disable row level security', 'RLS på storage.objects'],
+  ['en gammel tilgangsliste fra før i angre_5', 'create schema angre_5', 'finnes både i public og i angre_5'],
+]) test(`oppdateringen stopper uten å endre noe ved ${navn}`, async () => {
+  const db = await dagens(); await db.exec(sql);
+  const foer = [await tilgang(db), await data(db)];
+  await expect(db.exec(OPPDATERING)).rejects.toThrow(melding);
+  await db.exec('rollback');
+  expect([await tilgang(db), await data(db)]).toEqual(foer);
+});
+
+test('oppdateringen retter kjente regler med feil innhold, og slår på RLS der den er av', async () => {
+  const db = await dagens(), ny = uten(await tilgang(await database(OPPSETT)));
+  await db.exec(`alter policy "eier leser skjulte" on public.import_skip using (true); alter policy "eier endrer tur" on public.trips using (true) with check (true);
+    alter table public.trips disable row level security; alter table public.import_skip disable row level security;`);
+  await db.exec(OPPDATERING);
+  expect(uten(await tilgang(db))).toEqual(ny);
+});
+
+test('en fil lagt inn fra Dashboard, uten owner_id, blir hos brukeren i mappenavnet', async () => {
+  const db = await dagens(); await db.exec(`update storage.objects set owner = null, owner_id = null where name = '${FIL[A]}'`);
+  await db.exec(OPPDATERING);
+  expect(await som(db, A, `select * from storage.objects where name = '${FIL[A]}'`)).toBe(1);
+  expect(await som(db, B, `select * from storage.objects where name = '${FIL[A]}'`)).toBe(0);
+});
+
+test('de fire tabellene er låst for andre når kontrollen kjører, og til oppdateringen er ferdig', async () => {
+  const db = await dagens(), deler = OPPDATERING.split('-- Kontroll før noe blir stående.');
+  expect(deler).toHaveLength(2); expect(deler[1]).toContain("raise exception 'Ingenting er endret. % observasjoner");
+  await db.exec(deler[0]);
+  const laast = (await db.query("select distinct relation::regclass::text as t from pg_locks where mode = 'AccessExclusiveLock' and granted and relation in ('public.trips'::regclass, 'public.observations'::regclass, 'public.import_skip'::regclass, 'storage.objects'::regclass) order by 1")).rows.map(r => r.t.replace('public.', ''));
+  await db.exec('rollback');
+  expect(laast).toEqual(['import_skip', 'observations', 'storage.objects', 'trips']);
+});
+
+for (const [navn, lag] of [['ny database', async () => { const db = await dagens(); const ny = await database(OPPSETT), d = await data(db); // samme data i en ny database
+  for (const [i, u] of [A, B].entries()) await ny.query('insert into auth.users values ($1, $2)', [u, `${'ab'[i]}@test.invalid`]);
+  for (const [t, rader] of Object.entries(d)) for (const r of rader) { const k = Object.keys(r); await ny.query(`insert into ${t} (${k.join(', ')}) values (${k.map((_, i) => `$${i + 1}`).join(', ')})`, Object.values(r)); } return ny; }],
+['oppdatert database', async () => { const db = await dagens(); await db.exec(OPPDATERING); return db; }]]) {
+  test(`andre får null rader uten feil, avvist med riktig feilkode, og eieren får det til med samme setning (${navn})`, async () => {
+    const db = await lag();
+    for (const t of ['public.trips', 'public.observations', 'public.import_skip', 'storage.objects']) {
+      const annens = t === 'storage.objects' ? `name = '${FIL[B]}'` : `owner = '${B}'`;
+      for (const sql of [`select * from ${t} where ${annens}`, `delete from ${t} where ${annens}`]) {
+        expect(await som(db, A, sql), sql).toBe(0); expect(await som(db, B, sql), sql).toBe(1);
+        // Supabase gir utloggede rett til å spørre i storage.objects, og der er det reglene som stopper dem.
+        expect(await som(db, null, sql), sql).toBe(t === 'storage.objects' ? 0 : 'avvist');
+      }
+    }
+    for (const sql of [`update public.trips set name = 'x' where id = '${TUR[B]}'`, `update public.observations set note = 'x' where id = '${OBS[B]}'`, `update storage.objects set name = '${B}/ny.jpg' where name = '${FIL[B]}'`]) {
+      expect(await som(db, A, sql), sql).toBe(0); expect(await som(db, B, sql), sql).toBe(1);
+    }
+    for (const sql of [
+      `insert into public.trips (owner, name, gpx) values ('${B}', 'x', 'x')`, `insert into public.observations (trip_id, owner, lat, lon) values ('${TUR[B]}', '${B}', 1, 1)`,
+      `insert into public.import_skip (owner, source_id) values ('${B}', 'x')`, `insert into storage.objects (bucket_id, name) values ('media', '${B}/x.jpg')`,
+    ]) { expect(await som(db, A, sql), sql).toBe('avvist'); expect(await som(db, null, sql), sql).toBe('avvist'); expect(await som(db, B, sql), sql).toBe(1); }
+    expect(await som(db, A, `insert into public.observations (trip_id, lat, lon) values ('${TUR[B]}', 1, 1)`)).toBe('avvist');
+    await expect(som(db, A, 'select finnes_ikke from public.trips')).rejects.toThrow(/finnes_ikke/);
+  });
+}

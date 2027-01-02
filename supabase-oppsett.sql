@@ -2,6 +2,13 @@
 -- Lim inn hele fila i Supabase > SQL Editor og trykk Run.
 -- Kan kjøres flere ganger uten å ødelegge noe. Har du en database fra før, bruk supabase-oppdatering-N.sql i stedet (se README).
 
+-- 1. En database med tilgangslista fra eldre oppsett skal oppdateres, ikke settes opp på nytt. Da blir lista tatt vare på.
+do $$ begin
+  if to_regclass('public.lag') is not null then
+    raise exception 'Databasen er satt opp fra før. Kjør supabase-oppdatering-5.sql i stedet.';
+  end if;
+end $$;
+
 -- 2. Turer
 create table if not exists public.trips (
   id uuid primary key default gen_random_uuid(),
@@ -143,7 +150,3 @@ drop policy if exists "eier henter tilbake" on public.import_skip;
 create policy "eier leser skjulte" on public.import_skip for select to authenticated using (owner = auth.uid());
 create policy "eier skjuler" on public.import_skip for insert to authenticated with check (owner = auth.uid());
 create policy "eier henter tilbake" on public.import_skip for delete to authenticated using (owner = auth.uid());
-
--- 6. Tilgangslista fra eldre oppsett er ikke lenger i bruk. Hvem som får konto, styres i Authentication.
-drop function if exists public.er_i_laget();
-drop table if exists public.lag;
