@@ -5,7 +5,7 @@ Privat jaktlogg i 3D: GPX-spor fra Garmin eller Strava, rypeobservasjoner, vær 
 ## 1. Opprett databasen (ca. 10 minutter)
 
 1. Lag en gratis konto på [supabase.com](https://supabase.com) og trykk **New project**. Velg region Stockholm (eu-north-1), som er nærmest.
-2. Åpne **SQL Editor**, lim inn hele `supabase-oppsett.sql` og bytt ut `din@epost.no` nederst med din egen adresse. Trykk **Run**.
+2. Åpne **SQL Editor**, lim inn hele `supabase-oppsett.sql`, og trykk **Run**.
 3. Gå til **Authentication → Sign In / Providers → Email** og slå av **Allow new users to sign up**. Da kan ingen andre lage seg konto.
 4. Gå til **Authentication → URL Configuration** og sett **Site URL** til adressen der appen ligger, med skråstrek til slutt. Legg den samme adressen i **Redirect URLs**. Ellers virker ikke lenken fra «Glemt passord?».
 5. Gå til **Authentication → Users → Add user → Create new user**. Skriv e-post og passord og huk av **Auto Confirm User**.
@@ -20,35 +20,33 @@ Den enkleste veien er GitHub Pages:
    ```js
    const CONFIG={ supabaseUrl:'https://xxxx.supabase.co', supabaseAnonKey:'sb_publishable_...' };
    ```
-   Da slipper du og jaktkameratene å lime dem inn selv. Publishable-nøkkelen er laget for å ligge i nettsider; dataene beskyttes av innloggingen og tilgangsreglene i SQL-fila.
+   Da slipper brukerne å lime dem inn selv. Publishable-nøkkelen er laget for å ligge i nettsider; dataene beskyttes av innloggingen og tilgangsreglene i SQL-fila.
 3. Gå til **Settings → Pages** og velg **Source: GitHub Actions**. Workflowen `.github/workflows/check.yml` publiserer `index.html`, `manifest.webmanifest` og `ikoner/` etter hver push til `main`, men bare når alle sjekkene er grønne. Etter et par minutter ligger siden på `https://<brukernavn>.github.io/<repo>/`.
 
 Vil du ikke fylle inn CONFIG, kan du i stedet trykke på kontoknappen øverst til høyre i appen og velge **Koble til database**. Da huskes tilkoblingen i den nettleseren.
 
-## 3. Ta med jaktkameratene
+## 3. Flere brukere
 
-1. Legg til e-posten deres i tabellen `lag` (Table Editor → lag → Insert row), eller kjør:
-   ```sql
-   insert into public.lag (email) values ('kompis@epost.no');
-   ```
-2. Opprett brukeren deres under **Authentication → Users → Add user** med et midlertidig passord. De kan bytte passord selv i appen.
+Opprett brukeren under **Authentication → Users → Add user** med et midlertidig passord, som kan byttes i appen. Hver bruker endrer bare sine egne turer, observasjoner, bilder og videoer, og ser andres bare når de er delt.
 
-Alle i laget ser alle turer og observasjoner. Hver person kan bare endre og slette det de selv har lagt inn, men alle kan legge til observasjoner på hverandres turer.
+Nye turer er private. Under **Om turen → Del turen** velger eieren «Bare meg» eller «Familie og venner», eller lager en delingskode som gir én person bare den turen. Personer legges til under **kontoknappen → Familie og venner**: den ene lager en vennekode, og den andre skriver den inn. Pulsen og fila fra klokka deles aldri.
 
 ## Bruk
 
 - **Ny tur**: velg fila fra Garmin Connect (aktivitet → tannhjul → Eksporter til TCX eller GPX) eller Strava (aktivitet → ... → Eksporter GPX). Været for selve turen og de 24 timene før hentes automatisk.
-- **Rundeknappen på klokka blir observasjoner**: trykk Lap hver gang dere finner rype, og eksporter turen som **TCX** fra Garmin Connect. Hvert manuelt rundetrykk blir en observasjon på riktig sted og tidspunkt, merket «Fyll ut». Automatiske runder (for eksempel hver kilometer) blir ignorert. GPX-eksporten fra Garmin tar ikke med runder eller lagrede posisjoner.
+- **Rundeknappen på klokka blir observasjoner**: trykk Lap hver gang du finner rype, og eksporter turen som **TCX** fra Garmin Connect. Hvert manuelt rundetrykk blir en observasjon på riktig sted og tidspunkt, merket «Fyll ut». Automatiske runder (for eksempel hver kilometer) blir ignorert. GPX-eksporten fra Garmin tar ikke med runder eller lagrede posisjoner.
 - **Ny observasjon**: trykk på knappen for å legge observasjonen der du er på tidslinjen, eller trykk lenge (høyreklikk på PC) i kartet der rypene satt. Skjemaet spør om antall fugler, skudd, art og hvor de satt, og **Flere detaljer** viser drakt og resten. På telefon flytter **Flytt** observasjonen til et annet sted. Høyde, helning, eksposisjon og vær lagres automatisk med observasjonen.
 - **Annet punkt**: bilder, dronevideoer, annet vilt og notater.
 - **Lag video**: en ferdig turfilm med lyd, laget på enheten din. Stedet er skjult med mindre du slår det av. Kartvideo er den gamle videoen fra kartet.
 - **Turer** viser alle turer og observasjoner på ett kart, med sesongfilter og varmekart. Du kan søke i turene og sortere dem. Hver tur har sin egen adresse, og bare de som har tilgang til turen, kan åpne den.
 - **Nye turer fra klokka** (bare for den som har koblet til Garmin, se under): boksen over turlisten viser turer av typen «Hike» fra denne sesongen som ikke er lagt inn ennå. **Legg inn** åpner turdialogen med fila fra klokka, med rundetrykkene som observasjoner. **Ikke jakt** skjuler turen, og **Vis skjulte turer** lar deg hente den tilbake.
-- **Analyse** viser observasjoner per time etter høyde, helning, eksposisjon, vind, temperatur og tid på døgnet, korrigert for hvor lenge dere faktisk gikk i hver kategori. Den viser også art etter høyde, miljø, hund mot uten hund og treffprosent. **Last ned data (CSV)** gir alle observasjonene som regneark.
+- **Analyse** viser observasjoner per time etter høyde, helning, eksposisjon, vind, temperatur og tid på døgnet, korrigert for hvor lenge du faktisk gikk i hver kategori. Den viser også art etter høyde, miljø, hund mot uten hund og treffprosent. **Last ned data (CSV)** gir alle observasjonene som regneark.
 
 ## Oppdatering av en eksisterende database
 
-Har du allerede kjørt `supabase-oppsett.sql`, kjør oppdateringene i SQL Editor i rekkefølge: `supabase-oppdatering-1.sql` (rypeobservasjoner, hund og analyse), `supabase-oppdatering-2.sql` (ping for å holde prosjektet våkent), `supabase-oppdatering-3.sql` (turer fra klokka) og `supabase-oppdatering-4.sql` (drakten på rypene). Alle er trygge å kjøre flere ganger.
+Har du allerede kjørt `supabase-oppsett.sql`, kjør oppdateringene i SQL Editor i rekkefølge: `supabase-oppdatering-1.sql` (rypeobservasjoner, hund og analyse), `supabase-oppdatering-2.sql` (ping for å holde prosjektet våkent), `supabase-oppdatering-3.sql` (turer fra klokka), `supabase-oppdatering-4.sql` (drakten på rypene), `supabase-oppdatering-5.sql` (hver bruker ser bare sitt eget, og kan dele) og `supabase-oppdatering-6.sql` (deler turene som finnes fra før, med de som sto på tilgangslista). Kjør 6 rett etter 5. Alle er trygge å kjøre flere ganger, men 1 til 4 skal ikke kjøres på nytt etter nummer 5.
+
+Nummer 5 tar vare på den gamle tilgangslista i et lukket skjema, `angre_5`. `supabase-angre-5.sql` setter tilgangen tilbake til slik den var. Oppdateringer av tilgangen angres i motsatt rekkefølge, den siste først. Er reglene endret etter nummer 5, stopper angringen uten å endre noe. Når alt virker, kan lista slettes for godt med `drop schema if exists angre_5 cascade;`, og etter det kan nummer 5 ikke angres.
 
 ## Turer fra klokka (Garmin)
 
