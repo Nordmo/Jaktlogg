@@ -28,3 +28,14 @@ for (const tabell of ['public.trips', 'public.observations', 'public.import_skip
     await db.exec(OPPDATERING);
   });
 }
+
+test('en person som er fjernet, kommer ikke inn igjen med en vennekode som lå ubrukt', async () => {
+  const db = await nyDatabase(), [a, b] = [1, 2].map(n => `00000000-0000-4000-8000-00000000000${n}`);
+  const som = async (u, sql) => { await db.query("select set_config('request.jwt.claims', $1, false)", [JSON.stringify({ sub: u })]); return Object.values((await db.query(sql)).rows[0])[0]; };
+  for (const u of [a, b]) { await db.query('insert into auth.users values ($1)', [u]); await som(u, "select public.sett_navn('Navn')"); }
+  const [brukt, ubrukt] = [await som(a, 'select public.lag_kode()'), await som(a, 'select public.lag_kode()')];
+  expect(await som(b, `select public.bruk_kode('${brukt}')`)).toEqual({ tur: null, navn: 'Navn' });
+  await som(a, `select public.fjern_person('${b}')`);
+  expect(await som(b, `select public.bruk_kode('${ubrukt}')`)).toEqual({ feil: 'ugyldig' });
+  expect((await som(a, 'select public.familie_og_venner()')).personer).toEqual([]);
+});

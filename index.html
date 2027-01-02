@@ -209,7 +209,7 @@ textarea.inp{min-height:76px;resize:vertical;display:block}
 .klokke.feil{padding:12px 16px}
 .klokke-rad{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px}
 .klokke-rad>span:last-child{display:flex;gap:8px}
-.klokke .lenke{justify-self:start;border:0;background:none;padding:4px 0;font:inherit;text-decoration:underline}
+.lenke{justify-self:start;border:0;text-align:left;background:none;padding:4px 0;font:inherit;text-decoration:underline}
 #tripCount{margin-top:-8px;margin-bottom:-16px;color:var(--dempet)}
 /* sorteringen står på samme linje som antall turer, til høyre */
 .sorter{align-self:flex-end;margin:-15px 0 -45px;z-index:1}
@@ -294,6 +294,13 @@ textarea.inp{min-height:76px;resize:vertical;display:block}
 .media-prev{border-radius:var(--r);overflow:hidden;background:var(--tone);max-height:220px;display:grid;place-items:center}
 .media-prev img,.media-prev video{max-width:100%;max-height:220px;display:block}
 .err{color:var(--rod);font-weight:700}
+.delt{display:grid;gap:16px}.delt:empty,#dNavn:empty{display:none}
+.delt ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.delt li{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.delt li>span{min-width:0;overflow-wrap:anywhere}
+.kode-rad{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end}
+[data-kode]{font-size:var(--tittel);font-weight:700;user-select:all}
+.andres #addPoiBtn,.andres #addPoi2,.andres #addOtherBtn,.andres #exportBtn{display:none!important}
 .exp{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:0}
 .exp form{padding:16px;display:grid;gap:16px;align-content:start}
 #eScreen{width:min(100%,calc(56dvh*var(--forhold,1.78)));justify-self:center}.fvalg{display:grid;gap:16px}.fvalg p{margin:0}.chips label:has(input:disabled){opacity:.5}
@@ -497,7 +504,7 @@ textarea.inp{min-height:76px;resize:vertical;display:block}
   .brand,.cam{min-width:44px;min-height:44px;justify-content:center}
   .seg button{min-width:50px;min-height:44px}
   #seasons button{min-width:50px}
-  .ana .chips button,#seasons button,.linkbtn,.klokke .lenke,.menu button,.hint .btn,.chips button,.chips label,.tab,.bm,.crumbs button,.ts-valg button,.ana-valg button{min-height:44px}
+  .ana .chips button,#seasons button,.linkbtn,.lenke,.menu button,.hint .btn,.chips button,.chips label,.tab,.bm,.crumbs button,.ts-valg button,.ana-valg button{min-height:44px}
   .ts-valg{gap:4px}
   .top .btn,.acct,.brand{flex:none}
   .btn,.acct,.play,.brand,.seg button,.cam,.tab,.bm,.linkbtn,.chips button,.ts-valg button,.ana-valg button{position:relative}
@@ -854,6 +861,7 @@ textarea.inp{min-height:76px;resize:vertical;display:block}
         <label class="field"><span>Sikt</span><select class="sel" id="tSikt"><option value="">Ikke registrert</option><option>God</option><option>Middels</option><option>Dårlig</option><option>Tåke</option></select></label>
       </div>
       <label class="field"><span>Notater</span><textarea class="inp" id="tNotes" maxlength="2000" placeholder="Hvordan gikk jakta? Hvor satt fuglen, hvordan jobbet hunden?"></textarea></label>
+      <div id="tDeltRad" class="field"><label class="field"><span>Hvem kan se turen</span><select class="sel" id="tDelt"><option value="">Bare meg</option><option value="1">Familie og venner</option></select></label><div class="note">Deler du turen, ser alle i «Familie og venner» ruten, været, notatene, bildene og hvor rypene satt. De ser aldri pulsen din.</div></div>
       <div class="note" id="tWxNote">Været hentes automatisk for tid og sted når turen lagres.</div>
     </div>
     <div class="err" id="tErr" role="alert" hidden style="padding:0 16px 8px"></div>
@@ -998,6 +1006,35 @@ textarea.inp{min-height:76px;resize:vertical;display:block}
 </div>
 
 <!-- Password dialog -->
+<!-- Deling -->
+<div class="modal" id="delModal" hidden>
+  <div class="dialog">
+    <header><h2>Del turen</h2><button type="button" class="btn" data-close aria-label="Lukk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+    <div class="content">
+      <label class="field"><span>Hvem kan se turen</span><select class="sel" id="dDelt"><option value="">Bare meg</option><option value="1">Familie og venner</option></select></label>
+      <div class="note">De du deler med, ser ruten med tidspunkt, været, deltakere, notater, bilder, videoer og nøyaktig hvor observasjonene er. Pulsen og fila fra klokka deles aldri. Det noen allerede har sett eller tatt bilde av, kan ikke hentes tilbake.</div>
+      <div class="subhead">Del med én person</div>
+      <div class="note">En delingskode gir bare denne turen, også når den er satt til «Bare meg». Den virker for én person og i 7 dager.</div>
+      <div id="dNavn"></div>
+      <button type="button" class="btn" id="dLag" style="justify-self:start">Lag delingskode</button>
+      <div id="dListe" class="delt"></div>
+      <div class="err" id="dErr" role="alert" hidden></div>
+    </div>
+  </div>
+</div>
+<div class="modal" id="fvModal" hidden>
+  <div class="dialog">
+    <header><h2>Familie og venner</h2><button type="button" class="btn" data-close aria-label="Lukk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+    <div class="content">
+      <div id="vNavn"></div>
+      <div class="note">Gir du bort eller bruker du en vennekode, kan begge se alle turene den andre deler med familie og venner, også de eldre.</div>
+      <form id="vKodeForm" class="kode-rad"><label class="field"><span>Kode</span><input class="inp" id="vKode" required maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><button type="submit" class="btn primary" id="vBruk">Bruk koden</button></form>
+      <div class="err" id="vErr" role="alert" hidden></div>
+      <button type="button" class="btn" id="vLag" style="justify-self:start">Lag vennekode</button>
+      <div id="vListe" class="delt"></div>
+    </div>
+  </div>
+</div>
 <div class="modal" id="pwModal" hidden>
   <form class="dialog" id="pwForm">
     <header><h2>Bytt passord</h2><button type="button" class="btn" data-close aria-label="Lukk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
@@ -1170,12 +1207,15 @@ const Local={name:'local',db:null,mem:{trips:new Map(),obs:new Map()},
 
 /* ---------- storage: cloud (Supabase) ---------- */
 let sb=null,user=null;
-const TRIP_LIST='id,owner,name,area,started_at,distance_m,gain_m,duration_s,participants,with_dog,dogs,bag,notes,conditions,weather_summary,track_simple,effort,source_id';
+const TRIP_LIST='id,owner,delt,name,area,started_at,distance_m,gain_m,duration_s,participants,with_dog,dogs,bag,notes,conditions,weather_summary,track_simple,effort,source_id';
 const OBS_LIST='id,trip_id,owner,kind,name,species,count,shot,dog_point,habitat,outcome,plumage,ele,slope,aspect,wx,lat,lon,seen_at';
 const chk=({data,error})=>{if(error)throw error;return data;};
 const Cloud={name:'cloud',mediaCache:new Map(),
-  async listTrips(){return chk(await sb.from('trips').select(TRIP_LIST).order('started_at',{ascending:false,nullsFirst:false})).map(t=>({...t,mine:t.owner===user.id}));},
-  async getTrip(id){const t=chk(await sb.from('trips').select('*').eq('id',id).single());return {...t,mine:t.owner===user.id};},
+  /* Turer andre deler, hentes med egne funksjoner i databasen, uten puls og uten fila fra klokka. Feiler de, vises egne turer likevel. */
+  async delte(fn){const {data,error}=await sb.rpc(fn);FV.feil=FV.feil||!!error;return error||!Array.isArray(data)?[]:data.map(rensDelt);},
+  async listTrips(){const [egne,delte]=await Promise.all([sb.from('trips').select(TRIP_LIST).order('started_at',{ascending:false,nullsFirst:false}),this.delte('delte_turer')]);return chk(egne).map(t=>({...t,mine:t.owner===user.id})).concat(delte);},
+  async getTrip(id){if(annens(id)){const t=chk(await sb.rpc('delt_tur',{tur:id}));return t&&rensDelt(t);}
+    const t=chk(await sb.from('trips').select('*').eq('id',id).single());return {...t,mine:t.owner===user.id};},
   /* resume: et nytt forsøk på å lagre en ny tur. Turen kan være lagret selv om svaret ble borte, og da oppdateres den. */
   async saveTrip(t,isNew,resume=false){
     const row=pick(t,TRIP_FIELDS);row.updated_at=new Date().toISOString();
@@ -1188,8 +1228,9 @@ const Cloud={name:'cloud',mediaCache:new Map(),
     const r=chk(await sb.from('trips').update(row).eq('id',t.id).select('*').single());return {...r,mine:r.owner===user.id};
   },
   async deleteTrip(id){const obs=chk(await sb.from('observations').select('media_path').eq('trip_id',id));const paths=obs.map(o=>o.media_path).filter(Boolean);if(paths.length)await sb.storage.from('media').remove(paths);chk(await sb.from('trips').delete().eq('id',id));},
-  async listObs(tripId){return chk(await sb.from('observations').select('*').eq('trip_id',tripId)).map(o=>({...o,mine:o.owner===user.id}));},
-  async listAllObs(){return chk(await sb.from('observations').select(OBS_LIST));},
+  async settDelt(id,delt){chk(await sb.from('trips').update({delt}).eq('id',id).select('id').single());},
+  async listObs(tripId){if(annens(tripId))return chk(await sb.rpc('delte_observasjoner',{tur:tripId})).map(rensDelt);return chk(await sb.from('observations').select('*').eq('trip_id',tripId)).map(o=>({...o,mine:o.owner===user.id}));},
+  async listAllObs(){const [egne,delte]=await Promise.all([sb.from('observations').select(OBS_LIST),this.delte('delte_observasjoner')]);return chk(egne).concat(delte);},
   async saveObs(o,file){
     const row=pick(o,OBS_FIELDS);
     if(file!==undefined){
@@ -1210,7 +1251,8 @@ const Cloud={name:'cloud',mediaCache:new Map(),
   /* ett kall, så databasen lagrer alle eller ingen. defaultToNull:false gir felter som mangler i eldre kopier, standardverdien. */
   async saveObsAll(list){if(list.length)chk(await sb.from('observations').upsert(list.map(o=>pick(o,OBS_FIELDS)),{defaultToNull:false}));},
   async deleteObs(o){if(o.media_path)await sb.storage.from('media').remove([o.media_path]);chk(await sb.from('observations').delete().eq('id',o.id));},
-  async media(o){if(o.media)return o.media;if(!o.media_path)return null;if(this.mediaCache.has(o.media_path))return this.mediaCache.get(o.media_path);const b=chk(await sb.storage.from('media').download(o.media_path));this.mediaCache.set(o.media_path,b);return b;},
+  async media(o){if(o.media)return o.media;if(!o.media_path)return null;if(this.mediaCache.has(o.media_path))return this.mediaCache.get(o.media_path);/* En delt fil hentes utenom mellomlageret, som ellers kan gi den ut etter at delingen er stoppet. */
+    const b=chk(await sb.storage.from('media').download(o.media_path,o.mine===false?{cacheNonce:uuid()}:undefined));this.mediaCache.set(o.media_path,b);return b;},
 };
 let store=Local;
 
@@ -2113,6 +2155,7 @@ function closeCinema(){const c=$('#cinema');c.hidden=true;c.innerHTML='';}
 
 /* add / edit observation */
 function startAdd(){
+  if(!egen(state.trip))return;
   if(TLF.matches){startFlytt({...posAt(state.T,state.progress*state.T.total),kind:'other'},ll=>editPoi(null,settSted(freshObs(ll.lat,ll.lng,null,'drone'),ll)));return;}
   state.addMode=true;$('#stage').classList.add('adding');$('#addHint').hidden=false;$('#addOtherBtn').classList.add('on');}
 function stopAdd(){state.addMode=false;$('#stage').classList.remove('adding');$('#addHint').hidden=true;$('#addOtherBtn').classList.remove('on');}
@@ -2217,7 +2260,7 @@ function renderTripPanel(){
   const hours=(st.totalTime||trip.duration_s||0)/3600;
   const tall=[['Lengde',`${fmtKm(st.distance)} km`],['Høydemeter',`${nf0.format(st.gain)} m`],['Varighet',st.totalTime!=null?fmtHM(st.totalTime):null],['Høyeste punkt',`${nf0.format(st.maxEle)} moh.`],['Laveste punkt',`${nf0.format(st.minEle)} moh.`]];
   const start=st.start||(trip.started_at?Date.parse(trip.started_at):null);
-  const kv=[['Område',esc(trip.area)],['Deltakere',esc(trip.participants)],['Hund',trip.with_dog?esc(trip.dogs||'Ja'):'Nei'],['Føre',esc(cond.fore)],['Sikt',esc(cond.sikt)],['Lagret',store!==Cloud?'Bare i denne nettleseren':trip.mine===false?null:'På kontoen din. Bare du har tilgang.']];
+  const kv=[['Område',esc(trip.area)],['Deltakere',esc(trip.participants)],['Hund',trip.with_dog?esc(trip.dogs||'Ja'):'Nei'],['Føre',esc(cond.fore)],['Sikt',esc(cond.sikt)],['Lagret',store!==Cloud?'Bare i denne nettleseren':trip.mine===false?null:`På kontoen din. ${hvemSer(trip)}`],['Delt av',trip.mine===false?esc(trip.eier_navn):null]];
   const pre=ws&&ws.pre,vaer=ws?[['Temperatur',`${nfT(ws.tmin)} til ${nfT(ws.tmax)} °C`],['Vind',`${nf0.format(ws.ws)} m/s ${dirText(ws.wd)}, kast ${nf0.format(ws.wg)}`],['Nedbør',`${nf1.format(ws.pr)} mm`],['Snødybde',ws.sd!=null?`${nf0.format(ws.sd*100)} cm`:null],['Skydekke',ws.cc!=null?`${nf0.format(ws.cc)} %`:null],...(pre?[['Døgnet før',`${nfT(pre.tmin)} til ${nfT(pre.tmax)} °C, ${nf0.format(pre.ws)} m/s ${dirText(pre.wd)}, ${nf1.format(pre.pr)} mm${pre.sf>=0.5?`, ${nf0.format(pre.sf)} cm nysnø`:''}`]]:[])]:[];
   const m=trip.mine===false?0:rype.filter(isPending).length;
   $('#turTopp').innerHTML=`<div><h2>${esc(trip.name)}</h2><p>${start?fmtDate(start)+`, kl. ${fmtClock(start)}${st.totalTime?` til ${fmtClock(start+st.totalTime*1000)}`:''}`:'Uten dato'}</p></div>
@@ -2236,7 +2279,9 @@ function renderTripPanel(){
       ${trip.mine!==false?`<button class="btn" id="wxBtn" style="justify-self:start">${ws?'Hent vær på nytt':'Hent vær'}</button>`:''}
     </div>
     ${state.eleFromTerrain||trip.sample?`<div class="note mer">${state.eleFromTerrain?'Høyder er hentet fra terrengmodellen. ':''}${trip.sample?'Eksempelturen har et omtrentlig spor laget for demonstrasjon.':''}</div>`:''}
-    ${trip.mine!==false?`<button class="btn mer" id="editTripBtn" style="justify-self:start;align-self:start">Rediger turen</button>`:''}`;
+    ${trip.mine!==false?`<button class="btn mer" id="editTripBtn" style="justify-self:start;align-self:start">Rediger turen</button>`:''}
+    ${store===Cloud&&trip.mine!==false?`<button class="btn mer" id="delBtn" style="justify-self:start;align-self:start">Del turen</button>`:''}`;
+  const db=$('#delBtn');if(db)db.addEventListener('click',visDel);
   const eb=$('#editTripBtn');if(eb)eb.addEventListener('click',()=>openTripModal(trip,false));
   const wb=$('#wxBtn');if(wb)wb.addEventListener('click',()=>refreshWeather(true));
   if(TLF.matches)flyttMer();
@@ -2300,7 +2345,7 @@ function openTripModal(trip,isNew){
   const hasTime=!!(T&&T.time);$('#tWhenRow').hidden=hasTime;
   if(!hasTime){const s=trip.started_at?new Date(trip.started_at):new Date();$('#tDate').value=`${s.getFullYear()}-${String(s.getMonth()+1).padStart(2,'0')}-${String(s.getDate()).padStart(2,'0')}`;$('#tTime').value=s.toTimeString().slice(0,5);}
   const st=T.stats;$('#tSummary').textContent=`${fmtKm(T.total)} km · ${nf0.format(st.gain)} høydemeter${st.start?' · '+fmtDate(st.start)+' kl. '+fmtClock(st.start):''}${isNew&&T.wpts.length?` · ${T.wpts.length} veipunkt${T.wpts.length===1?'':'er'} blir observasjoner`:''}${isNew&&T.laps.length?` · ${T.laps.length} trykk på rundeknappen blir ${T.laps.length===1?'en observasjon':'observasjoner'} du fyller ut`:''}`;
-  $('#tDelete').hidden=isNew;$('#tDelete').textContent='Slett turen';$('#tDelete').dataset.c='';
+  $('#tDeltRad').hidden=!isNew||store!==Cloud;if(isNew)$('#tDelt').value='';$('#tDelete').hidden=isNew;$('#tDelete').textContent='Slett turen';$('#tDelete').dataset.c='';
   $('#tErr').hidden=true;$('#tWxNote').hidden=!isNew;$('#tSave').disabled=false;$('#tSave').textContent=isNew?'Lagre tur':'Lagre';
   $('#tripModal').hidden=false;setTimeout(()=>$('#tName').focus(),30);
 }
@@ -2335,6 +2380,7 @@ async function saveTripModal(e){
       $('#tSave').textContent='Lagrer';
       trip.effort=computeEffort(T,trip.weather||null,false);
       const saved=await store.saveTrip(trip,true,resume);
+      if(store===Cloud&&$('#tDelt').value)await store.settDelt(saved.id,true);
       /* ID-ene lages én gang, så et nytt forsøk ikke gir doble observasjoner */
       dr.obs=dr.obs||obsFromFile(T,saved);
       try{await store.saveObsAll(dr.obs);}
@@ -2419,7 +2465,7 @@ async function klokkeAct(id,act,btn){
 
 /* ---------- hunt log ---------- */
 async function loadLog(fit=true){
-  state.utvalg=null;
+  state.utvalg=null;FV.feil=false;if(store===Cloud)hentFV();
   try{[state.trips,state.allObs]=await Promise.all([store.listTrips(),store.listAllObs()]);}
   catch(err){state.trips=[];state.allObs=[];toast(errText(err),7000);}
   renderLog();updateTrackSource();updateObsSource();
@@ -2450,9 +2496,11 @@ async function renderLog(){
   if(state.season!=='all'&&!seasons.includes(state.season))state.season='all';
   const trips=filteredTrips(),ids=new Set(trips.map(t=>t.id)),filtrert=!!(state.sok.trim()||state.utvalg);
   const obs=state.allObs.filter(o=>ids.has(o.trip_id));const byTrip={};for(const o of obs)(byTrip[o.trip_id]=byTrip[o.trip_id]||[]).push(o);
-  const birds=obs.filter(o=>o.kind==='rype').reduce((s,o)=>s+(o.count||1),0);
-  const bag=trips.reduce((s,t)=>s+tripBag(t,byTrip[t.id]),0);
-  const km=trips.reduce((s,t)=>s+(t.distance_m||0),0)/1000;
+  /* turer andre eier, vises i lista, men teller ikke */
+  const mine=trips.filter(egen),antall=state.trips.filter(egen).length,delte=trips.length-mine.length;
+  const birds=mine.flatMap(t=>byTrip[t.id]||[]).filter(o=>o.kind==='rype').reduce((s,o)=>s+(o.count||1),0);
+  const bag=mine.reduce((s,t)=>s+tripBag(t,byTrip[t.id]),0);
+  const km=mine.reduce((s,t)=>s+(t.distance_m||0),0)/1000;
   let banner='';
   if(store===Cloud){const loc=(await Local.listTrips()).filter(t=>!t.sample);if(loc.length)banner=`<div class="banner"><div>${loc.length} tur${loc.length===1?'':'er'} ligger bare i denne nettleseren.</div><button class="btn primary" id="migrateBtn" style="justify-self:start">Last opp til databasen</button></div>`;}
   else banner=(state.trips.some(t=>t.sample)?`<div class="banner rolig"><div>Eksempelturene har omtrentlige spor og oppdiktede observasjoner, laget for å vise analysen.</div><button class="btn" id="delSamples" style="justify-self:start">Slett eksempelturene</button></div>`:'')+`<div class="banner rolig"><div><b>Turene lagres bare i denne nettleseren.</b> ${harKonto()?'Logg inn':'Koble til databasen'} for å nå dem fra andre enheter.</div><button class="btn" id="connectBtn" style="justify-self:start">${harKonto()?'Logg inn':'Koble til database'}</button></div>`;
@@ -2460,12 +2508,12 @@ async function renderLog(){
   $('#pane-log').innerHTML=`
     <h1 class="kun-tlf logo"><svg class="vinge" aria-hidden="true"><use href="#vingen"/></svg>Oppflukt</h1>
     ${seasons.length?`<div class="chips" id="seasons"><button data-s="all" class="${state.season==='all'?'on':''}">Alle</button>${seasons.map(s=>`<button data-s="${s}" class="${state.season===s?'on':''}">${s}</button>`).join('')}</div>`:''}
-    ${trips.length?`<dl class="sum">${[['Ryper sett',nf0.format(birds)],['Felt',nf0.format(bag)],['Distanse',`${nf0.format(km)} km`]].map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`:''}
+    ${mine.length?`<dl class="sum">${[['Ryper sett',nf0.format(birds)],['Felt',nf0.format(bag)],['Distanse',`${nf0.format(km)} km`]].map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`:''}
     ${state.utvalg?`<div class="banner"><b>Viser observasjonene for ${esc(state.utvalg.navn)}</b><button class="btn" id="fjernUtvalg" style="justify-self:start">Fjern utvalget</button></div>`:''}
     ${!filtrert&&store===Cloud?banner:''}
     ${klokkeBox()}
     ${trips.length>1?`<label class="sorter"><span class="sr">Sorter</span><select class="sel" id="sorter">${Object.entries(SORTER).map(([k,[l]])=>`<option value="${k}" ${state.sorter===k?'selected':''}>${l}</option>`).join('')}</select></label>`:''}
-    ${state.trips.length?`<div id="tripCount">${tripCountText(trips.length,state.trips.length,state.season==='all'&&!filtrert)}</div>`:''}
+    ${state.trips.length?`<div id="tripCount">${tripCountText(mine.length,antall,state.season==='all'&&!filtrert)}${delte?` og ${delte} delt med deg`:''}</div>`:''}
     <div class="trips">${trips.length?sorterte(trips,byTrip).map(t=>tripCard(t,byTrip[t.id]||[])).join(''):state.trips.length?`<div class="empty-state"><b>${state.sok.trim()?'Ingen turer passer til søket':'Ingen turer passer til valgene'}</b><button class="btn" id="visSok">Vis alle turer</button></div>`:`<div class="empty-state"><h2>Ingen turer ennå</h2><p>Hent en tur fra klokka eller telefonen som GPX-, TCX- eller FIT-fil.</p><div class="rad"><button class="btn primary" id="emptyNew">Importer tur</button>${store===Local?'<button class="btn" id="emptyDemo">Prøv med eksempelturer</button>':''}</div></div>`}</div>
     ${!filtrert&&store!==Cloud?banner:''}`;
   $$('#seasons button').forEach(b=>b.addEventListener('click',()=>{state.season=b.dataset.s;state.utvalg=null;oppdaterLogg();}));
@@ -2503,7 +2551,7 @@ function miniSvg(t,obs){
 function tripCard(t,obs){
   const s=tripStart(t),n=obs.filter(o=>o.kind==='rype').length,bag=tripBag(t,obs),m=t.mine===false?0:obs.filter(isPending).length;
   const tall=[obsTekst(n),bag?`${bag} felt`:'',t.distance_m?`<span class="nb">${nf1.format(t.distance_m/1000).replace(/,0$/,'')} km</span>`:''].filter(Boolean).join(' · ');
-  return `<button class="trip" data-id="${t.id}"><b>${esc(t.name)}</b> <span class="dato">${s?fmtDateShort(s):'Uten dato'}</span> <span class="tall">${tall}</span> ${profilSvg(t,obs)}${miniSvg(t,obs)}${m?`<span class="mangler">${mangler(m)}</span>`:''}</button>`;
+  return `<button class="trip" data-id="${t.id}"><b>${esc(t.name)}</b> <span class="dato">${s?fmtDateShort(s):'Uten dato'}${t.mine===false?` · ${esc(t.eier_navn)}`:''}</span> <span class="tall">${tall}</span> ${profilSvg(t,obs)}${miniSvg(t,obs)}${m?`<span class="mangler">${mangler(m)}</span>`:''}</button>`;
 }
 let trackIds={};
 function updateTrackSource(){
@@ -2579,14 +2627,14 @@ function fraAdressen(){
 let aapning=0,paaVei=null,loggRull=0;
 function avbrytAapning(){aapning++;paaVei=null;busy(null);}
 /* Dialogene og videoen bruker turen som er åpen, så den kan ikke byttes før de er lukket. */
-const turIBruk=()=>state.exporting||['poiModal','tripModal','exportModal'].some(id=>!$('#'+id).hidden);
+const turIBruk=()=>state.exporting||['poiModal','tripModal','exportModal','delModal','fvModal'].some(id=>!$('#'+id).hidden);
 /* Er skjemaet for rypetreff åpent med endringer, spør appen før turen forlates. */
 function tilLogg(){forlatSkjema(()=>showLog());}
 function showLog(erstatt=false){
   avbrytAapning();if(document.body.classList.contains('present'))setPresent(false);if(flytt)sluttFlytt(false);lukkSkjema();
   $('#lostObs').hidden=true;visKartvalg(false);
   setPlaying(false);closePoi();stopAdd();
-  state.trip=null;state.T=null;state.pois=[];
+  state.trip=null;state.T=null;state.pois=[];document.body.classList.remove('andres');
   poiMarkers.forEach(m=>m.remove());poiMarkers=[];if(posMarker)posMarker.remove();
   if(styleReady){map.getSource('route').setData(EMPTY);RP.sent++;map.getSource('route-done').setData(EMPTY);}
   settAdresse(null,erstatt);
@@ -2629,7 +2677,7 @@ async function openTrip(id,treff){
   if(turIBruk()||!await new Promise(svar=>forlatSkjema(()=>svar(true),()=>svar(false)))){if(nr===aapning){avbrytAapning();settAdresse(state.trip&&state.trip.id);}return;}
   if(nr!==aapning)return;
   paaVei=null;if(obsErr)toast(errText(obsErr));if(state.anaOpen)setLogMode('map');
-  state.trip=trip;state.T=T;state.pois=pois;if(!obsErr)offerLostObs();state.eleFromTerrain=false;
+  state.trip=trip;state.T=T;state.pois=pois;document.body.classList.toggle('andres',trip.mine===false);if(store===Cloud&&trip.mine)hentFV();if(!obsErr)offerLostObs();state.eleFromTerrain=false;
   settAdresse(id);setView('trip');if(!TLF.matches)velgFane('obs');$('#side').scrollTop=0;
   $('#crumbTrip').textContent=$('#tilbake span').textContent=trip.name;$('#eTitle').value=trip.name;$('#arkInn').scrollTop=0;settArk('lav',0);
   map.getSource('route').setData(routeGeoJSON(T));buildMetricExpr();resetRoutePaint();state.progress=1;paintRoute(1,true);
@@ -3346,6 +3394,7 @@ async function nullstillFilmvalg(){
 /* ---------- video export ---------- */
 const EXP={blob:null,url:null,ext:'mp4'};
 function openExport(){
+  if(!egen(state.trip))return;
   if(!state.T||state.exporting){if(state.exporting)$('#exportModal').hidden=false;return;}setPlaying(false);settArk('lav',0);$('#exportModal').hidden=false;$('#eStart').disabled=false;tomResultat();nullstillFilmvalg();
   const T=state.T,miss={hr:!T.hr,time:!T.time,speed:!T.speed,wx:!(state.trip&&state.trip.weather),birds:!state.pois.some(p=>p.kind==='rype')};
   $$('#eStats input').forEach(i=>{const no=!!miss[i.value];i.disabled=no;i.closest('label').style.opacity=no?.4:'';i.closest('label').title=no?'Turen mangler data for dette':'';});
@@ -3590,12 +3639,12 @@ const HAB_KORT={steinur:'Steinur',bart:'Bart fjell',lyng:'Lyng',vier:'Vier',bjor
 function freshObs(lat,lon,d,kind){const T=state.T;return {id:uuid(),trip_id:state.trip.id,kind,species:null,count:1,shot:0,dog_point:false,name:null,note:null,habitat:null,outcome:null,plumage:null,lat,lon,d,seen_at:d!=null&&T.time?new Date(sampleAt(T,T.time,d)).toISOString():null,media_path:null,media_type:null,include_in_video:true,clip_start:0,clip_len:5,mine:true};}
 function obsAtPoint(lngLat){const nn=nearestOnTrack(lngLat.lat,lngLat.lng),snap=nn.dist<150,pos=snap?posAt(state.T,nn.d):{lat:lngLat.lat,lon:lngLat.lng};return {pos,d:snap?nn.d:null,near:nn.dist<800?nn.d:null};}
 /* nytt treff på et sted i kartet (langt trykk) og der markøren på ruten står */
-function treffPaaSted(lngLat){if(flytt||state.view!=='trip'||!state.T||state.exporting)return;stopAdd();if(ts){tsTilPunkt(lngLat);return;}
+function treffPaaSted(lngLat){if(flytt||state.view!=='trip'||!state.T||!egen(state.trip)||state.exporting)return;stopAdd();if(ts){tsTilPunkt(lngLat);return;}
   const T=state.T,{pos,d,near}=obsAtPoint(lngLat),o=freshObs(pos.lat,pos.lon,d,'rype');if(d!=null)setProgress(d/T.total);else if(near!=null&&T.time)o.seen_at=new Date(sampleAt(T,T.time,near)).toISOString();
   openSkjema(o,true);
 }
 function treffVedMarkor(){if(!state.T||ts)return;stopAdd();const T=state.T,d=state.progress*T.total,p=posAt(T,d);openSkjema(freshObs(p.lat,p.lon,d,'rype'),true);}
-function nyttTreff(){treffVedMarkor();}
+function nyttTreff(){if(egen(state.trip))treffVedMarkor();}
 /* ts er det åpne skjemaet: o er kopien som endres, orig treffet slik det er lagret. valgt og endret sier om noe er valgt, og om noe går tapt. */
 let ts=null;
 const tsKoe=()=>sortedPois().filter(p=>isPending(p)&&p.mine!==false);
@@ -3787,7 +3836,7 @@ function setLogMode(m){
   $$('#logMode button').forEach(b=>{b.classList.toggle('on',b.dataset.m===m);b.setAttribute('aria-pressed',b.dataset.m===m);});if(state.anaOpen)renderAnalysis();settTittel();
 }
 function anaData(hund=state.ana.dog){
-  let trips=seasonTrips();
+  let trips=seasonTrips().filter(egen);
   if(hund!=='all')trips=trips.filter(t=>!!t.with_dog===(hund==='med'));
   const ids=new Set(trips.map(t=>t.id)),tById=Object.fromEntries(trips.map(t=>[t.id,t]));
   let obs=state.allObs.filter(o=>o.kind==='rype'&&ids.has(o.trip_id));
@@ -3953,7 +4002,7 @@ function exportCSV(){
 async function exportBackup(){
   busy('Lager sikkerhetskopi');
   try{
-    const list=await store.listTrips(),trips=[];for(const t of list){const full=await store.getTrip(t.id);const r=pick(full,TRIP_FIELDS);r.sample=!!full.sample;trips.push(r);}
+    const list=(await store.listTrips()).filter(egen),trips=[];for(const t of list){const full=await store.getTrip(t.id);const r=pick(full,TRIP_FIELDS);r.sample=!!full.sample;trips.push(r);}
     const obs=[];for(const t of trips)for(const o of await store.listObs(t.id))obs.push({...pick(o,OBS_FIELDS),media_path:null,had_media:!!(o.media||o.media_path)});
     const data={app:'hoydespor',format:1,exported:new Date().toISOString(),trips,observations:obs};
     const blob=new Blob([JSON.stringify(data)],{type:'application/json'});
@@ -4014,11 +4063,11 @@ function visMeny(on,fokus){$('#menu').hidden=!on;$('#acctBtn').setAttribute('ari
 function toggleMenu(){
   const m=$('#menu');if(!m.hidden){visMeny(false);return;}
   const r=$('#acctBtn').getBoundingClientRect();m.style.top=(r.bottom+8)+'px';m.style.right=(innerWidth-r.right)+'px';
-  m.innerHTML=store===Cloud&&user?`<div class="who">Innlogget som<b>${esc(user.email)}</b></div><button data-m="bak">Last ned sikkerhetskopi</button><button data-m="res">Gjenopprett fra sikkerhetskopi</button><button data-m="pw">Bytt passord</button>${getConfig()&&!getConfig().embedded?'<button data-m="cfg">Databasetilkobling</button>':''}<button data-m="out">Logg ut</button>`
+  m.innerHTML=store===Cloud&&user?`<div class="who">Innlogget som<b>${esc(user.email)}</b></div><button data-m="fv">Familie og venner</button><button data-m="bak">Last ned sikkerhetskopi</button><button data-m="res">Gjenopprett fra sikkerhetskopi</button><button data-m="pw">Bytt passord</button>${getConfig()&&!getConfig().embedded?'<button data-m="cfg">Databasetilkobling</button>':''}<button data-m="out">Logg ut</button>`
     :`<div class="who"><b>Lokal bruk</b>Turene lagres bare i denne nettleseren.</div><button data-m="bak">Last ned sikkerhetskopi</button><button data-m="res">Gjenopprett fra sikkerhetskopi</button>${getConfig()&&getConfig().embedded?'':'<button data-m="cfg">Koble til database</button>'}${harKonto()?'<button data-m="login">Logg inn</button>':''}`;
   visMeny(true);
   $$('[data-m]',m).forEach(b=>b.addEventListener('click',async()=>{visMeny(false);const a=b.dataset.m;
-    if(a==='pw')visPassord();
+    if(a==='pw')visPassord();if(a==='fv')visFV();
     if(a==='bak')exportBackup();if(a==='res')$('#restoreInput').click();
     if(a==='cfg')openCfg();if(a==='out'){await sb.auth.signOut();location.reload();}if(a==='login')showLogin();}));
 }
@@ -4038,6 +4087,82 @@ async function migrateLocal(){
     toast(`${n} tur${n===1?'':'er'} er lastet opp.`);
   }catch(err){toast(errText(err),7000);}
   await loadLog(true);
+}
+
+/* ---------- deling (docs/specs/deling.md) ---------- */
+/* FV er svaret fra familie_og_venner(): navnet ditt, personene i nettverket, hvem som har fått en tur med kode, og ubrukte koder.
+   feil: noe om delingen kunne ikke hentes. nyKode vises bare i dialogen der den ble laget, for databasen har den ikke i klartekst. */
+const FV={navn:null,personer:[],tilganger:[],koder:[],hentet:false,feil:false,nyKode:null};
+/* Det som er delt, kommer fra en annen bruker, som kan ha lagt inn hva som helst utenom appen. Ukjente koder og en ødelagt linje
+   fjernes her, så de ikke stopper turlista. Tekst escapes der den vises, som ellers. */
+function rensDelt(r){
+  const kjent=(o,k)=>k!=null&&Object.hasOwn(o,k)?k:null,linje=l=>Array.isArray(l)&&l.every(p=>Array.isArray(p)&&p.length>1&&p.every(Number.isFinite))?l:null;
+  return {...r,mine:false,...('track_simple' in r?{track_simple:linje(r.track_simple)}:{}),...('habitat' in r?{habitat:kjent(HAB,r.habitat),outcome:kjent(OUTCOMES,r.outcome),kind:kjent(KINDS,r.kind)||'note'}:{})};
+}
+const egen=t=>!!t&&t.mine!==false,annens=id=>state.trips.some(t=>t.id===id&&t.eier_navn!==undefined);
+async function hentFV(){
+  const {data,error}=await sb.rpc('familie_og_venner');FV.hentet=!error;
+  if(!error)Object.assign(FV,{navn:null,personer:[],tilganger:[],koder:[]},Array.isArray(data)?{}:data);
+  renderTripPanel();if(!$('#delModal').hidden)tegnDel();if(!$('#fvModal').hidden)tegnFV();return !error;
+}
+function hvemSer(t){
+  if(!FV.hentet)return t.delt?'Delt med «Familie og venner».':'';
+  const navn=[...new Map([...(t.delt?FV.personer:[]),...FV.tilganger.filter(x=>x.tur===t.id)].map(p=>[p.id,esc(p.navn)])).values()];
+  return t.delt?`Delt med «Familie og venner». ${navn.length?`${ramse(navn)} har tilgang.`:'Du har ikke lagt til noen ennå.'}`:navn.length?`Du og ${ramse(navn)} har tilgang.`:'Bare du har tilgang.';
+}
+const ramse=l=>l.length>1?`${l.slice(0,-1).join(', ')} og ${l.at(-1)}`:l[0];
+const delRad=(tekst,knapp,data)=>`<li><span>${tekst}</span><button type="button" class="btn" ${Object.entries(data).map(([k,v])=>`data-${k}="${esc(v)}"`).join(' ')}>${knapp}</button></li>`;
+const delListe=(tittel,rader)=>rader.length?`<div class="field"><span>${tittel}</span><ul>${rader.join('')}</ul></div>`:'';
+function kodeRader(tur){return delListe('Koder som ikke er brukt',FV.koder.filter(k=>k.tur===tur).map(k=>delRad(`Virker til ${fmtDateShort(Date.parse(k.utloper))}`,'Slett',{gjor:'kode',id:k.id})));}
+function nyKode(tur){return FV.nyKode&&FV.nyKode.tur===tur?`<div class="banner"><span data-kode>${FV.nyKode.kode}</span><div>Send koden til den du vil dele med. Den vises bare nå.</div><button type="button" class="btn" data-gjor="kopier" style="justify-self:start">Kopier koden</button></div>`:'';}
+/* Feltet for navnet vises i begge dialogene. Uten navn kan man ikke gi eller bruke en kode. */
+function tegnNavn(el){
+  if(el.contains(document.activeElement)&&document.activeElement.tagName==='INPUT')return;
+  el.innerHTML=`<form class="kode-rad"><label class="field"><span>Navnet andre ser</span><input class="inp" required maxlength="40" value="${esc(FV.navn||'')}"></label><button type="submit" class="btn">Lagre navnet</button></form>`;
+  $('form',el).addEventListener('submit',async e=>{e.preventDefault();const nytt=$('input',el).value.trim();if(!nytt)return;$('button',el).focus();if(await delKall('sett_navn',{nytt})!==false)toast('Navnet er lagret.');});
+}
+const delFeil=tekst=>{for(const id of ['#dErr','#vErr']){$(id).textContent=tekst||'';$(id).hidden=!tekst;}};
+/* Kaller en funksjon i databasen og henter oversikten på nytt. Svarer false ved feil. */
+async function delKall(fn,arg){delFeil();const {data,error}=await sb.rpc(fn,arg);if(error){delFeil(errText(error));return false;}await hentFV();return data;}
+async function lagKode(tur){const kode=await delKall('lag_kode',{tur});if(kode===false)return;FV.nyKode={tur,kode};tur?tegnDel():tegnFV();}
+function bindDel(el){$$('[data-gjor]',el).forEach(b=>b.addEventListener('click',async()=>{
+  const {gjor,id,tur}=b.dataset;
+  if(gjor==='kopier'){try{await navigator.clipboard.writeText(FV.nyKode.kode);toast('Koden er kopiert.');}catch(e){toast('Fikk ikke kopiert. Marker koden og kopier den selv.');}return;}
+  if(gjor==='apne'){$('#fvModal').hidden=true;openTrip(id);return;}
+  if(gjor==='person'&&!b.dataset.c){b.dataset.c='1';b.textContent='Trykk igjen for å fjerne';return;}
+  b.disabled=true;if(gjor==='kode')FV.nyKode=null;
+  const ok=await delKall(...({kode:['slett_kode',{kode:id}],stopp:['stopp_tilgang',{tur,person:id}],person:['fjern_person',{person:id}],skjul:['skjul_tur',{tur:id}]})[gjor]);
+  if(ok===false){b.disabled=false;return;}
+  if(gjor==='person'||gjor==='skjul')await delingEndret();
+}));}
+/* Turer kan ha kommet til eller blitt borte. Er den åpne turen borte, går appen til turlista. */
+async function delingEndret(){const aapen=state.trip&&state.trip.id;await loadLog(false);if(aapen&&!state.trips.some(t=>t.id===aapen))showLog(true);if(!$('#fvModal').hidden)tegnFV();}
+function visDel(){FV.nyKode=null;delFeil();tegnDel();$('#delModal').hidden=false;$('#dDelt').focus();hentFV();}
+function tegnDel(){
+  const t=state.trip;if(!t)return;$('#dDelt').value=t.delt?'1':'';
+  if(FV.navn)$('#dNavn').replaceChildren();else tegnNavn($('#dNavn'));$('#dLag').disabled=!FV.navn;
+  $('#dListe').innerHTML=nyKode(t.id)+delListe('Har fått turen med kode',FV.tilganger.filter(x=>x.tur===t.id).map(x=>delRad(esc(x.navn),'Stopp',{gjor:'stopp',id:x.id,tur:t.id})))+kodeRader(t.id);
+  bindDel($('#dListe'));
+}
+async function endreDelt(){
+  const t=state.trip,v=!!$('#dDelt').value;delFeil();$('#dDelt').disabled=true;
+  try{await store.settDelt(t.id,v);t.delt=v;const l=state.trips.find(x=>x.id===t.id);if(l)l.delt=v;renderTripPanel();}
+  catch(err){$('#dDelt').value=t.delt?'1':'';delFeil(errText(err));}
+  $('#dDelt').disabled=false;
+}
+async function visFV(){FV.nyKode=null;delFeil();$('#vKode').value='';tegnFV();$('#fvModal').hidden=false;if(!await hentFV()||FV.feil)delFeil('Fikk ikke hentet alt om delingen. Sjekk nettet og prøv igjen.');}
+function tegnFV(){
+  tegnNavn($('#vNavn'));$('#vBruk').disabled=$('#vLag').disabled=!FV.navn;
+  $('#vListe').innerHTML=nyKode(null)+kodeRader(null)
+    +delListe('Personer',FV.personer.map(p=>delRad(esc(p.navn),'Fjern',{gjor:'person',id:p.id})))
+    +delListe('Turer delt med deg',nyestFoerst(state.trips.filter(t=>t.mine===false)).map(t=>`<li><span><button type="button" class="lenke" data-gjor="apne" data-id="${t.id}">${esc(t.name)}</button> fra ${esc(t.eier_navn)}</span><button type="button" class="btn" data-gjor="skjul" data-id="${t.id}">Fjern</button></li>`));
+  bindDel($('#vListe'));
+}
+const KODEFEIL={ugyldig:'Koden virker ikke. Be om en ny.',vent:'Du har prøvd for mange koder. Vent en time og prøv igjen.',egen:'Dette er din egen kode. Gi den til den du vil dele med.',navn:'Lagre navnet ditt først.'};
+async function brukKode(e){
+  e.preventDefault();$('#vBruk').disabled=true;const svar=await delKall('bruk_kode',{kode:$('#vKode').value});$('#vBruk').disabled=!FV.navn;if(!svar)return;
+  if(svar.feil){delFeil(KODEFEIL[svar.feil]);return;}
+  $('#vKode').value='';toast(svar.tur?`Du har fått en tur fra ${svar.navn}.`:`${svar.navn} er lagt til.`);await delingEndret();
 }
 
 /* ---------- boot ---------- */
@@ -4133,13 +4258,14 @@ function bindUI(){
   $('#tripForm').addEventListener('submit',saveTripModal);$('#tDelete').addEventListener('click',deleteTrip);
   $('#cfgForm').addEventListener('submit',saveCfg);$('#cClear').addEventListener('click',clearCfg);
   $('#pwForm').addEventListener('submit',changePw);
+  $('#dDelt').addEventListener('change',endreDelt);$('#dLag').addEventListener('click',()=>lagKode(state.trip.id));$('#vLag').addEventListener('click',()=>lagKode(null));$('#vKodeForm').addEventListener('submit',brukKode);
   $('#loginForm').addEventListener('submit',doLogin);
   $('#lLocal').addEventListener('click',async()=>{$('#auth').hidden=true;store=Local;await enterApp();});
   $('#lCfg').addEventListener('click',openCfg);$('#lGlemt').addEventListener('click',glemtPassord);
   $('#lNy').addEventListener('click',()=>loginSvar('','Registreringen er ikke åpen ennå. Du kan bruke Oppflukt uten innlogging i mellomtiden.'));
   $('#acctBtn').addEventListener('click',e=>{e.stopPropagation();toggleMenu();});
   document.addEventListener('click',e=>{if(!$('#menu').hidden&&!e.target.closest('#menu'))visMeny(false);});
-  for(const id of ['poiModal','tripModal','cfgModal','pwModal'])$$('[data-close]',$('#'+id)).forEach(b=>b.addEventListener('click',()=>$('#'+id).hidden=true));
+  for(const id of ['poiModal','tripModal','cfgModal','pwModal','delModal','fvModal'])$$('[data-close]',$('#'+id)).forEach(b=>b.addEventListener('click',()=>$('#'+id).hidden=true));
   $('#expForm').addEventListener('submit',lagVideo);$('#expForm').addEventListener('change',()=>{if(EXP.url)tomResultat();visFilmvalg();});$('#eShare').addEventListener('click',delFilm);
   $('#expClose').addEventListener('click',()=>{if(state.exporting)state.cancelExport=true;$('#exportModal').hidden=true;});
   $('#eCancel').addEventListener('click',()=>state.cancelExport=true);
@@ -4153,7 +4279,7 @@ function bindUI(){
   addEventListener('drop',e=>{e.preventDefault();dragN=0;$('#drop').hidden=true;if(!$('#auth').hidden)return;const f=[...e.dataTransfer.files].find(f=>/\.(gpx|tcx|fit)$/i.test(f.name)||f.type.includes('xml'));if(f)forlatSkjema(()=>beginNewTrip(f));else toast('Slipp en .gpx-, .tcx- eller .fit-fil.');});
   addEventListener('keydown',e=>{
     if(state.exporting||!$('#auth').hidden)return;
-    const dialog=['poiModal','tripModal','cfgModal','pwModal','exportModal'].find(id=>!$('#'+id).hidden);
+    const dialog=['poiModal','tripModal','cfgModal','pwModal','delModal','fvModal','exportModal'].find(id=>!$('#'+id).hidden);
     if(e.key==='Escape'){e.preventDefault();ettStegTilbake(dialog);return;}
     if(e.target.closest('input,textarea,select')||dialog||forkastSvar||e.ctrlKey||e.metaKey||e.altKey)return;
     if(e.key==='/'&&!ts&&!TLF.matches){e.preventDefault();$('#sok').focus();$('#sok').select();return;}

@@ -27,7 +27,9 @@ Vil du ikke fylle inn CONFIG, kan du i stedet trykke på kontoknappen øverst ti
 
 ## 3. Flere brukere
 
-Opprett brukeren under **Authentication → Users → Add user** med et midlertidig passord, som kan byttes i appen. Hver bruker ser og endrer bare sine egne turer, observasjoner, bilder og videoer.
+Opprett brukeren under **Authentication → Users → Add user** med et midlertidig passord, som kan byttes i appen. Hver bruker endrer bare sine egne turer, observasjoner, bilder og videoer, og ser andres bare når de er delt.
+
+Nye turer er private. Under **Om turen → Del turen** velger eieren «Bare meg» eller «Familie og venner», eller lager en delingskode som gir én person bare den turen. Personer legges til under **kontoknappen → Familie og venner**: den ene lager en vennekode, og den andre skriver den inn. Pulsen og fila fra klokka deles aldri.
 
 ## Bruk
 
@@ -42,7 +44,7 @@ Opprett brukeren under **Authentication → Users → Add user** med et midlerti
 
 ## Oppdatering av en eksisterende database
 
-Har du allerede kjørt `supabase-oppsett.sql`, kjør oppdateringene i SQL Editor i rekkefølge: `supabase-oppdatering-1.sql` (rypeobservasjoner, hund og analyse), `supabase-oppdatering-2.sql` (ping for å holde prosjektet våkent), `supabase-oppdatering-3.sql` (turer fra klokka), `supabase-oppdatering-4.sql` (drakten på rypene) og `supabase-oppdatering-5.sql` (hver bruker ser bare sitt eget). Alle er trygge å kjøre flere ganger, men 1 til 4 skal ikke kjøres på nytt etter nummer 5.
+Har du allerede kjørt `supabase-oppsett.sql`, kjør oppdateringene i SQL Editor i rekkefølge: `supabase-oppdatering-1.sql` (rypeobservasjoner, hund og analyse), `supabase-oppdatering-2.sql` (ping for å holde prosjektet våkent), `supabase-oppdatering-3.sql` (turer fra klokka), `supabase-oppdatering-4.sql` (drakten på rypene), `supabase-oppdatering-5.sql` (hver bruker ser bare sitt eget, og kan dele) og `supabase-oppdatering-6.sql` (deler turene som finnes fra før, med de som sto på tilgangslista). Kjør 6 rett etter 5. Alle er trygge å kjøre flere ganger, men 1 til 4 skal ikke kjøres på nytt etter nummer 5.
 
 Nummer 5 tar vare på den gamle tilgangslista i et lukket skjema, `angre_5`. `supabase-angre-5.sql` setter tilgangen tilbake til slik den var. Oppdateringer av tilgangen angres i motsatt rekkefølge, den siste først. Er reglene endret etter nummer 5, stopper angringen uten å endre noe. Når alt virker, kan lista slettes for godt med `drop schema if exists angre_5 cascade;`, og etter det kan nummer 5 ikke angres.
 

@@ -68,6 +68,7 @@ Specene fra oktober 2026 nevner `/ship`, auto-merge og eskalering. Det er histor
 
 - `supabase-oppsett.sql` gir alltid siste skjema og tåler å kjøres flere ganger. Endringer for eksisterende databaser legges også i en ny `supabase-oppdatering-N.sql`, og README oppdateres.
 - RLS: hver bruker leser og endrer bare sitt eget. `tests/acceptance/egne-turer.spec.js` kjører SQL-filene mot en ekte Postgres (PGlite). Mediefiler ligger under `<user_id>/...`.
+- Andre får aldri leserett til `trips` eller `observations`, fordi pulsen ligger i `trips.gpx`. Delte turer leses med funksjonene `delte_turer`, `delt_tur` og `delte_observasjoner`, som bare gir ut feltene i `docs/specs/deling.md`. `delt` står med vilje ikke i `TRIP_FIELDS`, ellers ville en sikkerhetskopi eller en vanlig lagring delt turen på nytt.
 - Brukeren kjører SQL selv i Supabase SQL Editor.
 
 ## Tekst og design

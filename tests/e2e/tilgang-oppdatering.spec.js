@@ -42,7 +42,9 @@ async function tilgang(db) {
   };
 }
 const uten = ({ skjemaer, ...r }) => { void skjemaer; return r; };
-const data = async db => { const ut = {}; for (const t of ['public.trips', 'public.observations', 'public.import_skip', 'storage.objects']) ut[t] = (await db.query(`select * from ${t} order by 1, 2`)).rows; return ut; };
+// Tabellene for deling blir liggende etter en angring, uten rettigheter, så ingen mister nettverket sitt.
+const DELING = /^(profiler|nettverk|tur_tilgang|skjulte_turer|koder|kode_feil)$/, utenDeling = t => ({ ...t, tabeller: t.tabeller.filter(x => !DELING.test(x.t) || x.acl.some(a => /^(anon|authenticated)?=/.test(a))) });
+const data = async db => { const ut = {}; for (const t of ['public.trips', 'public.observations', 'public.import_skip', 'storage.objects']) ut[t] = (await db.query(`select * from ${t} order by 1, 2`)).rows.map(({ delt, ...r }) => { void delt; return r; }); return ut; }; // delt er et nytt felt, prøvd i deling.spec.js
 // Kjører ett kall som appen og ruller det tilbake. Bare «mangler tilgang» (42501) er en ventet feil. Alt annet, som en skrivefeil
 // i SQL-en eller en kolonne som ikke finnes, stopper testen.
 async function som(db, user, sql) {
@@ -73,10 +75,19 @@ test('angringen gir tilbake alle på tilgangslista, reglene og rettighetene, og 
     expect(await som(db, A, 'select * from public.trips')).toBe(1);
     await db.exec(OPPDATERING); // å kjøre oppdateringen på nytt skal ikke ødelegge det som er tatt vare på
     await db.exec(ANGRE);
-    expect(await tilgang(db)).toEqual(foer); expect(await lag()).toEqual(medlemmer); expect(await data(db)).toEqual(rader);
+    expect(utenDeling(await tilgang(db))).toEqual(foer); expect(await lag()).toEqual(medlemmer); expect(await data(db)).toEqual(rader);
     expect(await som(db, A, 'select * from public.trips')).toBe(2);
   }
   await expect(db.exec(ANGRE)).rejects.toThrow('Ingenting er endret');
+});
+
+test('en tur som er gjort privat etter delingen, blir ikke delt igjen når oppdateringene angres og kjøres på nytt', async () => {
+  const db = await dagens(), DEL = les('supabase-oppdatering-6.sql'), delt = async () => (await db.query('select delt from public.trips order by id')).rows.map(r => r.delt);
+  await db.exec(OPPDATERING); await db.exec(DEL); expect(await delt()).toEqual([true, true]);
+  await db.exec(`update public.trips set delt = false where id = '${TUR[A]}'`);
+  await db.exec(DEL); await db.exec(ANGRE); await db.exec(OPPDATERING); await db.exec(DEL);
+  expect(await delt()).toEqual([false, true]);
+  expect((await db.query('select count(*)::int as n from public.nettverk')).rows[0].n).toBe(1);
 });
 
 // Det som ligger i angre_5, slik at en stoppet angring kan sjekkes i sin helhet.
@@ -96,7 +107,7 @@ for (const [navn, sql, regel, tilbake] of [
   await db.exec('rollback');
   expect(await alt()).toEqual(foer);
   await db.exec(tilbake); await db.exec(ANGRE);
-  expect(await tilgang(db)).toEqual(opprinnelig);
+  expect(utenDeling(await tilgang(db))).toEqual(opprinnelig);
 });
 
 test('det som er tatt vare på i angre_5, kan verken leses eller endres av noen som bruker appen', async () => {

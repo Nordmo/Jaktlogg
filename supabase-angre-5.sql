@@ -3,6 +3,7 @@
 -- Alt skjer samlet. Medlemslista, funksjonen og reglene hentes fra skjemaet angre_5, der oppdateringen la dem.
 -- Er en regel lagt til, endret eller fjernet etter oppdateringen, stopper den uten å endre noe. Nyere oppdateringer av tilgangen må
 -- derfor angres først, den siste først.
+-- Delingen stopper, men nettverket, navnene og valget på hver tur blir liggende uten at noen når dem. Kjøres oppdatering 5 på nytt, virker de igjen.
 -- Bøtta media blir stående som privat, også om den var offentlig før. Appen henter filer med innlogging og merker ingen forskjell.
 begin;
 -- Inntil 10 sekunder per lås.
@@ -34,6 +35,8 @@ begin
   for r in select * from angre_5.regler_etter loop
     execute format('drop policy %I on %I.%I', r.policyname, r.schemaname, r.tablename);
   end loop;
+  drop function public.turer_delt_med_meg(), public.spor_uten_puls(text), public.delte_turer(), public.delt_tur(uuid), public.delte_observasjoner(uuid), public.kan_se_fil(text),
+    public.sett_navn(text), public.familie_og_venner(), public.lag_kode(uuid), public.slett_kode(uuid), public.bruk_kode(text), public.fjern_person(uuid), public.stopp_tilgang(uuid, uuid), public.skjul_tur(uuid);
   alter table angre_5.lag set schema public;
   alter function angre_5.er_i_laget() set schema public;
   for r in select * from angre_5.regler loop
