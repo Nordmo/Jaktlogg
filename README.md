@@ -44,7 +44,7 @@ Opprett brukeren under **Authentication → Users → Add user** med et midlerti
 
 Har du allerede kjørt `supabase-oppsett.sql`, kjør oppdateringene i SQL Editor i rekkefølge: `supabase-oppdatering-1.sql` (rypeobservasjoner, hund og analyse), `supabase-oppdatering-2.sql` (ping for å holde prosjektet våkent), `supabase-oppdatering-3.sql` (turer fra klokka), `supabase-oppdatering-4.sql` (drakten på rypene) og `supabase-oppdatering-5.sql` (hver bruker ser bare sitt eget). Alle er trygge å kjøre flere ganger, men 1 til 4 skal ikke kjøres på nytt etter nummer 5.
 
-Nummer 5 tar vare på den gamle tilgangslista i et lukket skjema, `angre_5`. `supabase-angre-5.sql` setter tilgangen tilbake til slik den var. Når alt virker, kan lista slettes for godt med `drop schema if exists angre_5 cascade;`, og etter det kan nummer 5 ikke angres.
+Nummer 5 tar vare på den gamle tilgangslista i et lukket skjema, `angre_5`. `supabase-angre-5.sql` setter tilgangen tilbake til slik den var. Oppdateringer av tilgangen angres i motsatt rekkefølge, den siste først. Er reglene endret etter nummer 5, stopper angringen uten å endre noe. Når alt virker, kan lista slettes for godt med `drop schema if exists angre_5 cascade;`, og etter det kan nummer 5 ikke angres.
 
 ## Turer fra klokka (Garmin)
 

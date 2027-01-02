@@ -3,7 +3,7 @@
 -- Hver bruker ser og endrer bare sine egne turer, observasjoner og filer (docs/specs/egne-turer.md).
 -- Angres med supabase-angre-5.sql.
 begin;
--- Er noen midt i en lagring, venter oppdateringen på dem i inntil 10 sekunder og stopper ellers uten å endre noe.
+-- Er noen midt i en lagring, venter oppdateringen i inntil 10 sekunder per lås og stopper ellers uten å endre noe.
 set local lock_timeout = '10s';
 
 -- Tilgangslista, funksjonen og reglene slik de var, flyttes til skjemaet angre_5. Det er ikke åpnet for appen eller Data API-et,
@@ -83,7 +83,7 @@ create policy "eier henter tilbake" on public.import_skip for delete to authenti
 -- Kontroll før noe blir stående. Den kjøres sist fordi reglene over låser de fire tabellene til oppdateringen er ferdig,
 -- så ingen kan lagre noe mellom kontrollen og endringen.
 do $$
-declare fremmede integer; filer integer; avvik text;
+declare fremmede integer; filer integer; avvik text; sti text := current_setting('search_path');
 begin
   -- Nøyaktig disse reglene, på nøyaktig disse tabellene. En ukjent regel kan gi andre tilgang.
   with forventet (tabell, regel) as (values
@@ -116,6 +116,15 @@ begin
   ) f;
   if fremmede > 0 or filer > 0 then
     raise exception 'Ingenting er endret. % observasjoner ligger på en annens tur, og % filer ligger utenfor eierens mappe eller er lastet opp av en annen.', fremmede, filer;
+  end if;
+
+  -- Reglene slik de ble. supabase-angre-5.sql angrer bare når de fortsatt er slik.
+  if to_regclass('angre_5.lag') is not null then
+    perform set_config('search_path', '', true);
+    drop table if exists angre_5.regler_etter;
+    create table angre_5.regler_etter as select schemaname, tablename, policyname, permissive, roles, cmd, qual, with_check from pg_catalog.pg_policies
+      where schemaname = 'public' and tablename in ('trips', 'observations', 'import_skip') or schemaname = 'storage' and tablename = 'objects';
+    perform set_config('search_path', sti, true);
   end if;
 end $$;
 

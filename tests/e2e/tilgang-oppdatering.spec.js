@@ -79,9 +79,29 @@ test('angringen gir tilbake alle på tilgangslista, reglene og rettighetene, og 
   await expect(db.exec(ANGRE)).rejects.toThrow('Ingenting er endret');
 });
 
+// Det som ligger i angre_5, slik at en stoppet angring kan sjekkes i sin helhet.
+const gjemt = async db => { const ut = {}; for (const t of ['lag', 'regler', 'regler_etter']) ut[t] = (await db.query(`select * from angre_5.${t} x order by x::text`)).rows; return ut; };
+for (const [navn, sql, regel, tilbake] of [
+  ['en ny regel på turer', 'create policy "ny" on public.trips for select to authenticated using (false)', '«ny» på trips', 'drop policy "ny" on public.trips'],
+  ['en ny regel på filer', 'create policy "ny" on storage.objects for select to authenticated using (false)', '«ny» på objects', 'drop policy "ny" on storage.objects'],
+  ['endret betingelse i en kjent regel', 'alter policy "eier leser obs" on public.observations using (owner = auth.uid() or false)', '«eier leser obs» på observations', 'alter policy "eier leser obs" on public.observations using (owner = auth.uid())'],
+  ['endret sjekk ved lagring', 'alter policy "eier lager turer" on public.trips with check (true)', '«eier lager turer» på trips', 'alter policy "eier lager turer" on public.trips with check (owner = auth.uid())'],
+  ['en kjent regel for en annen rolle', 'alter policy "eier skjuler" on public.import_skip to anon, authenticated', '«eier skjuler» på import_skip', 'alter policy "eier skjuler" on public.import_skip to authenticated'],
+  ['en fjernet regel', 'drop policy "eier sletter tur" on public.trips', '«eier sletter tur» på trips', 'create policy "eier sletter tur" on public.trips for delete to authenticated using (owner = auth.uid())'],
+]) test(`angringen stopper uten å endre noe ved ${navn}, og virker når endringen er angret`, async () => {
+  const db = await dagens(), opprinnelig = await tilgang(db); await db.exec(OPPDATERING); await db.exec(sql);
+  const alt = async () => [await tilgang(db), await data(db), await gjemt(db)], foer = await alt();
+  expect(foer[2].lag).toHaveLength(3);
+  await expect(db.exec(ANGRE)).rejects.toThrow(regel);
+  await db.exec('rollback');
+  expect(await alt()).toEqual(foer);
+  await db.exec(tilbake); await db.exec(ANGRE);
+  expect(await tilgang(db)).toEqual(opprinnelig);
+});
+
 test('medlemslista som er tatt vare på, kan ikke leses av noen som bruker appen', async () => {
   const db = await dagens(); await db.exec(OPPDATERING);
-  for (const u of [A, B, null]) for (const t of ['lag', 'regler']) expect(await som(db, u, `select * from angre_5.${t}`), t).toBe('avvist');
+  for (const u of [A, B, null]) for (const t of ['lag', 'regler', 'regler_etter']) expect(await som(db, u, `select * from angre_5.${t}`), t).toBe('avvist');
   expect((await db.query('select count(*)::int as n from angre_5.lag')).rows[0].n).toBe(3);
 });
 
@@ -121,14 +141,22 @@ test('en fil lagt inn fra Dashboard, uten owner_id, blir hos brukeren i mappenav
   expect(await som(db, B, `select * from storage.objects where name = '${FIL[A]}'`)).toBe(0);
 });
 
-test('de fire tabellene er låst for andre når kontrollen kjører, og til oppdateringen er ferdig', async () => {
+test('de fire tabellene er låst for andre når kontrollen kjører, både i oppdateringen og i angringen', async () => {
   const db = await dagens(), deler = OPPDATERING.split('-- Kontroll før noe blir stående.');
   expect(deler).toHaveLength(2); expect(deler[1]).toContain("raise exception 'Ingenting er endret. % observasjoner");
   await db.exec(deler[0]);
-  const laast = (await db.query("select distinct relation::regclass::text as t from pg_locks where mode = 'AccessExclusiveLock' and granted and relation in ('public.trips'::regclass, 'public.observations'::regclass, 'public.import_skip'::regclass, 'storage.objects'::regclass) order by 1")).rows.map(r => r.t.replace('public.', ''));
+  expect(await laaste(db)).toEqual(ALLE_FIRE);
   await db.exec('rollback');
-  expect(laast).toEqual(['import_skip', 'observations', 'storage.objects', 'trips']);
+  await db.exec(OPPDATERING);
+  // Angringen kuttes rett før kontrollen av reglene.
+  const angre = ANGRE.split('  -- Kontroll: hele innholdet');
+  expect(angre).toHaveLength(2); expect(angre[1]).toContain('Tilgangsreglene er endret');
+  await db.exec(angre[0] + 'end $$;');
+  expect(await laaste(db)).toEqual(ALLE_FIRE);
+  await db.exec('rollback');
 });
+const ALLE_FIRE = ['import_skip', 'observations', 'storage.objects', 'trips'];
+const laaste = async db => (await db.query("select distinct relation::regclass::text as t from pg_locks where mode = 'AccessExclusiveLock' and granted and relation in ('public.trips'::regclass, 'public.observations'::regclass, 'public.import_skip'::regclass, 'storage.objects'::regclass) order by 1")).rows.map(r => r.t.replace('public.', ''));
 
 for (const [navn, lag] of [['ny database', async () => { const db = await dagens(); const ny = await database(OPPSETT), d = await data(db); // samme data i en ny database
   for (const [i, u] of [A, B].entries()) await ny.query('insert into auth.users values ($1, $2)', [u, `${'ab'[i]}@test.invalid`]);
