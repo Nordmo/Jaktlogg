@@ -4,9 +4,12 @@
 begin;
 do $$
 begin
-  if to_regclass('angre_5.lag') is null or exists (select 1 from pg_attribute where attrelid = 'public.trips'::regclass and attname = 'delt' and col_description(attrelid, attnum) is not null) then
-    raise notice 'Ingenting er endret. Turene er delt fra før, eller supabase-oppdatering-5.sql er ikke kjørt.';
+  if exists (select 1 from pg_attribute where attrelid = 'public.trips'::regclass and attname = 'delt' and col_description(attrelid, attnum) is not null) then
+    raise notice 'Ingenting er endret. Turene er delt fra før.';
     return;
+  end if;
+  if to_regclass('angre_5.lag') is null then
+    raise exception 'Ingenting er endret. Kjør supabase-oppdatering-5.sql først.';
   end if;
   update public.trips set delt = true;
   with foer as (select u.id from auth.users u where exists (select 1 from angre_5.lag l where lower(l.email) = lower(u.email)))

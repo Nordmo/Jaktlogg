@@ -198,7 +198,10 @@ language sql stable security definer set search_path = '' as $$
     where o.media_path = fil and split_part(fil, '/', 1) = t.owner::text and not d.skjult);
 $$;
 drop policy if exists "delt tur leser media" on storage.objects;
-create policy "delt tur leser media" on storage.objects for select to authenticated using (bucket_id = 'media' and public.kan_se_fil(name));
+-- Bare nedlasting med egen innlogging. Lesetilgang er ellers nok til å lage en signert lenke, og den virker uten innlogging også etter
+-- at delingen er stoppet. Fillageret setter storage.operation i hvert kall. Den er tom bare når noen spør databasen utenom fillageret.
+create policy "delt tur leser media" on storage.objects for select to authenticated using (bucket_id = 'media'
+  and coalesce(current_setting('storage.operation', true), '') in ('', 'storage.object.get_authenticated', 'object.get_authenticated') and public.kan_se_fil(name));
 
 -- Navn, nettverk og koder
 create or replace function public.sett_navn(nytt text) returns void
@@ -262,12 +265,12 @@ begin
   return jsonb_build_object('tur', k.trip_id, 'navn', (select navn from public.profiler where bruker = k.eier));
 end $$;
 
--- Stopper all deling mellom de to, begge veier. Ubrukte vennekoder slettes, ellers kunne personen hatt en liggende og kommet inn igjen.
+-- Stopper all deling mellom de to, begge veier. Alle ubrukte koder slettes, ellers kunne personen hatt en liggende og fått tilgang igjen.
 create or replace function public.fjern_person(person uuid) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
   delete from public.nettverk where a = least(person, auth.uid()) and b = greatest(person, auth.uid());
-  delete from public.koder where eier = auth.uid() and trip_id is null;
+  delete from public.koder where eier = auth.uid();
   delete from public.tur_tilgang g using public.trips t where t.id = g.trip_id
     and ((t.owner = auth.uid() and g.bruker = person) or (t.owner = person and g.bruker = auth.uid()));
 end $$;

@@ -1182,6 +1182,7 @@ const CAMS=[{id:'overview',label:'Hele turen',key:'1'},{id:'follow',label:'Følg
 /* ---------- storage: local (IndexedDB) ---------- */
 const TRIP_FIELDS=['id','name','area','started_at','gpx','distance_m','gain_m','duration_s','participants','with_dog','dogs','bag','notes','conditions','weather','weather_summary','track_simple','effort','source_id'];
 const OBS_FIELDS=['id','trip_id','kind','name','species','count','dog_point','shot','note','habitat','outcome','plumage','ele','slope','aspect','wx','lat','lon','d','seen_at','media_path','media_type','include_in_video','clip_start','clip_len'];
+const gyldigSted=(lat,lon)=>Number.isFinite(lat)&&Number.isFinite(lon)&&Math.abs(lat)<=90&&Math.abs(lon)<=180;
 const pick=(o,keys)=>{const r={};for(const k of keys)if(o[k]!==undefined)r[k]=o[k];return r;};
 const Local={name:'local',db:null,mem:{trips:new Map(),obs:new Map()},
   open(){return new Promise(res=>{try{const r=indexedDB.open('hoydespor-jakt',1);r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('trips',{keyPath:'id'});d.createObjectStore('obs',{keyPath:'id'}).createIndex('trip','trip_id');};r.onsuccess=()=>{this.db=r.result;res(true);};r.onerror=()=>res(false);r.onblocked=()=>res(false);}catch(e){res(false);}});},
@@ -1212,7 +1213,7 @@ const OBS_LIST='id,trip_id,owner,kind,name,species,count,shot,dog_point,habitat,
 const chk=({data,error})=>{if(error)throw error;return data;};
 const Cloud={name:'cloud',mediaCache:new Map(),
   /* Turer andre deler, hentes med egne funksjoner i databasen, uten puls og uten fila fra klokka. Feiler de, vises egne turer likevel. */
-  async delte(fn){const {data,error}=await sb.rpc(fn);FV.feil=FV.feil||!!error;return error||!Array.isArray(data)?[]:data.map(rensDelt);},
+  async delte(fn){const {data,error}=await sb.rpc(fn);FV.feil=FV.feil||!!error;return error||!Array.isArray(data)?[]:rensListe(data);},
   async listTrips(){const [egne,delte]=await Promise.all([sb.from('trips').select(TRIP_LIST).order('started_at',{ascending:false,nullsFirst:false}),this.delte('delte_turer')]);return chk(egne).map(t=>({...t,mine:t.owner===user.id})).concat(delte);},
   async getTrip(id){if(annens(id)){const t=chk(await sb.rpc('delt_tur',{tur:id}));return t&&rensDelt(t);}
     const t=chk(await sb.from('trips').select('*').eq('id',id).single());return {...t,mine:t.owner===user.id};},
@@ -1229,7 +1230,7 @@ const Cloud={name:'cloud',mediaCache:new Map(),
   },
   async deleteTrip(id){const obs=chk(await sb.from('observations').select('media_path').eq('trip_id',id));const paths=obs.map(o=>o.media_path).filter(Boolean);if(paths.length)await sb.storage.from('media').remove(paths);chk(await sb.from('trips').delete().eq('id',id));},
   async settDelt(id,delt){chk(await sb.from('trips').update({delt}).eq('id',id).select('id').single());},
-  async listObs(tripId){if(annens(tripId))return chk(await sb.rpc('delte_observasjoner',{tur:tripId})).map(rensDelt);return chk(await sb.from('observations').select('*').eq('trip_id',tripId)).map(o=>({...o,mine:o.owner===user.id}));},
+  async listObs(tripId){if(annens(tripId))return rensListe(chk(await sb.rpc('delte_observasjoner',{tur:tripId})));return chk(await sb.from('observations').select('*').eq('trip_id',tripId)).map(o=>({...o,mine:o.owner===user.id}));},
   async listAllObs(){const [egne,delte]=await Promise.all([sb.from('observations').select(OBS_LIST),this.delte('delte_observasjoner')]);return chk(egne).concat(delte);},
   async saveObs(o,file){
     const row=pick(o,OBS_FIELDS);
@@ -1260,7 +1261,7 @@ let store=Local;
 function parseTCX(doc){
   const q=(el,n)=>el.getElementsByTagNameNS('*',n)[0];const txt=(el,n)=>{const e=q(el,n);return e?e.textContent.trim():null;};
   const pts=[...doc.getElementsByTagNameNS('*','Trackpoint')].map(tp=>{const pos=q(tp,'Position');if(!pos)return null;const hrEl=q(tp,'HeartRateBpm');const ele=txt(tp,'AltitudeMeters'),time=txt(tp,'Time');
-    return {lat:+txt(pos,'LatitudeDegrees'),lon:+txt(pos,'LongitudeDegrees'),ele:ele?+ele:null,time:time?Date.parse(time):null,hr:hrEl?+txt(hrEl,'Value'):null,cad:null};}).filter(p=>p&&isFinite(p.lat)&&isFinite(p.lon));
+    return {lat:+txt(pos,'LatitudeDegrees'),lon:+txt(pos,'LongitudeDegrees'),ele:ele?+ele:null,time:time?Date.parse(time):null,hr:hrEl?+txt(hrEl,'Value'):null,cad:null};}).filter(p=>p&&gyldigSted(p.lat,p.lon));
   if(pts.length<2)throw new Error('Fant ingen posisjoner i TCX-fila.');
   const laps=[...doc.getElementsByTagNameNS('*','Lap')].map(l=>({start:Date.parse(l.getAttribute('StartTime')),secs:+(txt(l,'TotalTimeSeconds')||0),trigger:txt(l,'TriggerMethod')||''}));
   const marks=[];for(let i=0;i<laps.length-1;i++){if(/manual/i.test(laps[i].trigger)){const t=isFinite(laps[i+1].start)?laps[i+1].start:laps[i].start+laps[i].secs*1000;if(isFinite(t))marks.push(t);}}
@@ -1281,7 +1282,7 @@ function parseGPX(text){
   const type=(trk&&txt(trk,'type'))||null;
   const pts=nodes.map(p=>{const ele=txt(p,'ele'),time=txt(p,'time'),hr=txt(p,'hr'),cad=txt(p,'cad');
     return {lat:+p.getAttribute('lat'),lon:+p.getAttribute('lon'),ele:ele?+ele:null,time:time?Date.parse(time):null,hr:hr?+hr:null,cad:cad?+cad:null};
-  }).filter(p=>isFinite(p.lat)&&isFinite(p.lon)&&Math.abs(p.lat)<=90);
+  }).filter(p=>gyldigSted(p.lat,p.lon));
   const wpts=[...doc.getElementsByTagNameNS('*','wpt')].map(w=>{const t=txt(w,'time');return {lat:+w.getAttribute('lat'),lon:+w.getAttribute('lon'),name:txt(w,'name')||'Veipunkt',note:txt(w,'desc')||txt(w,'cmt')||'',time:t?Date.parse(t):null};}).filter(w=>isFinite(w.lat)&&isFinite(w.lon));
   return {name,type,pts,wpts,laps:[]};
 }
@@ -4093,12 +4094,14 @@ async function migrateLocal(){
 /* FV er svaret fra familie_og_venner(): navnet ditt, personene i nettverket, hvem som har fått en tur med kode, og ubrukte koder.
    feil: noe om delingen kunne ikke hentes. nyKode vises bare i dialogen der den ble laget, for databasen har den ikke i klartekst. */
 const FV={navn:null,personer:[],tilganger:[],koder:[],hentet:false,feil:false,nyKode:null};
-/* Det som er delt, kommer fra en annen bruker, som kan ha lagt inn hva som helst utenom appen. Ukjente koder og en ødelagt linje
-   fjernes her, så de ikke stopper turlista. Tekst escapes der den vises, som ellers. */
+/* Det som er delt, kommer fra en annen bruker, som kan ha lagt inn hva som helst utenom appen. Ukjente koder, steder utenfor
+   kartet og ødelagte linjer og værdata fjernes her, så de ikke stopper turlista eller kartet. Tekst escapes der den vises, som ellers. */
 function rensDelt(r){
-  const kjent=(o,k)=>k!=null&&Object.hasOwn(o,k)?k:null,linje=l=>Array.isArray(l)&&l.every(p=>Array.isArray(p)&&p.length>1&&p.every(Number.isFinite))?l:null;
-  return {...r,mine:false,...('track_simple' in r?{track_simple:linje(r.track_simple)}:{}),...('habitat' in r?{habitat:kjent(HAB,r.habitat),outcome:kjent(OUTCOMES,r.outcome),kind:kjent(KINDS,r.kind)||'note'}:{})};
+  const kjent=(o,k)=>k!=null&&Object.hasOwn(o,k)?k:null,linje=l=>Array.isArray(l)&&l.every(p=>Array.isArray(p)&&p.every(Number.isFinite)&&gyldigSted(p[1],p[0]))?l:null;
+  const vaer=w=>w&&['time','t','ws','wg','wd','wc','sd','pr'].every(k=>Array.isArray(w[k]))?w:null;
+  return {...r,mine:false,...('track_simple' in r?{track_simple:linje(r.track_simple)}:{}),...('weather' in r?{weather:vaer(r.weather)}:{}),...('habitat' in r?{habitat:kjent(HAB,r.habitat),outcome:kjent(OUTCOMES,r.outcome),kind:kjent(KINDS,r.kind)||'note'}:{})};
 }
+const rensListe=l=>l.map(rensDelt).filter(r=>!('lat' in r)||gyldigSted(r.lat,r.lon));
 const egen=t=>!!t&&t.mine!==false,annens=id=>state.trips.some(t=>t.id===id&&t.eier_navn!==undefined);
 async function hentFV(){
   const {data,error}=await sb.rpc('familie_og_venner');FV.hentet=!error;
@@ -4112,7 +4115,7 @@ function hvemSer(t){
 }
 const ramse=l=>l.length>1?`${l.slice(0,-1).join(', ')} og ${l.at(-1)}`:l[0];
 const delRad=(tekst,knapp,data)=>`<li><span>${tekst}</span><button type="button" class="btn" ${Object.entries(data).map(([k,v])=>`data-${k}="${esc(v)}"`).join(' ')}>${knapp}</button></li>`;
-const delListe=(tittel,rader)=>rader.length?`<div class="field"><span>${tittel}</span><ul>${rader.join('')}</ul></div>`:'';
+const delListe=(tittel,rader,merknad)=>rader.length?`<div class="field"><span>${tittel}</span><ul>${rader.join('')}</ul>${merknad?`<div class="note">${merknad}</div>`:''}</div>`:'';
 function kodeRader(tur){return delListe('Koder som ikke er brukt',FV.koder.filter(k=>k.tur===tur).map(k=>delRad(`Virker til ${fmtDateShort(Date.parse(k.utloper))}`,'Slett',{gjor:'kode',id:k.id})));}
 function nyKode(tur){return FV.nyKode&&FV.nyKode.tur===tur?`<div class="banner"><span data-kode>${FV.nyKode.kode}</span><div>Send koden til den du vil dele med. Den vises bare nå.</div><button type="button" class="btn" data-gjor="kopier" style="justify-self:start">Kopier koden</button></div>`:'';}
 /* Feltet for navnet vises i begge dialogene. Uten navn kan man ikke gi eller bruke en kode. */
@@ -4154,8 +4157,8 @@ async function visFV(){FV.nyKode=null;delFeil();$('#vKode').value='';tegnFV();$(
 function tegnFV(){
   tegnNavn($('#vNavn'));$('#vBruk').disabled=$('#vLag').disabled=!FV.navn;
   $('#vListe').innerHTML=nyKode(null)+kodeRader(null)
-    +delListe('Personer',FV.personer.map(p=>delRad(esc(p.navn),'Fjern',{gjor:'person',id:p.id})))
-    +delListe('Turer delt med deg',nyestFoerst(state.trips.filter(t=>t.mine===false)).map(t=>`<li><span><button type="button" class="lenke" data-gjor="apne" data-id="${t.id}">${esc(t.name)}</button> fra ${esc(t.eier_navn)}</span><button type="button" class="btn" data-gjor="skjul" data-id="${t.id}">Fjern</button></li>`));
+    +delListe('Personer',FV.personer.map(p=>delRad(esc(p.navn),'Fjern',{gjor:'person',id:p.id})),'Fjerner du en person, stopper delingen begge veier, og alle koder du har laget og som ikke er brukt, slettes.')
+    +delListe('Turer delt med deg',nyestFoerst(state.trips.filter(t=>t.mine===false)).map(t=>`<li><span><button type="button" class="lenke" data-gjor="apne" data-id="${t.id}">${esc(t.name)}</button> fra ${esc(t.eier_navn)}</span><button type="button" class="btn" data-gjor="skjul" data-id="${t.id}">Fjern</button></li>`),'Fjerner du en tur, trenger du en ny delingskode for å se den igjen.');
   bindDel($('#vListe'));
 }
 const KODEFEIL={ugyldig:'Koden virker ikke. Be om en ny.',vent:'Du har prøvd for mange koder. Vent en time og prøv igjen.',egen:'Dette er din egen kode. Gi den til den du vil dele med.',navn:'Lagre navnet ditt først.'};
