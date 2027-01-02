@@ -99,10 +99,12 @@ for (const [navn, sql, regel, tilbake] of [
   expect(await tilgang(db)).toEqual(opprinnelig);
 });
 
-test('medlemslista som er tatt vare på, kan ikke leses av noen som bruker appen', async () => {
-  const db = await dagens(); await db.exec(OPPDATERING);
-  for (const u of [A, B, null]) for (const t of ['lag', 'regler', 'regler_etter']) expect(await som(db, u, `select * from angre_5.${t}`), t).toBe('avvist');
-  expect((await db.query('select count(*)::int as n from angre_5.lag')).rows[0].n).toBe(3);
+test('det som er tatt vare på i angre_5, kan verken leses eller endres av noen som bruker appen', async () => {
+  const db = await dagens(); await db.exec(OPPDATERING); const foer = await gjemt(db);
+  expect(foer.lag).toHaveLength(3);
+  for (const u of [A, B, null]) for (const [t, k] of [['lag', 'email'], ['regler', 'policyname'], ['regler_etter', 'policyname']])
+    for (const sql of [`select * from angre_5.${t}`, `insert into angre_5.${t} (${k}) values ('x')`, `update angre_5.${t} set ${k} = 'x'`, `delete from angre_5.${t}`, `truncate angre_5.${t}`]) expect(await som(db, u, sql), sql).toBe('avvist');
+  expect(await gjemt(db)).toEqual(foer);
 });
 
 test('oppsettsfila stopper på en database med tilgangsliste, så lista ikke går tapt', async () => {
